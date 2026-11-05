@@ -1,6 +1,8 @@
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
 
-export function SectionEmblem({ icon: Icon, tone = 'amber', label }: { icon: LucideIcon; tone?: 'amber' | 'emerald' | 'blue' | 'rose'; label: string }) {
+type EmblemIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+
+export function SectionEmblem({ icon: Icon, tone = 'amber', label }: { icon: EmblemIcon; tone?: 'amber' | 'emerald' | 'blue' | 'rose'; label: string }) {
   const tones = {
     amber: 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-[#1f1f1f] dark:text-amber-300',
     emerald: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-[#1f1f1f] dark:text-emerald-300',

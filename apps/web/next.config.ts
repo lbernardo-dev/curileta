@@ -28,6 +28,9 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: {
+    agentUpgrade: 'security',
+  },
   env: {
     NEXT_PUBLIC_SUPABASE_IMAGE_HOST: supabaseImagePattern?.hostname ?? '',
   },

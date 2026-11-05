@@ -1005,3 +1005,24 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - **Integrado y validado:** el PR #80 se integró en `main` como el commit `153345604c197684485232c92fee1569c3b1f3c6`. CI #39169558077 y el despliegue del Studio #39169558086 finalizaron correctamente. Con el lockfile actualizado, `npm audit` devuelve 15 entradas agregadas (13 altas y 2 moderadas); `npm audit --omit=dev` devuelve 10 entradas altas. Las entradas remanentes se propagan por las cadenas de `braces` en Sanity CLI y herramientas relacionadas, más `postcss-selector-parser` en la cadena de Tailwind. Estos conteos incluyen dependencias superiores marcadas como vulnerables por transitividad.
 - **Avisos que siguen abiertos en el árbol:** el aviso de `braces` afecta hasta 3.0.3 y no declara una versión corregida. `postcss-selector-parser` 6.1.4 tiene corrección desde 7.1.6, pero Tailwind 3.4.19 y `postcss-nested` 6.2.0 piden la línea 6.x. No se hizo una migración mayor de Tailwind. El informe inicial de producción también incluye Sanity CLI como dependencia del workspace Studio, aunque el hallazgo primario restante de esa cadena es `braces`.
 - **Producción verificada:** Vercel marcó `Ready` el despliegue `5nacW3fMtZGm8sXHvyhgb8swzqAv` para el entorno Production, desde `main` en el commit `153345604c197684485232c92fee1569c3b1f3c6`, con el dominio `www.curileta.com`. El 18 de octubre de 2026 se abrió `https://www.curileta.com/es` y el sitio cargó correctamente. Esto confirma el despliegue; las cifras de auditoría documentan el lockfile publicado.
+
+## 40. Evolución 3D de la Landing, Higiene de Accesibilidad y Telemetría de Conversión
+
+### Alcance y funcionamiento
+- **Higiene y seguridad:** Actualización de Next.js de 16.4.0 a 16.4.5 y `eslint-config-next` a 16.4.5 en `apps/web/package.json`, eliminando el aviso de seguridad reportado en la build. Retirada de dependencias no referenciadas (`@fontsource-variable/geist` y `@curileta/motion`). Adición de `@phosphor-icons/react` para unificar iconografía según el sistema de diseño.
+- **Internacionalización y SSR de `lang`:** En `apps/web/src/proxy.ts` se inyecta la cabecera `x-locale` hacia los componentes de servidor. En `apps/web/src/app/layout.tsx`, `RootLayout` resuelve dicha cabecera de forma asíncrona y emite `<html lang="es">` o `<html lang="en">` directamente en la respuesta del servidor (resolviendo el desfase en `/en`).
+- **Arquitectura de la Landing y Sistema Visual 3D:**
+  - Reducción del scroll en portada mediante la sustitución del catálogo enciclopédico de 19 personajes por `HomeCharacterScene` (6 personajes destacados con perspectiva CSS 3D interactiva y resplandor dinámico sensible al cursor, con enlace al catálogo completo en `/personajes`).
+  - Incorporación de `ProofStrip` (franja de credibilidad editorial y propuesta en tres pilares: ver, leer, explorar).
+  - Incorporación de `ChapterRail` (navegación flotante por capítulos en desktop con `IntersectionObserver`).
+  - Optimización del atlas 3D (`Globe3DScene` y `Globe3DSceneDynamic`): ratio de píxeles limitado a 1.5, textura reducida a 1024×512, carga diferida mediante `IntersectionObserver` con margen de anticipación (600px), y fallback bilingüe sin salto de layout.
+  - Portada con paleta cinematográfica oscura unificada (`landing-dark`), tokens semánticos en `globals.css` y animación fluida con `cubic-bezier(0.32, 0.72, 0, 1)`.
+- **Telemetría y KPIs de Conversión:**
+  - En `packages/analytics/src/index.ts` se declaran y tipan los eventos: `hero_cta_click`, `character_open`, `book_cta_click`, `letter_open`, `faq_open` y `scroll_depth`.
+  - En `apps/web/src/features/home/ScrollDepthTracker.tsx` se miden los hitos de scroll (25%, 50%, 75%, 90%) sincronizados mediante `requestAnimationFrame` pasivo sin sobrecargar el hilo principal.
+  - En `apps/web/src/app/api/admin/analytics/route.ts` se da soporte y validación a los nuevos tipos de eventos.
+  - Migración SQL declarada en `supabase/migrations/20261105090000_landing_analytics_events.sql` para soportar las métricas de conversión en la tabla agregada.
+
+### Estado comprobado y limitaciones
+- **Código presente localmente:** Rama `feat/landing-3d-v2`. Todos los paquetes pasan `typecheck` (`tsc --noEmit`), la suite de 32 pruebas automatizadas (`npm test`) pasa al 100%, y la compilación completa de Next.js (`npm run build`) genera las 183 rutas estáticas y dinámicas sin errores.
+- **Configuración declarada:** La migración SQL está preparada en el repositorio local para aplicarse en Supabase cuando se despliegue a producción. No se han alterado secretos ni variables de entorno.

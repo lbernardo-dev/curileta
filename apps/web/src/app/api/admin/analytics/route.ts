@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
   const locale = body.locale === 'en' || body.locale === 'es' ? body.locale : '';
   const shareChannels = ['native', 'copy', 'whatsapp', 'telegram', 'email', 'sms', 'facebook', 'linkedin', 'x'];
   const shareEvents = shareChannels.map((channel) => `content_share_${channel}`);
-  const allowedEvents = ['page_view', 'contact_submit', 'book_view', 'book_purchase_click', 'video_play', 'character_view', 'map_destination_open', 'song_play', 'wallpaper_download', 'gallery_download', 'video_vote', ...shareEvents];
+  const allowedEvents = ['page_view', 'contact_submit', 'book_view', 'book_purchase_click', 'video_play', 'character_view', 'map_destination_open', 'song_play', 'wallpaper_download', 'gallery_download', 'video_vote', 'hero_cta_click', 'character_open', 'book_cta_click', 'letter_open', 'faq_open', 'scroll_depth', ...shareEvents];
   if (!allowedEvents.includes(eventName) || !locale || !/^\/[a-zA-Z0-9/_-]{0,239}$/.test(rawPath)) {
     return NextResponse.json({ success: false }, { status: 400 });
   }
@@ -130,6 +130,12 @@ export async function POST(request: NextRequest) {
     'song_play',
     'wallpaper_download',
     'gallery_download',
+    'hero_cta_click',
+    'character_open',
+    'book_cta_click',
+    'letter_open',
+    'faq_open',
+    'scroll_depth',
     ...shareEvents,
   ]);
   if (isPrivacyOptOut && aggregateOnlyEvents.has(eventName)) return new NextResponse(null, { status: 204 });

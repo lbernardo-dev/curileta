@@ -10,16 +10,16 @@ import { SectionEmblem } from '@/components/SectionEmblem';
 import { YouTubeTrackedPlayer } from '@/components/YouTubeTrackedPlayer';
 import {
   ArrowRight,
+  ArrowSquareOut,
   Clock,
-  ExternalLink,
-  Film,
-  Music,
+  DeviceMobile,
+  FilmStrip,
+  MusicNotes,
   Play,
-  Smartphone,
-  Sparkles,
+  Sparkle,
   X,
-  Youtube,
-} from 'lucide-react';
+  YoutubeLogo,
+} from '@phosphor-icons/react';
 
 interface HomeVideoShowcaseProps {
   locale: Locale;
@@ -105,11 +105,11 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
     <section
       id="videos-destacados"
       aria-labelledby="home-videos-title"
-      className="relative z-10 border-t border-emerald-950/60 bg-[#0B1513] px-5 py-24 text-white transition-colors duration-500 dark:border-[#272727] dark:bg-[#070E0C] sm:px-8 sm:py-28 lg:px-12"
+      className="landing-section relative overflow-hidden border-t border-white/10 px-5 py-24 text-[var(--landing-ink)] sm:px-8 sm:py-28 lg:px-12"
     >
       <div className="mx-auto max-w-7xl">
         <SectionEmblem
-          icon={Youtube}
+          icon={YoutubeLogo}
           tone="rose"
           label={isEn ? 'Official YouTube Channel' : 'Canal oficial en YouTube'}
         />
@@ -117,7 +117,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
         <div className="grid items-end gap-6 md:grid-cols-[1fr_auto]">
           <div>
             <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-400">
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              <Sparkle className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
               <span>{isEn ? 'Stories in motion' : 'Historias en movimiento'}</span>
             </p>
             <h2
@@ -126,7 +126,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
             >
               {isEn ? 'Curileta’s latest adventures on screen.' : 'Las aventuras de Curileta en pantalla.'}
             </h2>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--landing-ink-muted)]">
               {isEn
                 ? 'Join Curileta and Pompón through animated episodes, real destinations, songs and short videos made for curious families.'
                 : 'Acompaña a Curileta y Pompón por episodios animados, destinos reales, canciones y vídeos cortos para disfrutar en familia.'}
@@ -147,7 +147,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
               rel="noreferrer noopener"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-emerald-700/60 bg-emerald-950/60 px-5 py-2.5 text-sm font-semibold text-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-900/80 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
             >
-              <Youtube className="h-4 w-4 text-red-500" aria-hidden="true" />
+              <YoutubeLogo className="h-4 w-4 text-red-500" aria-hidden="true" />
               <span>{isEn ? 'Subscribe' : 'Suscribirme'}</span>
             </a>
           </div>
@@ -156,7 +156,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
         {/* Showcase Grid */}
         <div className="mt-12 grid gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Main Premiere Hero Card (col-span 7 or 8) */}
-          <div className="group relative flex flex-col overflow-hidden rounded-[2rem] border border-emerald-900/50 bg-[#122320] shadow-2xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-emerald-700/60 lg:col-span-7 xl:col-span-8">
+          <div className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--landing-surface)] shadow-2xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-[var(--landing-accent)]/40 lg:col-span-7 xl:col-span-8">
             <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
               <Image
                 src={resolveHighQualityThumbnail(latestEpisode)}
@@ -169,7 +169,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
 
               <div className="absolute left-4 top-4 flex items-center gap-2 sm:left-6 sm:top-6">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3.5 py-1 text-xs font-bold text-white shadow-md shadow-red-600/40">
-                  <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                  <FilmStrip className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isEn ? 'Latest Premiere' : 'Nuevo Estreno'}</span>
                 </span>
                 {latestEpisode.episodeNumber && (
@@ -202,7 +202,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
                   {latestTitle}
                 </h3>
                 {latestDesc && (
-                  <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-300 sm:text-base">
+                  <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[var(--landing-ink-muted)] sm:text-base">
                     {latestDesc}
                   </p>
                 )}
@@ -225,7 +225,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
                   className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-slate-200"
                 >
                   <span>{isEn ? 'Open in YouTube' : 'Abrir en YouTube'}</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowSquareOut className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </div>
             </div>
@@ -237,7 +237,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
             {featuredShort && (
               <div
                 onClick={() => setActiveModalVideo(featuredShort)}
-                className="group relative flex cursor-pointer gap-4 overflow-hidden rounded-[1.65rem] border border-emerald-900/50 bg-[#122320] p-4 shadow-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:border-emerald-700/60 hover:shadow-xl"
+                className="group relative flex cursor-pointer gap-4 overflow-hidden rounded-2xl border border-white/10 bg-[var(--landing-surface)] p-4 shadow-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:border-[var(--landing-accent)]/40 hover:shadow-xl"
               >
                 <div className="relative aspect-[9/16] h-32 shrink-0 overflow-hidden rounded-xl bg-slate-950 sm:h-36">
                   <Image
@@ -255,8 +255,8 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
 
                 <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
                   <div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-950/60 px-2.5 py-0.5 text-[11px] font-bold text-rose-300">
-                      <Smartphone className="h-3 w-3" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-950/60 px-2.5 py-0.5 text-xs font-bold text-rose-300">
+                      <DeviceMobile className="h-3 w-3" aria-hidden="true" />
                       <span>{isEn ? 'YouTube Short' : 'Corto animado'}</span>
                     </span>
                     <h4 className="mt-2 line-clamp-2 font-display text-base font-bold text-white transition-colors group-hover:text-amber-300">
@@ -274,7 +274,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
             {secondaryVideo && (
               <div
                 onClick={() => setActiveModalVideo(secondaryVideo)}
-                className="group relative flex cursor-pointer gap-4 overflow-hidden rounded-[1.65rem] border border-emerald-900/50 bg-[#122320] p-4 shadow-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:border-emerald-700/60 hover:shadow-xl"
+                className="group relative flex cursor-pointer gap-4 overflow-hidden rounded-2xl border border-white/10 bg-[var(--landing-surface)] p-4 shadow-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:border-[var(--landing-accent)]/40 hover:shadow-xl"
               >
                 <div className="relative aspect-video h-24 shrink-0 overflow-hidden rounded-xl bg-slate-950 sm:h-28">
                   <Image
@@ -292,8 +292,8 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
 
                 <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
                   <div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/60 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
-                      {secondaryVideo.type === 'song' ? <Music className="h-3 w-3" aria-hidden="true" /> : <Film className="h-3 w-3" aria-hidden="true" />}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/60 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                      {secondaryVideo.type === 'song' ? <MusicNotes className="h-3 w-3" aria-hidden="true" /> : <FilmStrip className="h-3 w-3" aria-hidden="true" />}
                       <span>{secondaryVideo.type === 'song' ? (isEn ? 'Song' : 'Canción') : (isEn ? 'Episode' : 'Episodio')}</span>
                     </span>
                     <h4 className="mt-2 line-clamp-2 font-display text-base font-bold text-white transition-colors group-hover:text-amber-300">
@@ -310,7 +310,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
             )}
 
             {/* Features summary box */}
-            <div className="rounded-[1.65rem] border border-emerald-800/40 bg-[#0E1E1B] p-5 shadow-sm">
+            <div className="rounded-2xl border border-white/10 bg-[var(--landing-surface-soft)] p-5 shadow-sm">
               <h5 className="text-xs font-bold uppercase tracking-wider text-amber-300">
                 {isEn ? 'What you will find in our channel' : 'Qué encontrarás en el canal'}
               </h5>
@@ -379,7 +379,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
                 />
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--landing-ink-muted)]">
                 <p className="max-w-xl text-pretty line-clamp-2">
                   {localized(activeModalVideo.description, locale)}
                 </p>
@@ -389,7 +389,7 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
                   rel="noreferrer noopener"
                   className="inline-flex items-center gap-1.5 font-bold text-red-400 hover:text-red-300"
                 >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  <ArrowSquareOut className="h-4 w-4" aria-hidden="true" />
                   <span>{isEn ? 'Open in YouTube' : 'Ver en YouTube'}</span>
                 </a>
               </div>

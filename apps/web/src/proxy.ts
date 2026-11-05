@@ -45,8 +45,14 @@ export async function proxy(request: NextRequest) {
   );
 
   const redirectPath = pathname === '/' ? '' : pathname;
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-pathname', pathname);
+  requestHeaders.set(
+    'x-locale',
+    locales.find((locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`) || defaultLocale
+  );
   const response = pathnameHasLocale
-    ? NextResponse.next()
+    ? NextResponse.next({ request: { headers: requestHeaders } })
     : NextResponse.redirect(new URL(`/${defaultLocale}${redirectPath}`, request.url), 308);
 
   const geoCountry =
