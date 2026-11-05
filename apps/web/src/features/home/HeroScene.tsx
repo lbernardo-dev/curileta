@@ -148,7 +148,7 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
       id="hero-scene"
       ref={sectionRef}
       aria-labelledby="hero-title"
-      className="relative isolate flex min-h-[calc(100svh-4.5rem)] overflow-hidden bg-[#07110e] text-white"
+      className="relative isolate flex min-h-screen overflow-hidden bg-[#07110e] text-white"
       style={{ ['--hero-progress' as string]: '0' }}
     >
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -192,7 +192,7 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
         <div className="landing-grain" />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pb-20 pt-28 sm:px-8 sm:pb-24 sm:pt-24 lg:px-12">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pb-24 pt-32 sm:px-8 sm:pb-28 sm:pt-40 lg:px-12">
         <div className="w-full max-w-[680px]">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-md">
             <Sparkle size={14} weight="fill" className="text-[var(--landing-accent)]" aria-hidden="true" />
@@ -249,33 +249,11 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
         </div>
       </div>
 
-      <div className="pointer-events-none absolute bottom-[18%] right-[7%] z-10 hidden w-64 xl:block" aria-hidden="true">
-        <div
-          className="preserve-3d rounded-2xl border border-white/20 bg-[#f7f2e7]/95 p-5 text-[#14231c] shadow-[0_30px_70px_rgba(0,0,0,0.45)]"
-          style={{ transform: 'rotateY(-16deg) rotateX(6deg) rotateZ(2deg)' }}
-        >
-          <div className="flex items-center justify-between border-b border-[#d9cfb8] pb-3">
-            <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]">{isEn ? 'Book route' : 'Ruta del libro'}</span>
-            <Compass size={18} weight="duotone" className="text-[#9a6b1f]" />
-          </div>
-          <p className="mt-4 font-display text-xl font-semibold leading-tight">
-            {isEn ? 'Forest, five continents, home again.' : 'Bosque, cinco continentes y vuelta a casa.'}
-          </p>
-          <p className="mt-2 text-sm leading-6 text-[#4b5b52]">
-            {isEn ? 'The same expedition continues on the 3D atlas.' : 'La misma expedición continúa en el atlas 3D.'}
-          </p>
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#efe6d3] px-3 py-2 text-xs font-semibold text-[#5c4a2a]">
-            <ArrowDown size={14} weight="bold" />
-            {isEn ? 'Scroll to follow the route' : 'Desliza para seguir la ruta'}
-          </div>
-        </div>
-      </div>
-
       <a
-        href="#prueba-expedicion"
-        className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-2 text-xs font-medium text-white/75 backdrop-blur-md transition-colors duration-300 hover:bg-black/45 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)] lg:inline-flex"
+        href="#filosofia-curileta"
+        className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-xs font-medium text-white/75 backdrop-blur-md transition-colors duration-300 hover:bg-black/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)] lg:inline-flex"
       >
-        <span>{isEn ? 'Scroll to begin' : 'Desliza para empezar'}</span>
+        <span>{isEn ? 'Scroll to explore' : 'Desliza para explorar'}</span>
         <ArrowDown size={14} weight="bold" aria-hidden="true" />
       </a>
 

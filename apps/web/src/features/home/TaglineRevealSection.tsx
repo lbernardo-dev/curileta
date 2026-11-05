@@ -96,6 +96,7 @@ export function TaglineRevealSection({ locale }: TaglineRevealSectionProps) {
 
   return (
     <section
+      id="filosofia-curileta"
       ref={sectionRef}
       aria-label={isEn ? 'Core philosophy' : 'Filosofía central'}
       className="landing-section relative overflow-hidden border-t border-white/10 px-5 py-24 sm:px-8 sm:py-28 lg:px-12"

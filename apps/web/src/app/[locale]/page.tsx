@@ -11,8 +11,6 @@ import { BooksScene } from '@/features/home/BooksScene';
 import { TaglineRevealSection } from '@/features/home/TaglineRevealSection';
 import { HomeFaqSection } from '@/features/home/HomeFaqSection';
 import { LandingSeoUniverseIndex } from '@/features/home/LandingSeoUniverseIndex';
-import { ProofStrip } from '@/features/home/ProofStrip';
-import { ChapterRail } from '@/features/home/ChapterRail';
 import { ScrollDepthTracker } from '@/features/home/ScrollDepthTracker';
 import {
   generateSeriesSchema,
@@ -28,8 +26,8 @@ const LettersScene = dynamic(
   () => import('@/features/home/LettersScene').then((mod) => mod.LettersScene),
   { ssr: true }
 );
-const HomeCharacterScene = dynamic(
-  () => import('@/features/home/HomeCharacterScene').then((mod) => mod.HomeCharacterScene),
+const CharacterHubScene = dynamic(
+  () => import('@/features/home/CharacterHubScene').then((mod) => mod.CharacterHubScene),
   { ssr: true }
 );
 const HomeVideoShowcase = dynamic(
@@ -59,6 +57,7 @@ import { getBookCatalogSettings } from '@/lib/book-catalog.server';
 import { getLatestBooks, mergeBookCatalog } from '@/lib/book-catalog';
 import { getCharacterFavoriteRankings } from '@/lib/character-favorites.server';
 import { CharacterFavoritesProvider } from '@/components/CharacterFavoritesProvider';
+import { getUpcomingEpisodeCharacterSlugs } from '@/lib/upcoming-episode-characters.server';
 import { resolveHomepageSections } from '@/lib/homepage-sections';
 import { AuthorLandingFeature } from '@/features/home/AuthorLandingFeature';
 import { getAuthorPages } from '@/lib/author-pages.server';
@@ -197,6 +196,7 @@ export default async function HomePage({
     settings,
     imageFrames,
     characterRankings,
+    upcomingCharacterSlugs,
     bookCatalogSettings,
     authorPages,
     characterMasks,
@@ -214,6 +214,7 @@ export default async function HomePage({
     cmsProvider.getSiteSettings(locale),
     getImageFrameSettings(),
     getCharacterFavoriteRankings(locale),
+    getUpcomingEpisodeCharacterSlugs(),
     getBookCatalogSettings(),
     getAuthorPages(),
     getPublishedCharacterMasks(),
@@ -237,6 +238,10 @@ export default async function HomePage({
   ).length;
   const amazonCountry = null;
 
+  const upcomingCharacters = upcomingCharacterSlugs
+    .map((slug) => characters.find((character) => character.slug === slug))
+    .filter((character): character is (typeof characters)[number] => Boolean(character));
+
   const sectionComponents = {
     hero: <HeroScene locale={locale as Locale} settings={settings} publishedBooksCount={publishedBooksCount} />,
     seasonalEvent: <SeasonalEventSectionWrapper locale={locale as Locale} event={activeEvent} masks={characterMasks} printables={eventPrintables} />,
@@ -244,13 +249,11 @@ export default async function HomePage({
     globe: <Globe3DSceneDynamic locale={locale as Locale} locations={orderedLocations} milestones={milestones} />,
     radar: <AdventureRadar locale={locale as Locale} locations={locations} milestones={milestones} />,
     letters: <LettersScene locale={locale as Locale} letters={landingLetters} />,
-    characters: <HomeCharacterScene locale={locale as Locale} characters={characters} />,
-    proof: (
-      <ProofStrip
+    characters: (
+      <CharacterHubScene
         locale={locale as Locale}
-        booksCount={publishedBooksCount}
-        charactersCount={characters.length}
-        lettersCount={landingLetters.length}
+        characters={characters}
+        upcomingCharacters={upcomingCharacters}
       />
     ),
     books: (
@@ -329,7 +332,6 @@ export default async function HomePage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(destinationsListSchema) }}
         />
         <ScrollDepthTracker />
-        <ChapterRail locale={locale as Locale} />
         {configuredSections
           .filter((section) => section.visible && section.key in sectionComponents)
           .map((section) => (

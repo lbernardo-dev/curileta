@@ -106,11 +106,21 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
       <SkipLink targetId="main-content" label={t.accessibility.skipToContent} />
       <SeasonalBanner locale={locale} />
       <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-6 w-full" />
-      <header className="sticky top-0 z-50 w-full px-3 pt-3 sm:px-4 sm:pt-4">
+      <header
+        className={
+          isHome
+            ? 'fixed top-0 inset-x-0 z-50 pointer-events-none px-3 pt-3 sm:px-4 sm:pt-4'
+            : 'sticky top-0 z-50 w-full px-3 pt-3 sm:px-4 sm:pt-4'
+        }
+      >
         <div
-          className={`mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 rounded-full border px-3 backdrop-blur-2xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] sm:h-[4.5rem] sm:px-4 ${
-            scrolled ? 'sm:mt-0' : 'sm:mt-2'
-          } ${pillClassName}`}
+          className={`pointer-events-auto mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 rounded-full border px-3 sm:px-5 backdrop-blur-2xl transition-all duration-500 sm:h-[4.25rem] ${
+            isHome
+              ? scrolled
+                ? 'border-white/15 bg-slate-950/80 shadow-[0_18px_60px_rgba(0,0,0,0.5)] sm:mt-0'
+                : 'border-white/20 bg-slate-950/40 shadow-[0_12px_40px_rgba(0,0,0,0.35)] sm:mt-2'
+              : `${scrolled ? 'sm:mt-0' : 'sm:mt-2'} ${pillClassName}`
+          }`}
         >
           <Link
             href={`/${locale}`}

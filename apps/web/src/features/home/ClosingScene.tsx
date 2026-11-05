@@ -52,25 +52,6 @@ export const ClosingScene: React.FC<{ locale: Locale }> = ({ locale }) => {
             <span>{isEn ? 'The book' : 'El libro'}</span>
           </Link>
         </Reveal>
-
-        <Reveal delay={200} className="mt-14 flex justify-center">
-          <div className="relative w-full max-w-xs [perspective:900px]" aria-hidden="true">
-            <div className="relative rounded-xl border border-[#d9cfb8] bg-[#f7f2e7] p-5 text-left shadow-[0_28px_60px_rgba(0,0,0,0.45)] [transform:rotateX(8deg)_rotateZ(-3deg)] motion-reduce:[transform:none]">
-              <div className="flex items-center justify-between border-b border-[#d9cfb8] pb-2">
-                <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#5c4a2a]">
-                  {isEn ? 'Final letter' : 'Carta final'}
-                </span>
-                <EnvelopeSimple size={18} weight="duotone" className="text-[#9a6b1f]" />
-              </div>
-              <p className="mt-3 font-display text-lg font-semibold leading-snug text-[#14231c]">
-                {isEn ? 'Pompón, I am coming home.' : 'Pompón, ya vuelvo a casa.'}
-              </p>
-              <p className="mt-1 text-sm text-[#4b5b52]">
-                {isEn ? 'The forest is waiting under the great tree.' : 'El bosque espera bajo el gran árbol.'}
-              </p>
-            </div>
-          </div>
-        </Reveal>
       </div>
     </section>
   );
