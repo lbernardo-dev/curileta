@@ -29,7 +29,7 @@ export function DestinationDirectory({ locale, locations }: { locale: Locale; lo
     setSegment('all');
   }
 
-  return <main id="main-content" className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-16 text-[#20352c] sm:px-8 sm:pt-20 lg:px-12">
+  return <main id="main-content" className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-28 text-[#20352c] sm:px-8 sm:pt-36 lg:px-12">
     <div className="mx-auto max-w-7xl">
       <Link href={`/${locale}`} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">← {isEn ? 'Back to the home page' : 'Volver a la portada'}</Link>
       <header className="mt-8 max-w-3xl">

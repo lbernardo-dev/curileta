@@ -22,7 +22,7 @@ export const SitePageLayout: React.FC<SitePageLayoutProps> = ({
   children,
   width = 'narrow',
 }) => (
-  <div className="min-h-[calc(100vh-5rem)] bg-[var(--background-canvas)] py-12 text-[var(--text-primary)] transition-colors sm:py-20">
+  <div className="min-h-[calc(100vh-5rem)] bg-[var(--background-canvas)] pt-28 pb-12 text-[var(--text-primary)] transition-colors sm:pt-36 sm:pb-20">
     <div className={`mx-auto px-5 sm:px-8 lg:px-12 ${width === 'wide' ? 'max-w-7xl' : 'max-w-5xl'}`}>
       <Link
         href={`/${locale}`}

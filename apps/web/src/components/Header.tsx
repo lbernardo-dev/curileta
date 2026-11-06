@@ -95,32 +95,25 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
     { href: `/${locale}/galeria`, label: isEn ? 'Gallery' : 'Galería' },
   ];
 
-  const headerText = isHome ? 'text-white' : 'text-slate-900 dark:text-white';
-  const headerMuted = isHome ? 'text-white/65' : 'text-slate-500 dark:text-slate-400';
-  const pillClassName = isHome
-    ? 'border-white/15 bg-[#07110e]/80 shadow-[0_18px_60px_rgba(0,0,0,0.45)]'
-    : 'border-[#e5e9df] bg-[#fbfcf8]/90 shadow-[0_10px_40px_rgba(28,55,43,0.10)] dark:border-white/10 dark:bg-[#0c1d17]/90';
+  const isDarkPage = isHome || pathname.includes('/mundo');
+  const headerText = isDarkPage ? 'text-white' : 'text-slate-900 dark:text-white';
+  const headerMuted = isDarkPage ? 'text-white/65' : 'text-slate-500 dark:text-slate-400';
+  const pillClassName = isDarkPage
+    ? scrolled
+      ? 'border-white/15 bg-slate-950/85 shadow-[0_18px_60px_rgba(0,0,0,0.5)] sm:mt-0'
+      : 'border-white/20 bg-slate-950/45 shadow-[0_12px_40px_rgba(0,0,0,0.35)] sm:mt-2'
+    : scrolled
+      ? 'border-[#d0d6c9] bg-[#fbfcf8]/95 shadow-[0_16px_50px_rgba(28,55,43,0.14)] dark:border-white/15 dark:bg-[#0c1d17]/95 sm:mt-0'
+      : 'border-[#e5e9df]/80 bg-[#fbfcf8]/85 shadow-[0_10px_35px_rgba(28,55,43,0.08)] dark:border-white/10 dark:bg-[#0c1d17]/80 sm:mt-2';
 
   return (
     <>
       <SkipLink targetId="main-content" label={t.accessibility.skipToContent} />
       <SeasonalBanner locale={locale} />
       <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-6 w-full" />
-      <header
-        className={
-          isHome
-            ? 'fixed top-0 inset-x-0 z-50 pointer-events-none px-3 pt-3 sm:px-4 sm:pt-4'
-            : 'sticky top-0 z-50 w-full px-3 pt-3 sm:px-4 sm:pt-4'
-        }
-      >
+      <header className="fixed top-0 inset-x-0 z-50 pointer-events-none px-3 pt-3 sm:px-4 sm:pt-4">
         <div
-          className={`pointer-events-auto mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 rounded-full border px-3 sm:px-5 backdrop-blur-2xl transition-all duration-500 sm:h-[4.25rem] ${
-            isHome
-              ? scrolled
-                ? 'border-white/15 bg-slate-950/80 shadow-[0_18px_60px_rgba(0,0,0,0.5)] sm:mt-0'
-                : 'border-white/20 bg-slate-950/40 shadow-[0_12px_40px_rgba(0,0,0,0.35)] sm:mt-2'
-              : `${scrolled ? 'sm:mt-0' : 'sm:mt-2'} ${pillClassName}`
-          }`}
+          className={`pointer-events-auto mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 rounded-full border px-3 sm:px-5 backdrop-blur-2xl transition-all duration-500 sm:h-[4.25rem] ${pillClassName}`}
         >
           <Link
             href={`/${locale}`}
@@ -148,10 +141,10 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
                   aria-current={active ? 'page' : undefined}
                   className={`rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 ${
                     active
-                      ? isHome
-                        ? 'bg-white/10 text-white'
+                      ? isDarkPage
+                        ? 'bg-white/15 text-white'
                         : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      : isHome
+                      : isDarkPage
                         ? 'text-white/70 hover:bg-white/10 hover:text-white'
                         : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 dark:text-slate-300 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300'
                   }`}
@@ -168,7 +161,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
             <Link
               href={`/${locale}/libros/las-aventuras-de-curileta`}
               className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] ${
-                isHome
+                isDarkPage
                   ? 'border border-[var(--landing-accent)]/50 bg-[var(--landing-accent)]/10 text-[var(--landing-accent-strong)] hover:bg-[var(--landing-accent)] hover:text-[#14231c]'
                   : 'bg-[#1c493b] text-white hover:bg-[#27634e]'
               }`}
@@ -185,7 +178,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
               className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                isHome
+                isDarkPage
                   ? 'border-white/15 bg-white/5 text-white hover:bg-white/10'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-white'
               }`}

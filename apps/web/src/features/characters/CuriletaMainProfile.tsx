@@ -76,7 +76,7 @@ export function CuriletaMainProfile({
 
   return (
     <CharacterFavoritesProvider locale={locale} initialRankings={initialRankings}>
-      <div className="min-h-screen bg-slate-50 pb-12 pt-8 text-slate-950 transition-colors duration-500 dark:bg-black dark:text-white sm:pb-16 sm:pt-12">
+      <div className="min-h-screen bg-slate-50 pt-28 pb-12 text-slate-950 transition-colors duration-500 dark:bg-black dark:text-white sm:pt-36 sm:pb-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Link href={`/${locale}/personajes`} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-200 dark:hover:bg-[#181818]">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />

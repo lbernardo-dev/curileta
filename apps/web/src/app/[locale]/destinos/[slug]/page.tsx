@@ -59,7 +59,7 @@ export default async function DestinationDetailPage({ params }: { params: Promis
     .map((id) => characters.find((character) => character.slug === id || character.id === id))
     .filter((character): character is (typeof characters)[number] => Boolean(character));
 
-  return <main id="main-content" className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-12 text-[#20352c] sm:px-8 sm:pt-16 lg:px-12">
+  return <main id="main-content" className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-28 text-[#20352c] sm:px-8 sm:pt-36 lg:px-12">
     <div className="mx-auto max-w-7xl">
       <Link href={`/${locale}/destinos`} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"><ArrowLeft className="h-4 w-4" />{isEn ? 'All destinations' : 'Todos los destinos'}</Link>
 

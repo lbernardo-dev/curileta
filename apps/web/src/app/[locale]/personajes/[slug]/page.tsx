@@ -129,7 +129,7 @@ export default async function CharacterDetailPage({
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={rankings}>
-    <div className="py-16 sm:py-24 bg-slate-950 text-white min-h-screen relative overflow-hidden">
+    <div className="pt-28 pb-16 sm:pt-36 sm:pb-24 bg-slate-950 text-white min-h-screen relative overflow-hidden">
       {/* Resplandor ambiental */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(16,185,129,0.12),transparent)] pointer-events-none" />
 

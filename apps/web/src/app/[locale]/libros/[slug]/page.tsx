@@ -110,7 +110,7 @@ export default async function BookDetailPage({
   }) : null;
 
   return (
-    <div className="min-h-screen bg-[#000000] py-16 text-white sm:py-24">
+    <div className="min-h-screen bg-[#000000] pt-28 pb-16 text-white sm:pt-36 sm:pb-24">
       {/* Schema.org JSON-LD Script */}
       {jsonLd && <script
         type="application/ld+json"

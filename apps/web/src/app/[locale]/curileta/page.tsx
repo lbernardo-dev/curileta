@@ -37,7 +37,7 @@ export default async function CuriletaBioPage({ params }: { params: Promise<{ lo
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={rankings}>
-    <div className="min-h-screen bg-[var(--background-canvas)] py-12 text-[var(--text-primary)] sm:py-20">
+    <div className="min-h-screen bg-[var(--background-canvas)] pt-28 pb-12 text-[var(--text-primary)] sm:pt-36 sm:pb-20">
       <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
         <section className="grid overflow-hidden rounded-[2rem] bg-white shadow-[0_24px_80px_rgba(25,57,42,0.12)] ring-1 ring-[#20352c]/10 dark:bg-slate-900 dark:ring-white/10 md:grid-cols-[0.88fr_1.12fr]">
           <div className="relative min-h-[28rem] overflow-hidden bg-transparent sm:min-h-[34rem]">
