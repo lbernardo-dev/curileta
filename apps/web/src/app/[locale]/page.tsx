@@ -254,6 +254,7 @@ export default async function HomePage({
         locale={locale as Locale}
         characters={characters}
         upcomingCharacters={upcomingCharacters}
+        rankingOnly={true}
       />
     ),
     books: (
