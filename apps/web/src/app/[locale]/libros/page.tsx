@@ -16,14 +16,20 @@ import { getAuthorPages } from '@/lib/author-pages.server';
 import { getBookAuthorPage } from '@/lib/author-pages';
 import { getRequestTimestamp } from '@/lib/request-time.server';
 import { AuthorLandingFeature } from '@/features/home/AuthorLandingFeature';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export const revalidate = 3600;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Books', description: 'Discover illustrated Curileta stories and see which journeys are available.' }
-    : { title: 'Libros', description: 'Descubre las historias ilustradas de Curileta y consulta qué aventuras están publicadas.' };
+  return buildPageMetadata({
+    locale,
+    path: '/libros',
+    titleEs: 'Libros de Curileta — La Vuelta al Mundo',
+    titleEn: 'Curileta Books — Around the World',
+    descriptionEs: 'Descubre Las Aventuras de Curileta: La Vuelta al Mundo de una Pequeña Lagartija (80 páginas), disponible en tapa blanda y tapa dura.',
+    descriptionEn: 'Discover The Adventures of Curileta: Around the World (80 pages), available in paperback and hardcover.',
+  });
 }
 
 export default async function BooksPage({ params }: { params: Promise<{ locale: string }> }) {

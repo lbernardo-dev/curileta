@@ -12,8 +12,16 @@ export async function GET(request: NextRequest) {
   const draft = await draftMode();
   draft.enable();
 
+  const cookieStore = await cookies();
+  cookieStore.set('curileta-preview-ui', '1', {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 7200,
+  });
+
   if (payload.contentType || payload.contentId) {
-    const cookieStore = await cookies();
     cookieStore.set(
       'curileta-preview-target',
       JSON.stringify({ contentType: payload.contentType || null, contentId: payload.contentId || null }),

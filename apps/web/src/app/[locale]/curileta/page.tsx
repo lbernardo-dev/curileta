@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { cmsProvider } from '@/lib/cms';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
 import { CharacterFavoriteButton, CharacterFavoritesProvider } from '@/components/CharacterFavoritesProvider';
 import { getCharacterFavoriteRankings } from '@/lib/character-favorites.server';
@@ -11,9 +12,14 @@ import { ArrowRight, BookOpen, Compass, Heart, Map } from 'lucide-react';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Meet Curileta', description: 'Meet Curileta, the curious explorer who follows maps, makes friends, and sends letters home.' }
-    : { title: 'Conoce a Curileta', description: 'Conoce a Curileta, la exploradora curiosa que sigue mapas, hace amigos y envía cartas a casa.' };
+  return buildPageMetadata({
+    locale,
+    path: '/curileta',
+    titleEs: 'Conoce a Curileta',
+    titleEn: 'Meet Curileta',
+    descriptionEs: 'Conoce a Curileta, la exploradora curiosa que sigue mapas, hace amigos y envía cartas a casa.',
+    descriptionEn: 'Meet Curileta, the curious explorer who follows maps, makes friends, and sends letters home.',
+  });
 }
 
 export default async function CuriletaBioPage({ params }: { params: Promise<{ locale: string }> }) {

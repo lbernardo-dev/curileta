@@ -6,12 +6,18 @@ import { isValidLocale, type Locale } from '@curileta/i18n';
 import { ArrowRight, CalendarDays, Clock3, Mail, Sparkles } from 'lucide-react';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
 import { ShareActions } from '@/components/ShareActions';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Events and seasonal stories', description: 'Current seasonal stories and announced Curileta events.' }
-    : { title: 'Eventos y aventuras de temporada', description: 'Historias de temporada y eventos de Curileta anunciados.' };
+  return buildPageMetadata({
+    locale,
+    path: '/eventos',
+    titleEs: 'Eventos y aventuras de temporada',
+    titleEn: 'Events and seasonal stories',
+    descriptionEs: 'Historias de temporada, actividades imprimibles y eventos especiales de Curileta.',
+    descriptionEn: 'Seasonal stories, printable activities, and special Curileta events.',
+  });
 }
 
 export default async function EventsPage({ params }: { params: Promise<{ locale: string }> }) {

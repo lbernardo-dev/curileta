@@ -57,7 +57,7 @@ export function Globe3DSceneDynamic(props: {
   }, []);
 
   return (
-    <div ref={holderRef} className="w-full" style={{ minHeight: shouldMount ? undefined : 420 }}>
+    <div id="mundo-3d" ref={holderRef} className="w-full" style={{ minHeight: shouldMount ? undefined : 420 }}>
       {shouldMount ? <Globe3DScene {...props} /> : <GlobePlaceholder locale={props.locale} />}
     </div>
   );

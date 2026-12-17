@@ -1,3 +1,4 @@
+import React from 'react';
 import type { Metadata } from 'next';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
@@ -12,6 +13,9 @@ import { TaglineRevealSection } from '@/features/home/TaglineRevealSection';
 import { HomeFaqSection } from '@/features/home/HomeFaqSection';
 import { LandingSeoUniverseIndex } from '@/features/home/LandingSeoUniverseIndex';
 import { ScrollDepthTracker } from '@/features/home/ScrollDepthTracker';
+import { ScrollProgressBar } from '@/components/ScrollProgressBar';
+import { Reveal } from '@/features/home/Reveal';
+import { CuriletaExplorerGuide } from '@/features/home/CuriletaExplorerGuide';
 import {
   generateSeriesSchema,
   generateCharactersItemListSchema,
@@ -371,13 +375,29 @@ export default async function HomePage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(destinationsListSchema) }}
         />
+        <ScrollProgressBar />
         <ScrollDepthTracker />
         {configuredSections
           .filter((section) => section.visible && section.key in sectionComponents)
-          .map((section) => (
-            <div key={section.key} data-home-section={section.key} className="contents">
-              {sectionComponents[section.key as keyof typeof sectionComponents]}
-            </div>
+          .map((section, idx) => (
+            <React.Fragment key={section.key}>
+              {section.key === 'hero' ? (
+                <>
+                  <div data-home-section={section.key} className="contents">
+                    {sectionComponents[section.key as keyof typeof sectionComponents]}
+                  </div>
+                  <Reveal delay={60}>
+                    <CuriletaExplorerGuide locale={locale as Locale} />
+                  </Reveal>
+                </>
+              ) : (
+                <Reveal delay={Math.min(idx * 40, 160)}>
+                  <div data-home-section={section.key} className="contents">
+                    {sectionComponents[section.key as keyof typeof sectionComponents]}
+                  </div>
+                </Reveal>
+              )}
+            </React.Fragment>
           ))}
       </article>
     </CharacterFavoritesProvider>

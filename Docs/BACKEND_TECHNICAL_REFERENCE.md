@@ -1114,3 +1114,15 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - Verificado localmente con `npm run typecheck`, `npm run lint` y `npm test` antes de abrir el PR hacia `main`.
+
+
+## 46. Rendimiento SSG/ISR, Scroll Animado, Guía Curileta y Auditoría SEO Completa
+
+### Alcance y funcionamiento
+- **Restauración de caché CDN (`● (SSG)` / `revalidate = 3600`):** se retiró `draftMode()` de `apps/web/src/app/[locale]/layout.tsx` para evitar que todas las rutas públicas pasaran a SSR dinámico (`ƒ`). `PreviewModeBanner` pasa a comprobar la cookie no sensible `curileta-preview-ui=1` en el cliente, emitida por `/api/preview` y eliminada en `/api/preview/exit`.
+- **Scroll animado y progreso:** `apps/web/src/app/[locale]/page.tsx` envuelve las secciones bajo el Hero con `<Reveal>` (`IntersectionObserver` + `cubic-bezier(0.32, 0.72, 0, 1)`) y añade `<ScrollProgressBar />` (`requestAnimationFrame`).
+- **Guía interactiva de Curileta (`CuriletaExplorerGuide.tsx`):** reemplaza la burbuja de esquina por una tarjeta integrada y accesible con inclinación 3D, curiosidades del mundo y accesos directos a secciones.
+- **SEO integral (`apps/web/src/lib/seo-metadata.ts`):** helper unificado `buildPageMetadata` con `canonical`, `alternates.languages` (`es`, `en`, `x-default`), `openGraph` y `twitter`, aplicado a `contacto/layout.tsx`, `curileta`, `mundo`, `descargables`, `libros`, `personajes`, `destinos`, `canciones` y `eventos`.
+
+### Estado comprobado y limitaciones
+- Pendiente de fusión mediante PR hacia `main` y verificación de producción en Vercel.
