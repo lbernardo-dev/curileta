@@ -3,6 +3,7 @@ import { isValidLocale, type Locale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
 import { listPublicDownloadables } from '@/lib/downloadables.server';
 import { DownloadablesCatalog } from '@/features/downloadables/DownloadablesCatalog';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export const revalidate = 600;
 
@@ -12,13 +13,14 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isEn = locale === 'en';
-  return {
-    title: isEn ? 'Free Family Downloadables & Printables' : 'Descargables gratuitos para familias',
-    description: isEn
-      ? 'Free Curileta coloring sheets, masks, Santa and Three Kings letters, envelopes, and wallpapers. No registration required.'
-      : 'Láminas para colorear, máscaras, cartas de Papá Noel y Reyes, sobres y fondos de pantalla gratis de Curileta. Sin registro.',
-  };
+  return buildPageMetadata({
+    locale,
+    path: '/descargables',
+    titleEs: 'Descargables gratuitos para familias',
+    titleEn: 'Free Family Downloadables & Printables',
+    descriptionEs: 'Láminas para colorear, máscaras, cartas de Papá Noel y Reyes, sobres y fondos de pantalla gratis de Curileta. Sin registro.',
+    descriptionEn: 'Free Curileta coloring sheets, masks, Santa and Three Kings letters, envelopes, and wallpapers. No registration required.',
+  });
 }
 
 export default async function DescargablesPage({

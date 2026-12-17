@@ -79,6 +79,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
     setMobileMenuOpen(false);
 
     if (pathname !== `/${locale}`) return;
+    if (window.scrollY <= 8) return;
 
     event.preventDefault();
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';

@@ -8,12 +8,18 @@ import { CharacterHubScene } from '@/features/home/CharacterHubScene';
 import { Sparkles, ArrowRight, Compass, Download } from 'lucide-react';
 import { CharacterFavoritesProvider, FavoriteLeaderboard } from '@/components/CharacterFavoritesProvider';
 import { getCharacterFavoriteRankings } from '@/lib/character-favorites.server';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Characters and friends', description: 'Meet Curileta’s friends and explore their individual profiles.' }
-    : { title: 'Personajes y amigos', description: 'Conoce a los amigos de Curileta y descubre sus fichas individuales.' };
+  return buildPageMetadata({
+    locale,
+    path: '/personajes',
+    titleEs: 'Personajes y amigos de Curileta',
+    titleEn: 'Curileta Characters & Friends',
+    descriptionEs: 'Conoce a Curileta, Pompón y sus 19 amigos exploradores en sus fichas individuales.',
+    descriptionEn: 'Meet Curileta, Pompon, and their 19 explorer friends in their individual profiles.',
+  });
 }
 
 export default async function CharactersPage({

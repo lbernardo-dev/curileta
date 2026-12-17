@@ -8,6 +8,7 @@ export async function GET(request: NextRequest) {
 
   const cookieStore = await cookies();
   cookieStore.delete('curileta-preview-target');
+  cookieStore.delete('curileta-preview-ui');
 
   const redirectTo = request.nextUrl.searchParams.get('redirect');
   const target = isSafeRelativePath(redirectTo) ? redirectTo : '/es';

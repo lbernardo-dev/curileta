@@ -1,8 +1,23 @@
+'use client';
+
 import Link from 'next/link';
-import { Eye, X } from '@phosphor-icons/react/dist/ssr';
+import { useEffect, useState } from 'react';
+import { Eye, X } from '@phosphor-icons/react';
 
 export function PreviewModeBanner({ locale }: { locale: string }) {
+  const [visible, setVisible] = useState(false);
   const isEn = locale === 'en';
+
+  useEffect(() => {
+    if (document.cookie.split('; ').some((c) => c.startsWith('curileta-preview-ui=1'))) {
+      const id = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, []);
+
+  if (!visible) return null;
+
   return (
     <div
       role="region"
