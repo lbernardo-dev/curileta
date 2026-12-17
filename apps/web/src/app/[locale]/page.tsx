@@ -7,15 +7,15 @@ export const revalidate = 3600;
 import dynamic from 'next/dynamic';
 import { HeroScene } from '@/features/home/HeroScene';
 import { SeasonalEventSectionWrapper } from '@/features/events/SeasonalEventSectionWrapper';
-import { WorldDioramaSection } from '@/features/home/WorldDioramaSection';
-import { CardsAndBookShowcase } from '@/features/home/CardsAndBookShowcase';
-import { PrintablesShowcase } from '@/features/home/PrintablesShowcase';
+import { Globe3DSceneDynamic } from '@/features/home/Globe3DSceneDynamic';
+import { BooksScene } from '@/features/home/BooksScene';
 import { TaglineRevealSection } from '@/features/home/TaglineRevealSection';
 import { HomeFaqSection } from '@/features/home/HomeFaqSection';
 import { LandingSeoUniverseIndex } from '@/features/home/LandingSeoUniverseIndex';
 import { ScrollDepthTracker } from '@/features/home/ScrollDepthTracker';
 import { ScrollProgressBar } from '@/components/ScrollProgressBar';
 import { Reveal } from '@/features/home/Reveal';
+import { CuriletaExplorerGuide } from '@/features/home/CuriletaExplorerGuide';
 import {
   generateSeriesSchema,
   generateCharactersItemListSchema,
@@ -70,7 +70,9 @@ import { getLandingLetters } from '@/lib/letters';
 import { getPublicDestinations } from '@/lib/destinations.server';
 import { getPublishedCharacterMasks } from '@/lib/character-masks.server';
 import { getPublishedEventPrintables } from '@/lib/event-printables.server';
+import { listPublicDownloadables } from '@/lib/downloadables.server';
 import { listPublicSeasonalRiddles } from '@/lib/riddles.server';
+import { HomeDownloadablesSection } from '@/features/home/HomeDownloadablesSection';
 import { HomeRiddlesSection } from '@/features/home/HomeRiddlesSection';
 import { HomeUpcomingEpisodeSection } from '@/features/home/HomeUpcomingEpisodeSection';
 
@@ -207,6 +209,7 @@ export default async function HomePage({
     bookCatalogSettings,
     authorPages,
     characterMasks,
+    downloadables,
     seasonalRiddles,
   ] = await Promise.all([
     getPublicDestinations(locale),
@@ -226,6 +229,7 @@ export default async function HomePage({
     getBookCatalogSettings(),
     getAuthorPages(),
     getPublishedCharacterMasks(),
+    listPublicDownloadables({ locale }),
     listPublicSeasonalRiddles(),
   ]);
 
@@ -256,43 +260,23 @@ export default async function HomePage({
 
   const sectionComponents = {
     hero: <HeroScene locale={locale as Locale} settings={settings} publishedBooksCount={publishedBooksCount} />,
-    seasonalEvent: (
-      <div className="landing-dark dark">
-        <SeasonalEventSectionWrapper locale={locale as Locale} event={activeEvent} masks={characterMasks} printables={eventPrintables} />
-      </div>
-    ),
-    taglineReveal: (
-      <div className="landing-dark dark">
-        <TaglineRevealSection locale={locale as Locale} />
-      </div>
-    ),
-    globe: <WorldDioramaSection locale={locale as Locale} locations={orderedLocations} milestones={milestones} />,
-    radar: (
-      <div className="landing-dark dark">
-        <AdventureRadar locale={locale as Locale} locations={locations} milestones={milestones} />
-      </div>
-    ),
-    letters: (
-      <div className="landing-dark dark">
-        <LettersScene locale={locale as Locale} letters={landingLetters} />
-      </div>
-    ),
+    seasonalEvent: <SeasonalEventSectionWrapper locale={locale as Locale} event={activeEvent} masks={characterMasks} printables={eventPrintables} />,
+    taglineReveal: <TaglineRevealSection locale={locale as Locale} />,
+    globe: <Globe3DSceneDynamic locale={locale as Locale} locations={orderedLocations} milestones={milestones} />,
+    radar: <AdventureRadar locale={locale as Locale} locations={locations} milestones={milestones} />,
+    letters: <LettersScene locale={locale as Locale} letters={landingLetters} />,
     characters: (
-      <div className="landing-dark dark">
-        <CharacterHubScene
-          locale={locale as Locale}
-          characters={characters}
-          upcomingCharacters={upcomingCharacters}
-          rankingOnly={true}
-        />
-      </div>
-    ),
-    books: (
-      <CardsAndBookShowcase
+      <CharacterHubScene
         locale={locale as Locale}
         characters={characters}
-        amazonCountry={amazonCountry}
+        upcomingCharacters={upcomingCharacters}
+        rankingOnly={true}
       />
+    ),
+    books: (
+      <BooksScene locale={locale as Locale} books={featuredBooks} amazonCountry={amazonCountry} imageFrames={imageFrames} currentTimestamp={currentTimestamp}>
+        <AuthorLandingFeature locale={locale as Locale} authors={authorPages} books={displayBooks} compact />
+      </BooksScene>
     ),
     videos: (
       <HomeVideoShowcase
@@ -302,55 +286,33 @@ export default async function HomePage({
         sectionConfig={sectionConfigByKey.get('videos')}
       />
     ),
-    downloadables: <PrintablesShowcase locale={locale as Locale} />,
+    downloadables: (
+      <HomeDownloadablesSection
+        locale={locale as Locale}
+        items={downloadables}
+        sectionConfig={sectionConfigByKey.get('downloadables')}
+      />
+    ),
     riddles: (
-      <div className="landing-dark dark">
-        <HomeRiddlesSection
-          locale={locale as Locale}
-          riddles={seasonalRiddles}
-          sectionConfig={sectionConfigByKey.get('riddles')}
-        />
-      </div>
+      <HomeRiddlesSection
+        locale={locale as Locale}
+        riddles={seasonalRiddles}
+        sectionConfig={sectionConfigByKey.get('riddles')}
+      />
     ),
     upcomingEpisode: (
-      <div className="landing-dark dark">
-        <HomeUpcomingEpisodeSection
-          locale={locale as Locale}
-          titleEs={sectionConfigByKey.get('upcomingEpisode')?.titleEs}
-          titleEn={sectionConfigByKey.get('upcomingEpisode')?.titleEn}
-        />
-      </div>
+      <HomeUpcomingEpisodeSection
+        locale={locale as Locale}
+        titleEs={sectionConfigByKey.get('upcomingEpisode')?.titleEs}
+        titleEn={sectionConfigByKey.get('upcomingEpisode')?.titleEn}
+      />
     ),
-    wallpapers: (
-      <div className="landing-dark dark">
-        <WallpapersScene locale={locale as Locale} wallpapers={wallpapers} embedded />
-      </div>
-    ),
-    roadmap: (
-      <div className="landing-dark dark">
-        <GrowingUniverseScene locale={locale as Locale} items={universeRoadmap} />
-      </div>
-    ),
-    collaborations: (
-      <div className="landing-dark dark">
-        <CollaborationsScene locale={locale as Locale} collaborations={collaborations} />
-      </div>
-    ),
-    seoUniverse: (
-      <div className="landing-dark dark">
-        <LandingSeoUniverseIndex locale={locale as Locale} characters={characters} locations={locations} />
-      </div>
-    ),
-    faq: (
-      <div className="landing-dark dark">
-        <HomeFaqSection locale={locale as Locale} />
-      </div>
-    ),
-    closing: (
-      <div className="landing-dark dark">
-        <ClosingScene locale={locale as Locale} />
-      </div>
-    ),
+    wallpapers: <WallpapersScene locale={locale as Locale} wallpapers={wallpapers} embedded />,
+    roadmap: <GrowingUniverseScene locale={locale as Locale} items={universeRoadmap} />,
+    collaborations: <CollaborationsScene locale={locale as Locale} collaborations={collaborations} />,
+    seoUniverse: <LandingSeoUniverseIndex locale={locale as Locale} characters={characters} locations={locations} />,
+    faq: <HomeFaqSection locale={locale as Locale} />,
+    closing: <ClosingScene locale={locale as Locale} />,
   };
   const seriesSchema = generateSeriesSchema({
     siteUrl,
@@ -400,7 +362,7 @@ export default async function HomePage({
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={characterRankings}>
-      <article className="relative flex w-full flex-col bg-[#FAF5E9] text-[#182920]">
+      <article className="landing-dark dark relative flex w-full flex-col">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(seriesSchema) }}
@@ -420,9 +382,14 @@ export default async function HomePage({
           .map((section, idx) => (
             <React.Fragment key={section.key}>
               {section.key === 'hero' ? (
-                <div data-home-section={section.key} className="contents">
-                  {sectionComponents[section.key as keyof typeof sectionComponents]}
-                </div>
+                <>
+                  <div data-home-section={section.key} className="contents">
+                    {sectionComponents[section.key as keyof typeof sectionComponents]}
+                  </div>
+                  <Reveal delay={60}>
+                    <CuriletaExplorerGuide locale={locale as Locale} />
+                  </Reveal>
+                </>
               ) : (
                 <Reveal delay={Math.min(idx * 40, 160)}>
                   <div data-home-section={section.key} className="contents">

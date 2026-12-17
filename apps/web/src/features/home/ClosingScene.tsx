@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Locale } from '@curileta/i18n';
-import { ArrowRight, BookOpenText, HouseLine } from '@phosphor-icons/react';
+import { ArrowRight, BookOpenText, EnvelopeSimple, HouseLine } from '@phosphor-icons/react';
 import { Reveal } from './Reveal';
 
 export const ClosingScene: React.FC<{ locale: Locale }> = ({ locale }) => {
