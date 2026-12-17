@@ -1089,3 +1089,14 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - **Código presente localmente en `main`:** Rama `main` con build (`189/189` rutas), `typecheck`, `lint` y 32 tests pasando; migraciones SQL aplicadas en Supabase Production. Pendiente de despliegue en Vercel Production.
+
+
+## 44. Fase 4: Pruebas automatizadas, Sitemap de descargables y Guía de administración
+
+### Alcance y funcionamiento
+- **Sitemap (`apps/web/src/app/sitemap.ts`):** incluye `/es/descargables` y `/en/descargables` con `hreflang` (`es`, `en`, `x-default`).
+- **Suite de pruebas (`tooling/tests/curileta-v3.test.mjs`):** verifica firma/expiración/anti-manipulación de tokens HMAC de vista previa, rechazo de open-redirect, catálogo oficial de 80 páginas con ASINs `B0H2CT8S14` y `B0H1ZR6RV7`, reglas de `sitemap.ts`/`robots.ts` y existencia de migraciones reversibles y guía.
+- **Guía de operación (`Docs/GUIA_ADMIN_CURILETA.md`):** guía rápida de 1 página para gestionar la web desde `/admin` sin código.
+
+### Estado comprobado y limitaciones
+- **Verificado en `feat/curileta-v3`:** `npm run typecheck`, `npm run lint` y `npm test` (36 tests pasando) ejecutados tras el último cambio. Las migraciones SQL están aplicadas en Supabase Production. La fusión a `main` requiere Pull Request por protección de rama (`GH013`) con el check `"Lint, Typecheck, Test & Build"`.
