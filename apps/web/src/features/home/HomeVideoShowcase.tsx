@@ -25,6 +25,13 @@ interface HomeVideoShowcaseProps {
   locale: Locale;
   videos?: Video[];
   settings?: SiteSettings;
+  sectionConfig?: {
+    titleEs?: string;
+    titleEn?: string;
+    ctaLabelEs?: string;
+    ctaLabelEn?: string;
+    ctaHref?: string;
+  };
 }
 
 const localized = (value: { es: string; en?: string } | string | undefined, locale: Locale) => {
@@ -52,28 +59,63 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
   locale,
   videos = [],
   settings,
+  sectionConfig,
 }) => {
   const isEn = locale === 'en';
   const [activeModalVideo, setActiveModalVideo] = useState<Video | null>(null);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'episode' | 'short' | 'song'>('all');
   const dialogCloseButtonRef = useRef<HTMLButtonElement>(null);
 
   const realVideos = useMemo(() => {
-    return (videos || []).filter(
+    const valid = (videos || []).filter(
       (v) => v.youtubeId && v.youtubeId.trim() !== '' && v.youtubeId !== 'dQw4w9WgXcQ'
     );
+    return valid.slice().sort((a, b) => {
+      const aFeatured = Boolean((a as unknown as { featured?: boolean }).featured);
+      const bFeatured = Boolean((b as unknown as { featured?: boolean }).featured);
+      if (aFeatured !== bFeatured) return aFeatured ? -1 : 1;
+
+      const aMeta = (a as unknown as { youtubeMetadata?: { publishedAt?: string }; publishedAt?: string });
+      const bMeta = (b as unknown as { youtubeMetadata?: { publishedAt?: string }; publishedAt?: string });
+      const aDate = Date.parse(aMeta.youtubeMetadata?.publishedAt || aMeta.publishedAt || '') || 0;
+      const bDate = Date.parse(bMeta.youtubeMetadata?.publishedAt || bMeta.publishedAt || '') || 0;
+      if (aDate !== bDate) return bDate - aDate;
+
+      const aOrder = (a as unknown as { sortOrder?: number; order?: number }).sortOrder
+        ?? (a as unknown as { order?: number }).order
+        ?? 9999;
+      const bOrder = (b as unknown as { sortOrder?: number; order?: number }).sortOrder
+        ?? (b as unknown as { order?: number }).order
+        ?? 9999;
+      return aOrder - bOrder;
+    });
   }, [videos]);
 
+  const filteredVideos = useMemo(() => {
+    if (activeFilter === 'all') return realVideos;
+    return realVideos.filter((v) => v.type === activeFilter);
+  }, [realVideos, activeFilter]);
+
   const latestEpisode = useMemo(() => {
-    return realVideos.find((v) => v.type === 'episode') || realVideos[0] || null;
-  }, [realVideos]);
+    return filteredVideos.find((v) => v.type === 'episode') || filteredVideos[0] || realVideos[0] || null;
+  }, [filteredVideos, realVideos]);
 
   const featuredShort = useMemo(() => {
-    return realVideos.find((v) => v.type === 'short' && v.id !== latestEpisode?.id) || null;
-  }, [realVideos, latestEpisode]);
+    return filteredVideos.find((v) => v.type === 'short' && v.id !== latestEpisode?.id)
+      || realVideos.find((v) => v.type === 'short' && v.id !== latestEpisode?.id)
+      || null;
+  }, [filteredVideos, realVideos, latestEpisode]);
 
   const secondaryVideo = useMemo(() => {
-    return realVideos.find((v) => v.id !== latestEpisode?.id && v.id !== featuredShort?.id) || null;
-  }, [realVideos, latestEpisode, featuredShort]);
+    return filteredVideos.find((v) => v.id !== latestEpisode?.id && v.id !== featuredShort?.id)
+      || realVideos.find((v) => v.id !== latestEpisode?.id && v.id !== featuredShort?.id)
+      || null;
+  }, [filteredVideos, realVideos, latestEpisode, featuredShort]);
+
+  const extraRecentVideos = useMemo(() => {
+    const usedIds = new Set([latestEpisode?.id, featuredShort?.id, secondaryVideo?.id].filter(Boolean));
+    return filteredVideos.filter((v) => !usedIds.has(v.id)).slice(0, 3);
+  }, [filteredVideos, latestEpisode, featuredShort, secondaryVideo]);
 
   const channelUrl = settings?.youtubeChannelUrl?.startsWith('https://')
     ? settings.youtubeChannelUrl
@@ -124,7 +166,8 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
               id="home-videos-title"
               className="font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-white sm:text-5xl"
             >
-              {isEn ? 'Curileta’s latest adventures on screen.' : 'Las aventuras de Curileta en pantalla.'}
+              {(isEn ? sectionConfig?.titleEn : sectionConfig?.titleEs)
+                || (isEn ? 'Curileta’s latest adventures on screen.' : 'Las aventuras de Curileta en pantalla.')}
             </h2>
             <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--landing-ink-muted)]">
               {isEn
@@ -135,10 +178,10 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href={`/${locale}/videos`}
+              href={sectionConfig?.ctaHref || `/${locale}/videos`}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-red-600/20 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-red-500 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
             >
-              <span>{isEn ? 'Explore all videos' : 'Ver todos los vídeos'}</span>
+              <span>{(isEn ? sectionConfig?.ctaLabelEn : sectionConfig?.ctaLabelEs) || (isEn ? 'Explore all videos' : 'Ver todos los vídeos')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <a
@@ -153,8 +196,35 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
           </div>
         </div>
 
+        {/* Dynamic Category Filter Pills */}
+        <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label={isEn ? 'Filter videos' : 'Filtrar vídeos'}>
+          {(
+            [
+              { id: 'all', label: isEn ? 'All & Featured' : 'Todos y destacados' },
+              { id: 'episode', label: isEn ? 'Episodes' : 'Episodios' },
+              { id: 'short', label: 'Shorts' },
+              { id: 'song', label: isEn ? 'Songs' : 'Canciones' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === tab.id}
+              onClick={() => setActiveFilter(tab.id)}
+              className={`min-h-10 rounded-full px-4 py-2 text-xs font-semibold transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] ${
+                activeFilter === tab.id
+                  ? 'bg-white text-slate-950 shadow-lg'
+                  : 'border border-white/15 bg-white/5 text-white/80 hover:bg-white/15'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         {/* Showcase Grid */}
-        <div className="mt-12 grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Main Premiere Hero Card (col-span 7 or 8) */}
           <div className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--landing-surface)] shadow-2xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-[var(--landing-accent)]/40 lg:col-span-7 xl:col-span-8">
             <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
@@ -341,6 +411,45 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
             </div>
           </div>
         </div>
+
+        {extraRecentVideos.length > 0 && (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {extraRecentVideos.map((video) => {
+              const title = localized(video.title, locale);
+              return (
+                <button
+                  key={video.id}
+                  type="button"
+                  onClick={() => setActiveModalVideo(video)}
+                  className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-[var(--landing-surface)] p-3 text-left transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:border-[var(--landing-accent)]/40"
+                >
+                  <div className="relative aspect-video h-20 shrink-0 overflow-hidden rounded-xl bg-slate-950">
+                    <Image
+                      src={resolveHighQualityThumbnail(video)}
+                      alt={title}
+                      fill
+                      sizes="160px"
+                      className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600/90 text-white shadow">
+                        <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 font-display text-sm font-semibold text-white group-hover:text-amber-300">
+                      {title}
+                    </p>
+                    {video.duration ? (
+                      <span className="mt-1 block font-mono text-xs text-slate-400">{video.duration}</span>
+                    ) : null}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Video Modal Player */}

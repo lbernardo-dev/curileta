@@ -378,6 +378,7 @@ const TiltCharacterCard: React.FC<{
   onOpenZoom: (c: Character) => void;
 }> = ({ character, locale, isUpcoming, isSelected, onSelect, onOpenZoom }) => {
   const theme = getCharacterTheme(character.id);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const roleText = character.passportRole
     ? character.passportRole[locale] || character.passportRole.es
@@ -386,6 +387,16 @@ const TiltCharacterCard: React.FC<{
   return (
     <div
       onClick={onSelect}
+      onMouseMove={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const ry = ((event.clientX - rect.left) / rect.width - 0.5) * 10;
+        const rx = ((event.clientY - rect.top) / rect.height - 0.5) * -10;
+        setTilt({ rx, ry });
+      }}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+      style={{
+        transform: `perspective(950px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+      }}
       role="group"
       aria-label={copy(locale, `Pasaporte de ${characterName(character, locale)}`, `${characterName(character, locale)} passport`)}
       className={`group relative rounded-[1.65rem] p-4 sm:p-5 cursor-pointer border transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col justify-between ${

@@ -187,8 +187,8 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
           </video>
         )}
 
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,17,14,0.94)_0%,rgba(7,17,14,0.78)_38%,rgba(7,17,14,0.24)_72%,rgba(7,17,14,0.42)_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,17,14,0.6)_0%,transparent_28%,transparent_62%,rgba(7,17,14,0.92)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,17,14,0.62)_0%,rgba(7,17,14,0.32)_38%,transparent_68%,rgba(7,17,14,0.1)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,17,14,0.24)_0%,transparent_22%,transparent_74%,rgba(7,17,14,0.48)_100%)]" />
         <div className="landing-grain" />
       </div>
 

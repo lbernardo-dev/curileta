@@ -1,9 +1,12 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { locales, Locale, isValidLocale } from '@curileta/i18n';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { PreviewModeBanner } from '@/components/PreviewModeBanner';
+import { CuriletaCompanion } from '@/components/CuriletaCompanion';
 
 import { cmsProvider } from '@/lib/cms';
 import { SeasonalThemeProvider } from '@/providers/SeasonalThemeProvider';
@@ -45,10 +48,11 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [activeEvent, baseSettings, baseTheme] = await Promise.all([
+  const [activeEvent, baseSettings, baseTheme, draft] = await Promise.all([
     cmsProvider.getActiveEvent(locale),
     cmsProvider.getSiteSettings(locale),
     getBaseThemeWhenSelected(),
+    draftMode(),
   ]);
   const settings = await resolveYouTubeChannelSettings(baseSettings);
 
@@ -85,6 +89,8 @@ export default async function LocaleLayout({
         {children}
       </main>
       <Footer locale={locale as Locale} youtubeChannelUrl={settings.youtubeChannelUrl} />
+      <CuriletaCompanion locale={locale as Locale} />
+      {draft.isEnabled ? <PreviewModeBanner locale={locale} /> : null}
     </SeasonalThemeProvider>
   );
 }

@@ -66,6 +66,11 @@ import { getLandingLetters } from '@/lib/letters';
 import { getPublicDestinations } from '@/lib/destinations.server';
 import { getPublishedCharacterMasks } from '@/lib/character-masks.server';
 import { getPublishedEventPrintables } from '@/lib/event-printables.server';
+import { listPublicDownloadables } from '@/lib/downloadables.server';
+import { listPublicSeasonalRiddles } from '@/lib/riddles.server';
+import { HomeDownloadablesSection } from '@/features/home/HomeDownloadablesSection';
+import { HomeRiddlesSection } from '@/features/home/HomeRiddlesSection';
+import { HomeUpcomingEpisodeSection } from '@/features/home/HomeUpcomingEpisodeSection';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com';
 
@@ -200,6 +205,8 @@ export default async function HomePage({
     bookCatalogSettings,
     authorPages,
     characterMasks,
+    downloadables,
+    seasonalRiddles,
   ] = await Promise.all([
     getPublicDestinations(locale),
     cmsProvider.getCharacters(locale),
@@ -218,6 +225,8 @@ export default async function HomePage({
     getBookCatalogSettings(),
     getAuthorPages(),
     getPublishedCharacterMasks(),
+    listPublicDownloadables({ locale }),
+    listPublicSeasonalRiddles(),
   ]);
 
   const displayBooks = mergeBookCatalog(books, bookCatalogSettings);
@@ -242,6 +251,9 @@ export default async function HomePage({
     .map((slug) => characters.find((character) => character.slug === slug))
     .filter((character): character is (typeof characters)[number] => Boolean(character));
 
+  const configuredSections = resolveHomepageSections(settings.homepageSections);
+  const sectionConfigByKey = new Map(configuredSections.map((s) => [s.key, s]));
+
   const sectionComponents = {
     hero: <HeroScene locale={locale as Locale} settings={settings} publishedBooksCount={publishedBooksCount} />,
     seasonalEvent: <SeasonalEventSectionWrapper locale={locale as Locale} event={activeEvent} masks={characterMasks} printables={eventPrintables} />,
@@ -262,7 +274,35 @@ export default async function HomePage({
         <AuthorLandingFeature locale={locale as Locale} authors={authorPages} books={displayBooks} compact />
       </BooksScene>
     ),
-    videos: <HomeVideoShowcase locale={locale as Locale} videos={videos} settings={resolvedChannelSettings} />,
+    videos: (
+      <HomeVideoShowcase
+        locale={locale as Locale}
+        videos={videos}
+        settings={resolvedChannelSettings}
+        sectionConfig={sectionConfigByKey.get('videos')}
+      />
+    ),
+    downloadables: (
+      <HomeDownloadablesSection
+        locale={locale as Locale}
+        items={downloadables}
+        sectionConfig={sectionConfigByKey.get('downloadables')}
+      />
+    ),
+    riddles: (
+      <HomeRiddlesSection
+        locale={locale as Locale}
+        riddles={seasonalRiddles}
+        sectionConfig={sectionConfigByKey.get('riddles')}
+      />
+    ),
+    upcomingEpisode: (
+      <HomeUpcomingEpisodeSection
+        locale={locale as Locale}
+        titleEs={sectionConfigByKey.get('upcomingEpisode')?.titleEs}
+        titleEn={sectionConfigByKey.get('upcomingEpisode')?.titleEn}
+      />
+    ),
     wallpapers: <WallpapersScene locale={locale as Locale} wallpapers={wallpapers} embedded />,
     roadmap: <GrowingUniverseScene locale={locale as Locale} items={universeRoadmap} />,
     collaborations: <CollaborationsScene locale={locale as Locale} collaborations={collaborations} />,
@@ -270,7 +310,6 @@ export default async function HomePage({
     faq: <HomeFaqSection locale={locale as Locale} />,
     closing: <ClosingScene locale={locale as Locale} />,
   };
-  const configuredSections = resolveHomepageSections(settings.homepageSections);
   const seriesSchema = generateSeriesSchema({
     siteUrl,
     inLanguage: locale,

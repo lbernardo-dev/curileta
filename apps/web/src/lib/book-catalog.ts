@@ -74,7 +74,7 @@ export const INITIAL_AUTHOR_COMPANION_BOOKS: UpcomingBookRecord[] = [
       en: 'Mazes, passport stamps, world flags, and coloring sheets featuring characters from the story.',
     },
     ageRange: '4–10 años',
-    pageCount: 64,
+    pageCount: 80,
     externalUrl: 'https://www.amazon.com/dp/B0H2CT8S14',
     publicationDate: '2026-06-01',
     isPublished: true,

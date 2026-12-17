@@ -1026,3 +1026,66 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 ### Estado comprobado y limitaciones
 - **Código presente localmente:** Rama `feat/landing-3d-v2`. Todos los paquetes pasan `typecheck` (`tsc --noEmit`), la suite de 32 pruebas automatizadas (`npm test`) pasa al 100%, y la compilación completa de Next.js (`npm run build`) genera las 183 rutas estáticas y dinámicas sin errores.
 - **Configuración declarada:** La migración SQL está preparada en el repositorio local para aplicarse en Supabase cuando se despliegue a producción. No se han alterado secretos ni variables de entorno.
+
+
+## 41. Fase 1: Ciclo de vida editorial, historial, descargables unificados y libro único
+
+### Alcance y funcionamiento
+- **Ciclo de vida y papelera (`20261217010000_content_lifecycle_revisions_and_trash.sql`):**
+  - `managed_content_entries` incorpora `status` (`draft`, `published`, `archived`), `deleted_at` (papelera recuperable), `published_at` y `scheduled_publish_at`. El trigger `sync_managed_content_lifecycle()` mantiene sincronizados los booleanos heredados (`is_published`, `is_deleted`) para no romper ninguna consulta existente.
+  - `site_events`, `event_printables` y `character_masks` incorporan `status` y `deleted_at`.
+  - Se crea `public.content_revisions` (RLS activo, acceso exclusivo `service_role`) con el trigger `record_managed_content_revision()` para guardar instantáneas de versiones (`version_number`, `action`, `status`, `slug`, `payload`, `actor_user_id`) y habilitar la reversión desde `/admin`.
+  - `admin_audit_log` amplía las acciones permitidas con `archive`, `revert` y `purge`.
+- **Descargables unificados y acertijos (`20261217020000_unified_downloadables_and_riddles.sql`):**
+  - Se crea `public.downloadable_resources` (RLS activo, `service_role`) para unificar láminas para colorear, cartas a Papá Noel/Reyes, sobres, máscaras y fondos de pantalla (`1080x1920`, `1920x1080`, tablet), con filtros por temporada, edad e idioma ES/EN, programación por fechas y contador anónimo (`increment_downloadable_count`, cero PII). Incluye backfill idempotente desde `character_masks` y `event_printables`.
+  - Se crea `public.seasonal_riddles` (RLS activo, `service_role`) con dificultad, pista, respuesta oculta y programación.
+- **Promoción del libro único y borradores de Navidad (`20261217030000_book_promotion_80pages_and_christmas_drafts.sql`):**
+  - Fija `pageCount: 80` y los dos formatos oficiales en Amazon (`B0H2CT8S14` tapa blanda y `B0H1ZR6RV7` tapa dura) en `las-aventuras-de-curileta`, archivando cualquier otra entrada de libro. Se actualiza el valor por defecto de `64` a `80` páginas en `apps/web/src/lib/book-catalog.ts`, `apps/web/src/features/home/AuthorStackedBooksDeck.tsx` y `apps/web/src/app/admin/(panel)/libros/BookCatalogEditor.tsx`.
+  - Inserta en estado **`draft`** (deshabilitado públicamente hasta aprobación de Lester) el evento `navidad-reyes` (`Europe/Madrid`, prioridad `90`) y los vídeos `QxI_o25oFE8` y `a-h6oGa1My4` (`spoilerFree: true`).
+- **Reversibilidad:** Cada migración cuenta con su script de reversión en `supabase/rollbacks/*.down.sql`.
+
+### Estado comprobado y limitaciones
+- **Base de datos verificada:** Las 4 migraciones nuevas (`20261105090000`, `20261217010000`, `20261217020000`, `20261217030000`) se aplicaron mediante `supabase db push` en Supabase Production el 17 de diciembre de 2026. Ningún contenido de Navidad está publicado (permanece en `draft` hasta aprobación de Lester).
+
+
+## 42. Fase 2: Vídeo Hero de Navidad, Vista Previa Firmada (HMAC), Historial y Bloques Reordenables
+
+### Alcance y funcionamiento
+- **Vídeo Hero de Navidad (`apps/web/src/features/home/heroVideos.ts`):**
+  - Se registran `apps/web/public/videos/hero/events/christmas/curileta-christmas.mp4`, su variante optimizada `curileta-christmas.webm` y el póster `apps/web/public/images/hero/video-posters/curileta-christmas.jpg` bajo `HERO_EVENT_VIDEOS.christmas`.
+- **Vista previa firmada (HMAC-SHA256 + Next.js `draftMode`):**
+  - `apps/web/src/lib/preview-token.server.ts` firma y verifica tokens HMAC con caducidad usando `PREVIEW_SIGNING_SECRET` (o respaldo `CRON_SECRET` / clave de servidor).
+  - `POST /api/admin/preview` (roles `owner`, `admin`, `editor`) genera URLs firmadas hacia `GET /api/preview?token=...`, que habilita `draftMode()` y redirige a la ruta indicada. `GET /api/preview/exit` desactiva `draftMode()`.
+  - `apps/web/src/app/[locale]/layout.tsx` muestra `PreviewModeBanner` cuando `draftMode().isEnabled` está activo.
+- **Historial de revisiones y reversión (`apps/web/src/app/api/admin/revisions/route.ts`):**
+  - Consulta `content_revisions` y permite revertir una ficha de `managed_content_entries` a una versión previa registrando la acción `revert` en `admin_audit_log` y revalidando caché.
+  - Integrado en `/admin/contenidos` mediante `apps/web/src/components/admin/ContentLifecycleBar.tsx`.
+- **Bloques reordenables de portada (`apps/web/src/lib/homepage-sections.ts` y `HomepageBlocksEditor.tsx`):**
+  - Soporta bloques configurables (mostrar/ocultar, orden, títulos ES/EN y CTA/destino opcional) en `siteSettings.homepageSections`, validados en `apps/web/src/lib/managed-content.server.ts`.
+- **API de descargables unificados (`apps/web/src/lib/downloadables.server.ts`, `/api/admin/downloadables`, `/api/downloadables`):**
+  - CRUD administrativo y lectura pública filtrada con incremento anónimo de contador (`increment_downloadable_count`, sin PII).
+
+### Estado comprobado y limitaciones
+- **Base de datos y rama principal:** Rama `main` actualizada tras merge de `feat/curileta-v3` con las migraciones SQL aplicadas en Supabase Production. Pendiente únicamente de despliegue automático/manual en Vercel Production.
+
+
+## 43. Fase 3: Experiencia interactiva, sección de vídeos dinámica, descargables y efectos de Navidad
+
+### Alcance y funcionamiento
+- **Sección de vídeos dinámica (`apps/web/src/features/home/HomeVideoShowcase.tsx`):**
+  - Ordena los vídeos priorizando `featured`, fecha de publicación (`youtubeMetadata.publishedAt` / `publishedAt` descendente) y `sortOrder`.
+  - Añade pestañas de filtrado (`Todos y destacados`, `Episodios`, `Shorts`, `Canciones`), tira adicional de vídeos recientes y soporte para títulos/CTA configurados por bloque en `/admin`.
+- **Acompañante interactivo (`apps/web/src/components/CuriletaCompanion.tsx`):**
+  - Integrado en `apps/web/src/app/[locale]/layout.tsx`. Detecta la sección activa mediante `IntersectionObserver`, reacciona al puntero y permite minimizar/ocultar con estado en `localStorage` (cero PII).
+- **Profundidad 3D y libro único (`CharacterHubScene.tsx`, `BooksScene.tsx`):**
+  - `TiltCharacterCard` aplica inclinación 3D CSS al puntero (`perspective(950px)`).
+  - `BooksScene` muestra los dos formatos oficiales en Amazon (*Tapa blanda* `B0H2CT8S14` y *Tapa dura* `B0H1ZR6RV7`) con encuadre explícito para familias y docentes.
+- **Descargables públicos, acertijos y próximo episodio:**
+  - Ruta pública `apps/web/src/app/[locale]/descargables/page.tsx` con filtros por tipo, temporada, edad e idioma sin registro ni datos personales.
+  - Bloques dinámicos `HomeDownloadablesSection`, `HomeRiddlesSection` y `HomeUpcomingEpisodeSection` conectados a `apps/web/src/app/[locale]/page.tsx` mediante `resolveHomepageSections`.
+- **Hero y efectos de Navidad (`HeroScene.tsx`, `ChristmasSnowOverlay.tsx`, `SeasonalThemeProvider.tsx`, `globals.css`):**
+  - Reducción del scrim del Hero para mayor nitidez del vídeo.
+  - Sustitución de emojis flotantes en Navidad por canvas ligero de nevada con ráfagas de ventisca y acumulación de nieve en secciones y tarjetas.
+
+### Estado comprobado y limitaciones
+- **Código presente localmente en `main`:** Rama `main` con build (`189/189` rutas), `typecheck`, `lint` y 32 tests pasando; migraciones SQL aplicadas en Supabase Production. Pendiente de despliegue en Vercel Production.
