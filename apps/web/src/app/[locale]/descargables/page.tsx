@@ -33,22 +33,24 @@ export default async function DescargablesPage({
   const isEn = locale === 'en';
 
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-36 lg:px-12">
-      <header className="mb-10 max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
-          {isEn ? 'Family & Classroom Resources' : 'Recursos para familias y aulas'}
-        </p>
-        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
-          {isEn ? 'Free Curileta downloadables' : 'Descargables gratuitos de Curileta'}
-        </h1>
-        <p className="mt-3 text-base leading-7 text-slate-600 dark:text-slate-300">
-          {isEn
-            ? 'Direct download with zero registration and zero personal data required.'
-            : 'Descarga directa sin registro y sin recoger ningún dato personal.'}
-        </p>
-      </header>
+    <div className="min-h-screen bg-[#f7f8f3] text-slate-900 dark:bg-[#0c1d17] dark:text-white">
+      <section className="mx-auto max-w-7xl px-5 pb-24 pt-36 sm:px-8 sm:pt-44 lg:px-12">
+        <header className="mb-10 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+            {isEn ? 'Family & Classroom Resources' : 'Recursos para familias y aulas'}
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl">
+            {isEn ? 'Free Curileta downloadables' : 'Descargables gratuitos de Curileta'}
+          </h1>
+          <p className="mt-3 text-base leading-7 text-slate-700 dark:text-slate-200">
+            {isEn
+              ? 'Direct download with zero registration and zero personal data required.'
+              : 'Descarga directa sin registro y sin recoger ningún dato personal.'}
+          </p>
+        </header>
 
-      <DownloadablesCatalog locale={locale as Locale} initialItems={items} />
-    </section>
+        <DownloadablesCatalog locale={locale as Locale} initialItems={items} />
+      </section>
+    </div>
   );
 }

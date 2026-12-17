@@ -80,7 +80,7 @@ export function DownloadablesCatalog({
           aria-label={isEn ? 'Filter by type' : 'Filtrar por tipo'}
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value)}
-          className="min-h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium dark:border-white/10 dark:bg-black/30"
+          className="min-h-10 rounded-xl border border-slate-300 !bg-white px-3 text-sm font-semibold !text-slate-900 dark:border-white/20 dark:!bg-[#272727] dark:!text-white"
         >
           {Object.entries(KIND_LABELS).map(([key, label]) => (
             <option key={key} value={key}>{isEn ? label.en : label.es}</option>
@@ -91,7 +91,7 @@ export function DownloadablesCatalog({
           aria-label={isEn ? 'Filter by season' : 'Filtrar por temporada'}
           value={seasonFilter}
           onChange={(e) => setSeasonFilter(e.target.value)}
-          className="min-h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium dark:border-white/10 dark:bg-black/30"
+          className="min-h-10 rounded-xl border border-slate-300 !bg-white px-3 text-sm font-semibold !text-slate-900 dark:border-white/20 dark:!bg-[#272727] dark:!text-white"
         >
           {Object.entries(SEASON_LABELS).map(([key, label]) => (
             <option key={key} value={key}>{isEn ? label.en : label.es}</option>
@@ -102,7 +102,7 @@ export function DownloadablesCatalog({
           aria-label={isEn ? 'Filter by age' : 'Filtrar por edad'}
           value={ageFilter}
           onChange={(e) => setAgeFilter(e.target.value)}
-          className="min-h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium dark:border-white/10 dark:bg-black/30"
+          className="min-h-10 rounded-xl border border-slate-300 !bg-white px-3 text-sm font-semibold !text-slate-900 dark:border-white/20 dark:!bg-[#272727] dark:!text-white"
         >
           <option value="all">{isEn ? 'All ages' : 'Todas las edades'}</option>
           <option value="3-5">3–5 {isEn ? 'years' : 'años'}</option>
@@ -133,7 +133,7 @@ export function DownloadablesCatalog({
                 key={item.id}
                 className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-[#1f1f1f]"
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-black/40">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
                   {item.thumbnail_webp_url ? (
                     <Image
                       src={item.thumbnail_webp_url}
@@ -143,7 +143,20 @@ export function DownloadablesCatalog({
                       className="object-cover"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-slate-400">Curileta</div>
+                    <>
+                      <Image
+                        src="/images/hero/curileta-world-expedition-clean-v1.jpg"
+                        alt={title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover opacity-55"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent" />
+                      <div className="relative z-10 flex h-full flex-col items-center justify-center p-4 text-center text-white">
+                        <Sparkle size={26} weight="duotone" className="mb-2 text-amber-300" />
+                        <span className="font-display text-sm font-semibold">{kindLabel}</span>
+                      </div>
+                    </>
                   )}
                   <span className="absolute left-3 top-3 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
                     {kindLabel}

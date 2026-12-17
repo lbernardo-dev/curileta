@@ -109,9 +109,12 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
   return (
     <>
       <SkipLink targetId="main-content" label={t.accessibility.skipToContent} />
-      <SeasonalBanner locale={locale} />
       <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-6 w-full" />
-      <header className="fixed top-0 inset-x-0 z-50 pointer-events-none px-3 pt-3 sm:px-4 sm:pt-4">
+      <header className="fixed top-0 inset-x-0 z-50 pointer-events-none flex flex-col">
+        <div className="pointer-events-auto">
+          <SeasonalBanner locale={locale} />
+        </div>
+        <div className="px-3 pt-2.5 sm:px-4 sm:pt-3">
         <div
           className={`pointer-events-auto mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 rounded-full border px-3 sm:px-5 backdrop-blur-2xl transition-all duration-500 sm:h-[4.25rem] ${pillClassName}`}
         >
@@ -155,7 +158,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
             })}
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {!isHome && <ThemeToggle locale={locale} />}
             <LocaleSwitcher currentLocale={locale} />
             <Link
@@ -172,7 +175,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
             </Link>
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
             <LocaleSwitcher currentLocale={locale} />
             <button
               type="button"
@@ -190,6 +193,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
             </button>
           </div>
         </div>
+        </div>
       </header>
 
       <div
@@ -200,7 +204,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
         aria-hidden={!mobileMenuOpen}
         inert={!mobileMenuOpen}
         aria-label={isEn ? 'Mobile navigation menu' : 'Menú de navegación móvil'}
-        className={`fixed inset-0 z-[70] md:hidden ${
+        className={`fixed inset-0 z-[70] lg:hidden ${
           mobileMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         } transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]`}
       >

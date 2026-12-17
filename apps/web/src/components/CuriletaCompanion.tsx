@@ -60,10 +60,14 @@ export function CuriletaCompanion({ locale }: { locale: Locale }) {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      setMinimized(saved === 'true');
+      if (saved === 'false') {
+        const id = window.requestAnimationFrame(() => setMinimized(false));
+        return () => window.cancelAnimationFrame(id);
+      }
     } catch {
-      setMinimized(false);
+      // Keep minimized by default
     }
+    return undefined;
   }, []);
 
   useEffect(() => {
