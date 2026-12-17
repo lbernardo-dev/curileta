@@ -48,7 +48,7 @@ const emptyDraft = (): UpcomingBook => ({
   theme: { es: '', en: '' },
   badge: { es: '', en: '' },
   ageRange: '5–12 años',
-  pageCount: 64,
+  pageCount: 80,
   externalUrl: '',
   author: 'Sweety Taless',
   publicationDate: '',
@@ -181,7 +181,7 @@ export default function BookCatalogEditor() {
       theme: book.theme ? { ...book.theme } : { es: '', en: '' },
       badge: book.badge ? { ...book.badge } : { es: '', en: '' },
       ageRange: book.ageRange || '5–12 años',
-      pageCount: book.pageCount || 64,
+      pageCount: book.pageCount || 80,
       externalUrl: book.externalUrl || '',
       author: book.author || 'Sweety Taless',
     });

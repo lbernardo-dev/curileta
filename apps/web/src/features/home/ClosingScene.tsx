@@ -2,9 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Locale } from '@curileta/i18n';
-import { ArrowRight, Compass } from 'lucide-react';
-import { SectionEmblem } from '@/components/SectionEmblem';
+import type { Locale } from '@curileta/i18n';
+import { ArrowRight, BookOpenText, EnvelopeSimple, HouseLine } from '@phosphor-icons/react';
+import { Reveal } from './Reveal';
 
 export const ClosingScene: React.FC<{ locale: Locale }> = ({ locale }) => {
   const isEn = locale === 'en';
@@ -12,36 +12,46 @@ export const ClosingScene: React.FC<{ locale: Locale }> = ({ locale }) => {
   return (
     <section
       id="cierre-expedicion"
-      className="relative z-10 overflow-hidden border-t border-emerald-950/60 bg-[#102925] px-5 py-24 text-center text-white transition-colors duration-500 dark:border-[#272727] dark:bg-[#0A1A17] sm:px-8 sm:py-32 lg:px-12"
+      className="landing-section relative overflow-hidden border-t border-white/10 px-5 py-24 text-center sm:px-8 sm:py-32 lg:px-12"
     >
-      {/* Horizon glow */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-[radial-gradient(ellipse_60%_50%_at_50%_100%,rgba(16,185,129,0.25),transparent)]" />
-
-      {/* The golden light path leading to the horizon */}
-      <div className="absolute left-1/2 top-0 h-28 w-0.5 -translate-x-1/2 bg-gradient-to-b from-amber-400 via-emerald-400 to-transparent shadow-[0_0_15px_rgba(245,158,11,0.6)]" />
+      <div aria-hidden="true" className="landing-horizon" />
+      <div aria-hidden="true" className="landing-ambient bottom-0 left-1/2 h-80 w-80 -translate-x-1/2 translate-y-1/3" />
+      <div aria-hidden="true" className="landing-grain" />
 
       <div className="relative z-10 mx-auto max-w-4xl">
-        <SectionEmblem icon={Compass} tone="emerald" label={isEn ? 'The journey home' : 'El camino de regreso a casa'} />
+        <Reveal>
+          <span className="landing-eyebrow">
+            <HouseLine size={14} weight="bold" aria-hidden="true" />
+            {isEn ? 'The road back home' : 'El camino de regreso a casa'}
+          </span>
 
-        <h2 className="mx-auto mt-4 max-w-3xl text-balance font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl">
-          {isEn ? 'The greatest treasure is finding your way home.' : 'El mayor tesoro es volver a casa.'}
-        </h2>
+          <h2 className="mx-auto mt-6 max-w-[680px] font-display text-4xl font-semibold leading-[1.05] tracking-tight text-[var(--landing-ink)] sm:text-5xl lg:text-6xl" style={{ textWrap: 'balance' }}>
+            {isEn ? 'The greatest treasure is finding your way home.' : 'El mayor tesoro es volver a casa.'}
+          </h2>
 
-        <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
-          {isEn
-            ? 'After crossing the world, Curileta discovers that the place she missed most was home, beside her friend Pompón.'
-            : 'Después de recorrer el mundo, Curileta descubre que el lugar que más echaba de menos era su hogar, junto a Pompón.'}
-        </p>
+          <p className="mx-auto mt-6 max-w-[680px] text-base leading-7 text-[var(--landing-ink-muted)] sm:text-lg" style={{ textWrap: 'pretty' }}>
+            {isEn
+              ? 'After crossing the world, Curileta discovers that the place she missed most was home, beside her friend Pompón.'
+              : 'Después de recorrer el mundo, Curileta descubre que el lugar que más echaba de menos era su hogar, junto a Pompón.'}
+          </p>
+        </Reveal>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        <Reveal delay={120} className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Link
             href={`/${locale}/videos`}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-semibold text-slate-950 shadow-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-amber-300 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--landing-accent)] px-6 py-3 text-base font-semibold text-[#14231c] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:bg-[var(--landing-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--landing-canvas)] active:translate-y-0 active:scale-[0.98]"
           >
             <span>{isEn ? 'Watch episodes' : 'Ver episodios'}</span>
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight size={18} weight="bold" aria-hidden="true" />
           </Link>
-        </div>
+          <Link
+            href={`/${locale}/libros/las-aventuras-de-curileta`}
+            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/20 bg-[var(--landing-surface)] px-6 py-3 text-base font-semibold text-[var(--landing-ink)] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-[var(--landing-accent)]/50 hover:bg-[var(--landing-surface-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)] active:scale-[0.98]"
+          >
+            <BookOpenText size={18} weight="duotone" aria-hidden="true" />
+            <span>{isEn ? 'The book' : 'El libro'}</span>
+          </Link>
+        </Reveal>
       </div>
     </section>
   );

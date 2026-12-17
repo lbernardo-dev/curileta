@@ -67,3 +67,4 @@ La aplicación web estará disponible en [http://localhost:3000](http://localhos
 - [Configuración del backend y conexión de servicios](./Docs/BACKEND_SETUP.md)
 - [Referencia técnica viva del backend](./Docs/BACKEND_TECHNICAL_REFERENCE.md)
 - [Auditoría de privacidad y cookies](./Docs/PRIVACY_COMPLIANCE_AUDIT.md)
+- [Auditoría y plan de evolución de la landing 3D](./Docs/AUDITORIA_Y_PLAN_LANDING_3D.md)

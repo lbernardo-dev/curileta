@@ -1005,3 +1005,98 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - **Integrado y validado:** el PR #80 se integró en `main` como el commit `153345604c197684485232c92fee1569c3b1f3c6`. CI #39169558077 y el despliegue del Studio #39169558086 finalizaron correctamente. Con el lockfile actualizado, `npm audit` devuelve 15 entradas agregadas (13 altas y 2 moderadas); `npm audit --omit=dev` devuelve 10 entradas altas. Las entradas remanentes se propagan por las cadenas de `braces` en Sanity CLI y herramientas relacionadas, más `postcss-selector-parser` en la cadena de Tailwind. Estos conteos incluyen dependencias superiores marcadas como vulnerables por transitividad.
 - **Avisos que siguen abiertos en el árbol:** el aviso de `braces` afecta hasta 3.0.3 y no declara una versión corregida. `postcss-selector-parser` 6.1.4 tiene corrección desde 7.1.6, pero Tailwind 3.4.19 y `postcss-nested` 6.2.0 piden la línea 6.x. No se hizo una migración mayor de Tailwind. El informe inicial de producción también incluye Sanity CLI como dependencia del workspace Studio, aunque el hallazgo primario restante de esa cadena es `braces`.
 - **Producción verificada:** Vercel marcó `Ready` el despliegue `5nacW3fMtZGm8sXHvyhgb8swzqAv` para el entorno Production, desde `main` en el commit `153345604c197684485232c92fee1569c3b1f3c6`, con el dominio `www.curileta.com`. El 18 de octubre de 2026 se abrió `https://www.curileta.com/es` y el sitio cargó correctamente. Esto confirma el despliegue; las cifras de auditoría documentan el lockfile publicado.
+
+## 40. Evolución 3D de la Landing, Higiene de Accesibilidad y Telemetría de Conversión
+
+### Alcance y funcionamiento
+- **Higiene y seguridad:** Actualización de Next.js de 16.4.0 a 16.4.5 y `eslint-config-next` a 16.4.5 en `apps/web/package.json`, eliminando el aviso de seguridad reportado en la build. Retirada de dependencias no referenciadas (`@fontsource-variable/geist` y `@curileta/motion`). Adición de `@phosphor-icons/react` para unificar iconografía según el sistema de diseño.
+- **Internacionalización y SSR de `lang`:** En `apps/web/src/proxy.ts` se inyecta la cabecera `x-locale` hacia los componentes de servidor. En `apps/web/src/app/layout.tsx`, `RootLayout` resuelve dicha cabecera de forma asíncrona y emite `<html lang="es">` o `<html lang="en">` directamente en la respuesta del servidor (resolviendo el desfase en `/en`).
+- **Arquitectura de la Landing y Sistema Visual 3D:**
+  - Cabecera flotante en isla global (`fixed top-0 inset-x-0 z-50 pointer-events-none`): se extiende el comportamiento flotante a todo el sitio web (portada e interiores como `/mundo`, `/destinos`, `/personajes`, `/libros`, etc.). La píldora interior interactiva (`pointer-events-auto`, `backdrop-blur-2xl`) flota directamente sobre el lienzo de cada página sin bandas ni franjas de fondo. En páginas oscuras (`/` y `/mundo`) adopta cristal ahumado oscuro (`bg-slate-950/70` o `bg-slate-950/45`), y en páginas estándar adapta su tonalidad clara u oscura según el tema activo. Las vistas interiores reciben espaciado superior armónico (`pt-28 sm:pt-36`) para garantizar separación visual confortable.
+  - Hero cinematográfico inmersivo: el fondo visual/vídeo abarca la pantalla completa (`min-h-screen`) desde `y = 0` con degradado cinematográfico. Se eliminó el cartel/tarjeta inclinada superpuesta sobre el hero para mantener la escena despejada, legible y natural.
+  - Sección de personajes en portada (Ranking y CTA de acceso): en la landing de inicio (`apps/web/src/app/[locale]/page.tsx`), `CharacterHubScene` se configura en modo `rankingOnly={true}`, presentando la cabecera temática, el podio comunitario de exploradores más votados (`FavoriteLeaderboard`) y un botón principal de llamada a la acción hacia la página completa (`/personajes`), evitando la sobrecarga de 19 tarjetas con filtros y modales en la portada. La página dedicada `/personajes` conserva el catálogo exhaustivo interactivo con filtrado regional, pasaportes y visor 3D sin duplicación de componentes.
+  - Optimización del atlas 3D (`Globe3DScene` y `Globe3DSceneDynamic`): ratio de píxeles limitado a 1.5, textura reducida a 1024×512, carga diferida mediante `IntersectionObserver` con margen de anticipación (600px), y fallback bilingüe sin salto de layout.
+  - Portada con paleta cinematográfica oscura unificada (`landing-dark`), tokens semánticos en `globals.css` y animación fluida con `cubic-bezier(0.32, 0.72, 0, 1)`.
+- **Telemetría y KPIs de Conversión:**
+  - En `packages/analytics/src/index.ts` se declaran y tipan los eventos: `hero_cta_click`, `character_open`, `book_cta_click`, `letter_open`, `faq_open` y `scroll_depth`.
+  - En `apps/web/src/features/home/ScrollDepthTracker.tsx` se miden los hitos de scroll (25%, 50%, 75%, 90%) sincronizados mediante `requestAnimationFrame` pasivo sin sobrecargar el hilo principal.
+  - En `apps/web/src/app/api/admin/analytics/route.ts` se da soporte y validación a los nuevos tipos de eventos.
+  - Migración SQL declarada en `supabase/migrations/20261105090000_landing_analytics_events.sql` para soportar las métricas de conversión en la tabla agregada.
+
+### Estado comprobado y limitaciones
+- **Código presente localmente:** Rama `feat/landing-3d-v2`. Todos los paquetes pasan `typecheck` (`tsc --noEmit`), la suite de 32 pruebas automatizadas (`npm test`) pasa al 100%, y la compilación completa de Next.js (`npm run build`) genera las 183 rutas estáticas y dinámicas sin errores.
+- **Configuración declarada:** La migración SQL está preparada en el repositorio local para aplicarse en Supabase cuando se despliegue a producción. No se han alterado secretos ni variables de entorno.
+
+
+## 41. Fase 1: Ciclo de vida editorial, historial, descargables unificados y libro único
+
+### Alcance y funcionamiento
+- **Ciclo de vida y papelera (`20261217010000_content_lifecycle_revisions_and_trash.sql`):**
+  - `managed_content_entries` incorpora `status` (`draft`, `published`, `archived`), `deleted_at` (papelera recuperable), `published_at` y `scheduled_publish_at`. El trigger `sync_managed_content_lifecycle()` mantiene sincronizados los booleanos heredados (`is_published`, `is_deleted`) para no romper ninguna consulta existente.
+  - `site_events`, `event_printables` y `character_masks` incorporan `status` y `deleted_at`.
+  - Se crea `public.content_revisions` (RLS activo, acceso exclusivo `service_role`) con el trigger `record_managed_content_revision()` para guardar instantáneas de versiones (`version_number`, `action`, `status`, `slug`, `payload`, `actor_user_id`) y habilitar la reversión desde `/admin`.
+  - `admin_audit_log` amplía las acciones permitidas con `archive`, `revert` y `purge`.
+- **Descargables unificados y acertijos (`20261217020000_unified_downloadables_and_riddles.sql`):**
+  - Se crea `public.downloadable_resources` (RLS activo, `service_role`) para unificar láminas para colorear, cartas a Papá Noel/Reyes, sobres, máscaras y fondos de pantalla (`1080x1920`, `1920x1080`, tablet), con filtros por temporada, edad e idioma ES/EN, programación por fechas y contador anónimo (`increment_downloadable_count`, cero PII). Incluye backfill idempotente desde `character_masks` y `event_printables`.
+  - Se crea `public.seasonal_riddles` (RLS activo, `service_role`) con dificultad, pista, respuesta oculta y programación.
+- **Promoción del libro único y borradores de Navidad (`20261217030000_book_promotion_80pages_and_christmas_drafts.sql`):**
+  - Fija `pageCount: 80` y los dos formatos oficiales en Amazon (`B0H2CT8S14` tapa blanda y `B0H1ZR6RV7` tapa dura) en `las-aventuras-de-curileta`, archivando cualquier otra entrada de libro. Se actualiza el valor por defecto de `64` a `80` páginas en `apps/web/src/lib/book-catalog.ts`, `apps/web/src/features/home/AuthorStackedBooksDeck.tsx` y `apps/web/src/app/admin/(panel)/libros/BookCatalogEditor.tsx`.
+  - Inserta en estado **`draft`** (deshabilitado públicamente hasta aprobación de Lester) el evento `navidad-reyes` (`Europe/Madrid`, prioridad `90`) y los vídeos `QxI_o25oFE8` y `a-h6oGa1My4` (`spoilerFree: true`).
+- **Reversibilidad:** Cada migración cuenta con su script de reversión en `supabase/rollbacks/*.down.sql`.
+
+### Estado comprobado y limitaciones
+- **Base de datos verificada:** Las 4 migraciones nuevas (`20261105090000`, `20261217010000`, `20261217020000`, `20261217030000`) se aplicaron mediante `supabase db push` en Supabase Production el 17 de diciembre de 2026. Ningún contenido de Navidad está publicado (permanece en `draft` hasta aprobación de Lester).
+
+
+## 42. Fase 2: Vídeo Hero de Navidad, Vista Previa Firmada (HMAC), Historial y Bloques Reordenables
+
+### Alcance y funcionamiento
+- **Vídeo Hero de Navidad (`apps/web/src/features/home/heroVideos.ts`):**
+  - Se registran `apps/web/public/videos/hero/events/christmas/curileta-christmas.mp4`, su variante optimizada `curileta-christmas.webm` y el póster `apps/web/public/images/hero/video-posters/curileta-christmas.jpg` bajo `HERO_EVENT_VIDEOS.christmas`.
+- **Vista previa firmada (HMAC-SHA256 + Next.js `draftMode`):**
+  - `apps/web/src/lib/preview-token.server.ts` firma y verifica tokens HMAC con caducidad usando `PREVIEW_SIGNING_SECRET` (o respaldo `CRON_SECRET` / clave de servidor).
+  - `POST /api/admin/preview` (roles `owner`, `admin`, `editor`) genera URLs firmadas hacia `GET /api/preview?token=...`, que habilita `draftMode()` y redirige a la ruta indicada. `GET /api/preview/exit` desactiva `draftMode()`.
+  - `apps/web/src/app/[locale]/layout.tsx` muestra `PreviewModeBanner` cuando `draftMode().isEnabled` está activo.
+- **Historial de revisiones y reversión (`apps/web/src/app/api/admin/revisions/route.ts`):**
+  - Consulta `content_revisions` y permite revertir una ficha de `managed_content_entries` a una versión previa registrando la acción `revert` en `admin_audit_log` y revalidando caché.
+  - Integrado en `/admin/contenidos` mediante `apps/web/src/components/admin/ContentLifecycleBar.tsx`.
+- **Bloques reordenables de portada (`apps/web/src/lib/homepage-sections.ts` y `HomepageBlocksEditor.tsx`):**
+  - Soporta bloques configurables (mostrar/ocultar, orden, títulos ES/EN y CTA/destino opcional) en `siteSettings.homepageSections`, validados en `apps/web/src/lib/managed-content.server.ts`.
+- **API de descargables unificados (`apps/web/src/lib/downloadables.server.ts`, `/api/admin/downloadables`, `/api/downloadables`):**
+  - CRUD administrativo y lectura pública filtrada con incremento anónimo de contador (`increment_downloadable_count`, sin PII).
+
+### Estado comprobado y limitaciones
+- **Base de datos y rama principal:** Rama `main` actualizada tras merge de `feat/curileta-v3` con las migraciones SQL aplicadas en Supabase Production. Pendiente únicamente de despliegue automático/manual en Vercel Production.
+
+
+## 43. Fase 3: Experiencia interactiva, sección de vídeos dinámica, descargables y efectos de Navidad
+
+### Alcance y funcionamiento
+- **Sección de vídeos dinámica (`apps/web/src/features/home/HomeVideoShowcase.tsx`):**
+  - Ordena los vídeos priorizando `featured`, fecha de publicación (`youtubeMetadata.publishedAt` / `publishedAt` descendente) y `sortOrder`.
+  - Añade pestañas de filtrado (`Todos y destacados`, `Episodios`, `Shorts`, `Canciones`), tira adicional de vídeos recientes y soporte para títulos/CTA configurados por bloque en `/admin`.
+- **Acompañante interactivo (`apps/web/src/components/CuriletaCompanion.tsx`):**
+  - Integrado en `apps/web/src/app/[locale]/layout.tsx`. Detecta la sección activa mediante `IntersectionObserver`, reacciona al puntero y permite minimizar/ocultar con estado en `localStorage` (cero PII).
+- **Profundidad 3D y libro único (`CharacterHubScene.tsx`, `BooksScene.tsx`):**
+  - `TiltCharacterCard` aplica inclinación 3D CSS al puntero (`perspective(950px)`).
+  - `BooksScene` muestra los dos formatos oficiales en Amazon (*Tapa blanda* `B0H2CT8S14` y *Tapa dura* `B0H1ZR6RV7`) con encuadre explícito para familias y docentes.
+- **Descargables públicos, acertijos y próximo episodio:**
+  - Ruta pública `apps/web/src/app/[locale]/descargables/page.tsx` con filtros por tipo, temporada, edad e idioma sin registro ni datos personales.
+  - Bloques dinámicos `HomeDownloadablesSection`, `HomeRiddlesSection` y `HomeUpcomingEpisodeSection` conectados a `apps/web/src/app/[locale]/page.tsx` mediante `resolveHomepageSections`.
+- **Hero y efectos de Navidad (`HeroScene.tsx`, `ChristmasSnowOverlay.tsx`, `SeasonalThemeProvider.tsx`, `globals.css`):**
+  - Reducción del scrim del Hero para mayor nitidez del vídeo.
+  - Sustitución de emojis flotantes en Navidad por canvas ligero de nevada con ráfagas de ventisca y acumulación de nieve en secciones y tarjetas.
+
+### Estado comprobado y limitaciones
+- **Código presente localmente en `main`:** Rama `main` con build (`189/189` rutas), `typecheck`, `lint` y 32 tests pasando; migraciones SQL aplicadas en Supabase Production. Pendiente de despliegue en Vercel Production.
+
+
+## 44. Fase 4: Pruebas automatizadas, Sitemap de descargables y Guía de administración
+
+### Alcance y funcionamiento
+- **Sitemap (`apps/web/src/app/sitemap.ts`):** incluye `/es/descargables` y `/en/descargables` con `hreflang` (`es`, `en`, `x-default`).
+- **Suite de pruebas (`tooling/tests/curileta-v3.test.mjs`):** verifica firma/expiración/anti-manipulación de tokens HMAC de vista previa, rechazo de open-redirect, catálogo oficial de 80 páginas con ASINs `B0H2CT8S14` y `B0H1ZR6RV7`, reglas de `sitemap.ts`/`robots.ts` y existencia de migraciones reversibles y guía.
+- **Guía de operación (`Docs/GUIA_ADMIN_CURILETA.md`):** guía rápida de 1 página para gestionar la web desde `/admin` sin código.
+
+### Estado comprobado y limitaciones
+- **Verificado en `feat/curileta-v3`:** `npm run typecheck`, `npm run lint` y `npm test` (36 tests pasando) ejecutados tras el último cambio. Las migraciones SQL están aplicadas en Supabase Production. La fusión a `main` requiere Pull Request por protección de rama (`GH013`) con el check `"Lint, Typecheck, Test & Build"`.

@@ -66,7 +66,7 @@ export function AuthorStackedBooksDeck({
             en: b.badge?.en || (isExternal ? 'Amazon Edition' : 'Official book'),
           },
           ageRange: b.ageRange || '5–12 años',
-          pageCount: b.pageCount || 64,
+          pageCount: b.pageCount || 80,
           coverUrl: b.coverImage?.url || '/images/books/las-aventuras-de-curileta/portada.webp',
           description: {
             es: b.description.es,

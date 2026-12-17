@@ -16,7 +16,7 @@ export default async function AuthorsPage({ params }: { params: Promise<{ locale
   const authors = await getAuthorPages();
   const isEn = locale === 'en';
 
-  return <section className="min-h-[70vh] bg-[#f8f6ef] py-16 text-slate-900 dark:bg-[#181818] dark:text-white sm:py-24">
+  return <section className="min-h-[70vh] bg-[#f8f6ef] pt-28 pb-16 text-slate-900 dark:bg-[#181818] dark:text-white sm:pt-36 sm:pb-24">
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
       <header className="max-w-3xl"><p className="text-sm font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">{isEn ? 'Stories and storytellers' : 'Historias y autoras'}</p><h1 className="mt-3 text-balance text-4xl font-bold tracking-tight sm:text-5xl">{isEn ? 'Meet the authors' : 'Conoce a las autoras'}</h1><p className="mt-4 text-pretty text-base leading-6 text-slate-600 dark:text-slate-300">{isEn ? 'Discover the people who bring Curileta books to life.' : 'Descubre quién da vida a los libros de Curileta.'}</p></header>
       {authors.length ? <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

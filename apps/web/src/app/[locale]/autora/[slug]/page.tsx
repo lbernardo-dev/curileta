@@ -53,7 +53,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ locale:
     { label: 'YouTube', url: author.youtube_url },
   ].filter((link) => link.url);
 
-  return <article className="min-h-[70vh] bg-[#f8f6ef] py-12 text-slate-900 dark:bg-[#181818] dark:text-white sm:py-20">
+  return <article className="min-h-[70vh] bg-[#f8f6ef] pt-28 pb-12 text-slate-900 dark:bg-[#181818] dark:text-white sm:pt-36 sm:pb-20">
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
       <Link href={`/${locale}/autora`} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-200 dark:hover:bg-[#272727]"><ArrowLeft className="h-4 w-4" />{isEn ? 'All authors' : 'Todas las autoras'}</Link>
       <header className="mt-8 grid items-center gap-8 rounded-3xl border border-slate-200 bg-white p-6 dark:border-[#313131] dark:bg-[#1f1f1f] sm:p-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">

@@ -37,7 +37,7 @@ export default async function CharactersPage({
   return (
     <div className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white min-h-screen transition-colors duration-300">
       {/* Cabecera de la sección */}
-      <div className="pt-16 sm:pt-24 pb-8 text-center max-w-3xl mx-auto px-4">
+      <div className="pt-28 sm:pt-36 pb-8 text-center max-w-3xl mx-auto px-4">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase tracking-wider mb-4 shadow-lg backdrop-blur-md">
           <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
           <span>{isEn ? 'The explorers’ gathering (' + characters.length + ' characters)' : 'La gran alianza de exploradores (' + characters.length + ' personajes)'}</span>
@@ -70,7 +70,7 @@ export default async function CharactersPage({
         />
 
         {/* Hub Interactivo 3D con filtrado y pasaporte */}
-        <CharacterHubScene locale={locale as Locale} characters={characters} hideHeader={true} />
+        <CharacterHubScene locale={locale as Locale} characters={characters} hideHeader={true} hideLeaderboard={true} />
 
       {/* Directorio de enlaces directos a cada ficha individual */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 pt-12 border-t border-slate-200 dark:border-slate-900">
