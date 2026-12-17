@@ -214,8 +214,8 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
               onClick={() => setActiveFilter(tab.id)}
               className={`min-h-10 rounded-full px-4 py-2 text-xs font-semibold transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] ${
                 activeFilter === tab.id
-                  ? 'bg-white text-slate-950 shadow-lg'
-                  : 'border border-white/15 bg-white/5 text-white/80 hover:bg-white/15'
+                  ? '!bg-white !text-slate-950 shadow-lg'
+                  : '!border !border-white/20 !bg-white/10 !text-white hover:!bg-white/20'
               }`}
             >
               {tab.label}

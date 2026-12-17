@@ -253,6 +253,7 @@ function normalizeAnalyticsPath(path: string, locale: 'es' | 'en') {
     '/contacto',
     '/cookies',
     '/curileta',
+    '/descargables',
     '/destinos',
     '/eventos',
     '/fondos',

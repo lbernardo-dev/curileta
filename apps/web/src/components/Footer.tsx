@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@curileta/i18n';
 import { ThemeToggle } from './ThemeToggle';
-import { ArrowUpRight, ShieldCheck, YoutubeLogo } from '@phosphor-icons/react';
+import { ArrowUpRight, InstagramLogo, ShieldCheck, YoutubeLogo } from '@phosphor-icons/react';
 import { NauticalCompassMark } from './NauticalCompassMark';
 import { isGoogleAnalyticsConfigured } from '@curileta/analytics';
 import { openAnalyticsPreferences } from './AnalyticsConsentManager';
@@ -61,6 +61,19 @@ export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = 
                 aria-label={isEn ? 'Curileta on YouTube' : 'Curileta en YouTube'}
               >
                 <YoutubeLogo size={20} weight="fill" aria-hidden="true" />
+              </a>
+              <a
+                href="https://www.instagram.com/aventurasdecurileta/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={
+                  isHome
+                    ? 'flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[var(--landing-surface)] text-[var(--landing-ink)] transition-colors duration-300 hover:bg-pink-600 hover:text-white'
+                    : 'flex h-10 w-10 items-center justify-center rounded-full bg-[#eff2ec] text-slate-700 transition hover:bg-pink-600 hover:text-white dark:bg-slate-800 dark:text-slate-200'
+                }
+                aria-label={isEn ? 'Curileta on Instagram' : 'Curileta en Instagram'}
+              >
+                <InstagramLogo size={20} weight="fill" aria-hidden="true" />
               </a>
               {!isHome && <ThemeToggle locale={locale} variant="segmented" />}
             </div>

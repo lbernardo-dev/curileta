@@ -1100,3 +1100,17 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - **Verificado en `feat/curileta-v3`:** `npm run typecheck`, `npm run lint` y `npm test` (36 tests pasando) ejecutados tras el último cambio. Las migraciones SQL están aplicadas en Supabase Production. La fusión a `main` requiere Pull Request por protección de rama (`GH013`) con el check `"Lint, Typecheck, Test & Build"`.
+
+
+## 45. Correcciones de auditoría en producción (`/es` y `/es/descargables`)
+
+### Alcance y funcionamiento
+- **Solape cabecera / aviso estacional (`Header.tsx`):** `SeasonalBanner` se integra dentro del contenedor fijo superior para que no quede oculto tras la píldora flotante; sus 3 controles quedan visibles y clicables.
+- **Navegación en tablet (`Header.tsx`):** unificado el punto de corte (`lg:flex` / `lg:hidden`) para mostrar el menú hamburguesa por debajo de `1024 px` (resolviendo la ausencia de navegación a `910 px`).
+- **Redes en pie de página (`Footer.tsx`):** añadido el enlace oficial de Instagram `@aventurasdecurileta` junto a YouTube `@AventurasdeCurileta`.
+- **Contraste en pestaña activa de vídeos (`HomeVideoShowcase.tsx`):** forzados `!bg-white !text-slate-950` sobre el tema estacional.
+- **Acompañante Curileta (`CuriletaCompanion.tsx`):** inicia minimizado por defecto (`h-14 w-14`) para evitar solapar texto en hero/pie/móvil.
+- **`/es/descargables` (`descargables/page.tsx`, `DownloadablesCatalog.tsx`, `/api/admin/analytics/route.ts`):** añadida ruta `/descargables` a `normalizeAnalyticsPath` (corrigiendo HTTP 400), contraste alto en filtros `<select>` e imagen de respaldo ilustrada para fichas sin miniatura WebP.
+
+### Estado comprobado y limitaciones
+- Verificado localmente con `npm run typecheck`, `npm run lint` y `npm test` antes de abrir el PR hacia `main`.
