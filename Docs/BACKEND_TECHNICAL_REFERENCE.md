@@ -1134,3 +1134,12 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - **Eliminación de `headers()` en el layout raíz (`apps/web/src/app/layout.tsx`):** se retira la lectura síncrona de `x-locale` en servidor; `document.documentElement.lang` se ajusta en el script inicial del `<head>` según `/en` o `/es`. Esto restaura la generación estática (`● (SSG)` / `revalidate = 3600`) y la caché en Edge CDN de Vercel.
 - **Coreografía Hero y respiración orgánica (`HeroScene.tsx`, `globals.css`):** entrada escalonada (`hero-stagger-1..4`), parallax suave de texto al hacer scroll y animación `animate-curileta-breathe` respetando `prefers-reduced-motion`.
 - **Pasaporte de Explorador (`CuriletaExplorerGuide.tsx`):** colección interactiva de 5 sellos de destino guardada únicamente en `localStorage` (`curileta-passport-stamps-v1`, cero PII).
+
+
+## 49. Limpieza de portada bajo el Hero (`CuriletaExplorerGuide`)
+
+### Alcance y funcionamiento
+- Se retira `CuriletaExplorerGuide` de `apps/web/src/app/[locale]/page.tsx` para evitar bloques fijos adicionales bajo el Hero; toda la visibilidad y ordenación de secciones de portada se controla exclusivamente desde `/admin/contenidos` (`siteSettings.homepageSections`).
+
+### Estado comprobado y limitaciones
+- Verificado con `typecheck`, `lint` y `npm test` antes de abrir el PR hacia `main`.

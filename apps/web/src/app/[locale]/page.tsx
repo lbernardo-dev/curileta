@@ -15,7 +15,6 @@ import { LandingSeoUniverseIndex } from '@/features/home/LandingSeoUniverseIndex
 import { ScrollDepthTracker } from '@/features/home/ScrollDepthTracker';
 import { ScrollProgressBar } from '@/components/ScrollProgressBar';
 import { Reveal } from '@/features/home/Reveal';
-import { CuriletaExplorerGuide } from '@/features/home/CuriletaExplorerGuide';
 import {
   generateSeriesSchema,
   generateCharactersItemListSchema,
@@ -382,14 +381,9 @@ export default async function HomePage({
           .map((section, idx) => (
             <React.Fragment key={section.key}>
               {section.key === 'hero' ? (
-                <>
-                  <div data-home-section={section.key} className="contents">
-                    {sectionComponents[section.key as keyof typeof sectionComponents]}
-                  </div>
-                  <Reveal delay={60}>
-                    <CuriletaExplorerGuide locale={locale as Locale} />
-                  </Reveal>
-                </>
+                <div data-home-section={section.key} className="contents">
+                  {sectionComponents[section.key as keyof typeof sectionComponents]}
+                </div>
               ) : (
                 <Reveal delay={Math.min(idx * 40, 160)}>
                   <div data-home-section={section.key} className="contents">
