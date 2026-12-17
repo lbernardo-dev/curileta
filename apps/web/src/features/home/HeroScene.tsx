@@ -192,28 +192,34 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
         <div className="landing-grain" />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pb-24 pt-32 sm:px-8 sm:pb-28 sm:pt-40 lg:px-12">
+      <div
+        className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pb-24 pt-32 sm:px-8 sm:pb-28 sm:pt-40 lg:px-12"
+        style={{
+          transform: 'translate3d(0, calc(var(--hero-progress) * -28px), 0)',
+          opacity: 'calc(1 - var(--hero-progress) * 0.55)',
+        }}
+      >
         <div className="w-full max-w-[680px]">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-md">
+          <div className="hero-stagger-1 mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-md">
             <Sparkle size={14} weight="fill" className="text-[var(--landing-accent)]" aria-hidden="true" />
             <span>{isEn ? 'Original Spanish animated series' : 'Serie animada original española'}</span>
           </div>
 
           <h1
             id="hero-title"
-            className="hero-copy-shadow max-w-[680px] bg-gradient-to-r from-white to-[#9B9B9B] bg-clip-text font-display text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-transparent sm:text-6xl lg:text-7xl"
+            className="hero-stagger-2 hero-copy-shadow max-w-[680px] bg-gradient-to-r from-white to-[#9B9B9B] bg-clip-text font-display text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-transparent sm:text-6xl lg:text-7xl"
             style={{ textWrap: 'balance' }}
           >
             {isEn ? 'The world fits inside one adventure.' : 'El mundo cabe en una aventura.'}
           </h1>
 
-          <p className="hero-copy-shadow mt-5 max-w-[680px] text-base leading-7 text-white/85 sm:mt-6 sm:text-lg sm:leading-8" style={{ textWrap: 'pretty' }}>
+          <p className="hero-stagger-3 hero-copy-shadow mt-5 max-w-[680px] text-base leading-7 text-white/85 sm:mt-6 sm:text-lg sm:leading-8" style={{ textWrap: 'pretty' }}>
             {tagline || (isEn
               ? 'Curileta is a Spanish animated series and a collection of illustrated books that turn geography, cultures and friendship into a family expedition.'
               : 'Curileta es una serie animada española y una colección de libros ilustrados que convierten la geografía, las culturas y la amistad en una expedición para toda la familia.')}
           </p>
 
-          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <div className="hero-stagger-4 mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             <Link
               href={`/${locale}/videos`}
               onClick={() => analytics.track({ name: 'hero_cta_click', properties: { target: 'episodes' } })}
