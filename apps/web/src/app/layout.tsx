@@ -74,22 +74,17 @@ export const metadata: Metadata = {
   },
 };
 
-import { headers } from 'next/headers';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { AnalyticsRouteTracker } from '@/components/AnalyticsRouteTracker';
 import { AnalyticsConsentManager } from '@/components/AnalyticsConsentManager';
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const requestHeaders = await headers();
-  const localeHeader = requestHeaders.get('x-locale');
-  const documentLang = localeHeader === 'en' ? 'en' : 'es';
-
   return (
-    <html lang={documentLang} suppressHydrationWarning>
+    <html lang="es" suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
@@ -104,6 +99,7 @@ export default async function RootLayout({
             __html: `
               (function() {
                 document.documentElement.classList.add('js');
+                document.documentElement.lang = window.location.pathname.startsWith('/en') ? 'en' : 'es';
                 try {
                   var stored = localStorage.getItem('curileta-theme');
                   var mql = window.matchMedia('(prefers-color-scheme: dark)');

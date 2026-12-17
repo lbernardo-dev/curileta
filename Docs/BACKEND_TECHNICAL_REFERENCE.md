@@ -1126,3 +1126,11 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - Pendiente de fusión mediante PR hacia `main` y verificación de producción en Vercel.
+
+
+## 47. Restauración de caché CDN (`SSG`), coreografía Hero y Pasaporte de Explorador
+
+### Alcance y funcionamiento
+- **Eliminación de `headers()` en el layout raíz (`apps/web/src/app/layout.tsx`):** se retira la lectura síncrona de `x-locale` en servidor; `document.documentElement.lang` se ajusta en el script inicial del `<head>` según `/en` o `/es`. Esto restaura la generación estática (`● (SSG)` / `revalidate = 3600`) y la caché en Edge CDN de Vercel.
+- **Coreografía Hero y respiración orgánica (`HeroScene.tsx`, `globals.css`):** entrada escalonada (`hero-stagger-1..4`), parallax suave de texto al hacer scroll y animación `animate-curileta-breathe` respetando `prefers-reduced-motion`.
+- **Pasaporte de Explorador (`CuriletaExplorerGuide.tsx`):** colección interactiva de 5 sellos de destino guardada únicamente en `localStorage` (`curileta-passport-stamps-v1`, cero PII).
