@@ -20,7 +20,7 @@ interface MazeLevelData {
   stars: Array<{ r: number; c: number }>;
 }
 
-const LEVEL_SIZES = [7, 9, 11, 13, 13, 15];
+const LEVEL_SIZES = [7, 7, 9, 9, 11, 11, 11, 13, 13, 13, 15, 15, 15, 17, 17, 19, 23, 25];
 
 function seededRandom(seed: number) {
   let s = seed % 2147483647;
@@ -207,7 +207,7 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            {isEn ? `Forest Maze · Level ${level}/${totalLevels}` : `Laberinto del Bosque · Nivel ${level}/${totalLevels}`}
+            {isEn ? `Forest Maze · Level ${level}` : `Laberinto del Bosque · Nivel ${level}`}
           </h3>
           <p className="text-sm text-slate-300">
             {isEn
@@ -217,26 +217,20 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {Array.from({ length: totalLevels }, (_, i) => i + 1).map((lvl) => {
-            const locked = lvl > unlockedLevel;
-            return (
-              <button
-                key={lvl}
-                type="button"
-                disabled={locked}
-                onClick={() => resetLevel(lvl)}
-                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
-                  lvl === level
-                    ? 'bg-emerald-500 text-slate-950 shadow-md'
-                    : locked
-                      ? 'cursor-not-allowed bg-white/5 text-slate-500'
-                      : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                {lvl}
-              </button>
-            );
-          })}
+          {Array.from({ length: Math.min(unlockedLevel, totalLevels) }, (_, i) => i + 1).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => resetLevel(lvl)}
+              className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                lvl === level
+                  ? 'bg-emerald-500 text-slate-950 shadow-md'
+                  : 'bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              {lvl}
+            </button>
+          ))}
         </div>
       </div>
 

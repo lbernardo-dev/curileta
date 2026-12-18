@@ -80,3 +80,21 @@ export function playError() {
   playTone(220, 0.16, 'sawtooth', 0, 0.04);
   playTone(185, 0.2, 'sawtooth', 0.09, 0.04);
 }
+
+export function playNote(freq: number, duration = 0.28) {
+  playTone(freq, duration, 'triangle', 0, 0.09);
+}
+
+export function playGrandVictory() {
+  const melody = [
+    { f: 523.25, d: 0.14, t: 0 },
+    { f: 659.25, d: 0.14, t: 0.11 },
+    { f: 783.99, d: 0.14, t: 0.22 },
+    { f: 1046.5, d: 0.22, t: 0.34 },
+    { f: 783.99, d: 0.12, t: 0.54 },
+    { f: 1046.5, d: 0.45, t: 0.66 },
+  ];
+  for (const n of melody) {
+    playTone(n.f, n.d, 'triangle', n.t, 0.1);
+  }
+}

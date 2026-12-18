@@ -1,10 +1,13 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
-import { Award, Compass, Gamepad2, Globe, Map, Palette, Pencil, Sparkles, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Award, Compass, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { ArcadeFlightGame } from './ArcadeFlightGame';
+import { CatchGame } from './CatchGame';
 import { ColorsNumbersGame } from './ColorsNumbersGame';
+import { ConfettiCelebration } from './ConfettiCelebration';
 import { setGameAudioMuted } from './gameAudio';
 import {
   createInitialProgress,
@@ -15,6 +18,11 @@ import {
 } from './gameProgress';
 import { GeographyGame } from './GeographyGame';
 import { LabyrinthGame } from './LabyrinthGame';
+import { MathVisualGame } from './MathVisualGame';
+import { MemoryGame } from './MemoryGame';
+import { MusicSimonGame } from './MusicSimonGame';
+import { PatternGame } from './PatternGame';
+import { ShadowsGame } from './ShadowsGame';
 import { TracingGame } from './TracingGame';
 import { WordSentenceGame } from './WordSentenceGame';
 
@@ -31,17 +39,21 @@ const GAME_CARDS: Array<{
   key: GameKey;
   titleEs: string;
   titleEn: string;
-  subtitleEs: string;
-  subtitleEn: string;
+  image: string;
   levels: number;
-  icon: typeof Map;
 }> = [
-  { key: 'labyrinth', titleEs: 'Laberintos del Bosque', titleEn: 'Forest Mazes', subtitleEs: 'Encuentra a Pompón', subtitleEn: 'Find Pompón', levels: 6, icon: Map },
-  { key: 'tracing', titleEs: 'Trazos Mágicos', titleEn: 'Magic Tracing', subtitleEs: 'Letras y números', subtitleEn: 'Letters & numbers', levels: 10, icon: Pencil },
-  { key: 'words', titleEs: 'Palabras y Oraciones', titleEn: 'Words & Sentences', subtitleEs: 'Lectura y orden', subtitleEn: 'Reading & order', levels: 8, icon: Sparkles },
-  { key: 'colors-numbers', titleEs: 'Colores y Números', titleEn: 'Colors & Numbers', subtitleEs: 'Mezclas y sumas', subtitleEn: 'Mixing & counting', levels: 8, icon: Palette },
-  { key: 'geography', titleEs: 'Atlas Secreto', titleEn: 'Secret Atlas', subtitleEs: 'Países del viaje', subtitleEn: 'World stops', levels: 8, icon: Globe },
-  { key: 'arcade', titleEs: 'Vuelo de Curileta', titleEn: 'Curileta’s Flight', subtitleEs: 'Arcade de cartas', subtitleEn: 'Letter arcade', levels: 6, icon: Gamepad2 },
+  { key: 'labyrinth', titleEs: 'Laberintos del Bosque', titleEn: 'Forest Mazes', image: '/images/games/labyrinth.jpg', levels: 18 },
+  { key: 'tracing', titleEs: 'Trazos Mágicos', titleEn: 'Magic Tracing', image: '/images/games/tracing.jpg', levels: 30 },
+  { key: 'words', titleEs: 'Palabras y Oraciones', titleEn: 'Words & Sentences', image: '/images/games/words.jpg', levels: 24 },
+  { key: 'colors-numbers', titleEs: 'Colores y Números', titleEn: 'Colors & Numbers', image: '/images/games/colors-numbers.jpg', levels: 24 },
+  { key: 'geography', titleEs: 'Atlas Secreto', titleEn: 'Secret Atlas', image: '/images/games/geography.jpg', levels: 24 },
+  { key: 'arcade', titleEs: 'Vuelo de Curileta', titleEn: 'Curileta’s Flight', image: '/images/games/arcade.jpg', levels: 18 },
+  { key: 'memory', titleEs: 'Parejas del Bosque', titleEn: 'Forest Memory', image: '/images/games/memory.jpg', levels: 18 },
+  { key: 'music', titleEs: 'Orquesta de Curileta', titleEn: 'Curileta’s Orchestra', image: '/images/games/music.jpg', levels: 18 },
+  { key: 'pattern', titleEs: 'Serie Mágica', titleEn: 'Magic Sequence', image: '/images/games/pattern.jpg', levels: 18 },
+  { key: 'shadows', titleEs: '¿Quién se esconde?', titleEn: 'Who’s Hiding?', image: '/images/games/shadows.jpg', levels: 18 },
+  { key: 'catch', titleEs: 'Lluvia de Frutas y Sellos', titleEn: 'Harvest Catch', image: '/images/games/catch.jpg', levels: 18 },
+  { key: 'math-visual', titleEs: 'Balanza del Bosque', titleEn: 'Forest Scale', image: '/images/games/math-visual.jpg', levels: 18 },
 ];
 
 export function GamesHub({ locale }: { locale: Locale }) {
@@ -53,6 +65,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [savingScore, setSavingScore] = useState(false);
   const [scoreFeedback, setScoreFeedback] = useState('');
+  const [celebratingGameTitle, setCelebratingGameTitle] = useState<string | null>(null);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
@@ -100,10 +113,16 @@ export function GamesHub({ locale }: { locale: Locale }) {
 
   const handleLevelComplete = useCallback(
     (gameKey: GameKey, level: number, stars: number, scoreEarned: number) => {
+      const card = GAME_CARDS.find((g) => g.key === gameKey);
+      const maxLevels = card?.levels || 18;
+
+      if (level >= maxLevels && card) {
+        setCelebratingGameTitle(isEn ? card.titleEn : card.titleEs);
+      }
+
       setProgress((current) => {
         const entry = current.games[gameKey];
         const prevStars = entry.starsByLevel[level] || 0;
-        const maxLevels = GAME_CARDS.find((g) => g.key === gameKey)?.levels || 10;
         const nextUnlocked = Math.min(maxLevels, Math.max(entry.unlockedLevel, level + 1));
         const nextBest = Math.max(entry.bestScore, scoreEarned);
         const nextState: GamesProgressState = {
@@ -124,7 +143,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
         return nextState;
       });
     },
-    [],
+    [isEn],
   );
 
   const handleSaveScore = async () => {
@@ -161,6 +180,13 @@ export function GamesHub({ locale }: { locale: Locale }) {
 
   return (
     <div className="space-y-8">
+      <ConfettiCelebration
+        open={Boolean(celebratingGameTitle)}
+        locale={locale}
+        gameTitle={celebratingGameTitle || ''}
+        onClose={() => setCelebratingGameTitle(null)}
+      />
+
       {/* Passport & Nickname bar */}
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#313131] bg-[#1F1F1F] p-4 text-white shadow-lg sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
@@ -193,10 +219,9 @@ export function GamesHub({ locale }: { locale: Locale }) {
         </button>
       </section>
 
-      {/* Game Selector */}
-      <nav aria-label={isEn ? 'Choose a game' : 'Elige un juego'} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Visual Photo Game Selector */}
+      <nav aria-label={isEn ? 'Choose a game' : 'Elige un juego'} className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
         {GAME_CARDS.map((card) => {
-          const Icon = card.icon;
           const entry = progress.games[card.key];
           const isSelected = activeGame === card.key;
           const starsEarned = Object.values(entry.starsByLevel).reduce((a, b) => a + b, 0);
@@ -208,24 +233,32 @@ export function GamesHub({ locale }: { locale: Locale }) {
                 setActiveGame(card.key);
                 setScoreFeedback('');
               }}
-              className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all duration-300 ${
+              className={`group overflow-hidden rounded-2xl border text-left transition-all duration-300 ${
                 isSelected
-                  ? 'border-emerald-400 bg-[#133225] text-white shadow-lg ring-2 ring-emerald-400/30'
-                  : 'border-[#313131] bg-[#1F1F1F] text-slate-200 hover:border-emerald-500/40 hover:bg-[#252525]'
+                  ? 'border-emerald-400 bg-[#133225] text-white shadow-xl ring-2 ring-emerald-400/40 scale-[1.01]'
+                  : 'border-[#313131] bg-[#1F1F1F] text-slate-100 hover:border-emerald-500/50 hover:bg-[#252525]'
               }`}
             >
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${isSelected ? 'bg-emerald-500 text-slate-950' : 'bg-[#272727] text-emerald-300'}`}>
-                <Icon className="h-6 w-6" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-base font-bold">{isEn ? card.titleEn : card.titleEs}</p>
-                <p className="truncate text-xs text-slate-400">{isEn ? card.subtitleEn : card.subtitleEs} · {card.levels} {isEn ? 'levels' : 'niveles'}</p>
-                <div className="mt-1.5 flex items-center gap-3 text-[11px] font-semibold">
-                  <span className="text-emerald-300">{isEn ? 'Lvl' : 'Niv'} {entry.unlockedLevel}/{card.levels}</span>
-                  <span className="inline-flex items-center gap-0.5 text-amber-300">
-                    <Star className="h-3 w-3 fill-current" /> {starsEarned}
-                  </span>
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#12261d]">
+                <Image
+                  src={card.image}
+                  alt={isEn ? card.titleEn : card.titleEs}
+                  fill
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-amber-300 backdrop-blur-xs">
+                  <Star className="h-3 w-3 fill-current" />
+                  <span>{starsEarned}</span>
                 </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 px-3.5 py-3">
+                <p className="truncate font-display text-sm font-bold sm:text-base">
+                  {isEn ? card.titleEn : card.titleEs}
+                </p>
+                <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  {isEn ? `Lvl ${entry.unlockedLevel}` : `Niv ${entry.unlockedLevel}`}
+                </span>
               </div>
             </button>
           );
@@ -281,6 +314,54 @@ export function GamesHub({ locale }: { locale: Locale }) {
               initialLevel={activeEntry.unlockedLevel}
               unlockedLevel={activeEntry.unlockedLevel}
               onLevelComplete={(lvl, stars, score) => handleLevelComplete('arcade', lvl, stars, score)}
+            />
+          )}
+          {activeGame === 'memory' && (
+            <MemoryGame
+              locale={locale}
+              initialLevel={activeEntry.unlockedLevel}
+              unlockedLevel={activeEntry.unlockedLevel}
+              onLevelComplete={(lvl, stars, score) => handleLevelComplete('memory', lvl, stars, score)}
+            />
+          )}
+          {activeGame === 'music' && (
+            <MusicSimonGame
+              locale={locale}
+              initialLevel={activeEntry.unlockedLevel}
+              unlockedLevel={activeEntry.unlockedLevel}
+              onLevelComplete={(lvl, stars, score) => handleLevelComplete('music', lvl, stars, score)}
+            />
+          )}
+          {activeGame === 'pattern' && (
+            <PatternGame
+              locale={locale}
+              initialLevel={activeEntry.unlockedLevel}
+              unlockedLevel={activeEntry.unlockedLevel}
+              onLevelComplete={(lvl, stars, score) => handleLevelComplete('pattern', lvl, stars, score)}
+            />
+          )}
+          {activeGame === 'shadows' && (
+            <ShadowsGame
+              locale={locale}
+              initialLevel={activeEntry.unlockedLevel}
+              unlockedLevel={activeEntry.unlockedLevel}
+              onLevelComplete={(lvl, stars, score) => handleLevelComplete('shadows', lvl, stars, score)}
+            />
+          )}
+          {activeGame === 'catch' && (
+            <CatchGame
+              locale={locale}
+              initialLevel={activeEntry.unlockedLevel}
+              unlockedLevel={activeEntry.unlockedLevel}
+              onLevelComplete={(lvl, stars, score) => handleLevelComplete('catch', lvl, stars, score)}
+            />
+          )}
+          {activeGame === 'math-visual' && (
+            <MathVisualGame
+              locale={locale}
+              initialLevel={activeEntry.unlockedLevel}
+              unlockedLevel={activeEntry.unlockedLevel}
+              onLevelComplete={(lvl, stars, score) => handleLevelComplete('math-visual', lvl, stars, score)}
             />
           )}
         </section>
