@@ -233,6 +233,14 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                     <path d="M36 0V400" fill="none" stroke="#c77b68" strokeOpacity=".22" strokeWidth="1" />
                   </svg>
                   <div className="relative space-y-4 pl-3 sm:pl-6">
+                    {letter.audioUrl && (
+                      <div className="rounded-xl border border-amber-300/70 bg-amber-50/90 p-3 font-sans">
+                        <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+                          🎧 {isEn ? 'Listen to this letter' : 'Escuchar carta narrada'}
+                        </p>
+                        <audio key={letter.audioUrl} controls preload="none" src={letter.audioUrl} className="h-9 w-full" />
+                      </div>
+                    )}
                     <p className="font-sans text-lg font-bold text-amber-800">
                       {letter.greeting[locale] || letter.greeting.es}
                     </p>

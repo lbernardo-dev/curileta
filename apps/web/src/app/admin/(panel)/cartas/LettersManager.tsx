@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, FileText, Plus, Save, Trash2 } from 'lucide-react';
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
+import { AudioUploadField } from '@/components/admin/AudioUploadField';
 import type { LetterItem, LetterPhoto } from '@curileta/cms';
 
 type LetterStatus = NonNullable<LetterItem['publicationStatus']>;
@@ -22,6 +23,8 @@ function emptyDraft(order = 1): LetterDraft {
     order,
     publicationStatus: 'unpublished',
     episodeUrl: '',
+    audioUrl: '',
+    audioPath: '',
     country: { es: '', en: '' },
     city: { es: '', en: '' },
     postmark: '',
@@ -39,6 +42,8 @@ function toDraft(letter: LetterItem): LetterDraft {
     ...letter,
     publicationStatus: letter.publicationStatus || 'public',
     episodeUrl: letter.episodeUrl || '',
+    audioUrl: letter.audioUrl || '',
+    audioPath: letter.audioPath || '',
     body: { es: (letter.body?.es || []).join('\n\n'), en: (letter.body?.en || []).join('\n\n') },
     photos: (letter.photos || []).map((photo, index) => ({
       ...photo,
@@ -275,7 +280,7 @@ export default function LettersManager() {
                       </div>
                       <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(status)}`}>{letter.isDeleted ? 'Eliminada' : statusLabel(status)}</span>
                     </div>
-                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{letter.photos?.length || 0} fotos{letter.episodeUrl ? ' · episodio vinculado' : ''}</p>
+                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{letter.photos?.length || 0} fotos{letter.episodeUrl ? ' · episodio vinculado' : ''}{letter.audioUrl ? ' · con audio' : ''}</p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       {letter.isDeleted ? <button type="button" onClick={() => void restoreLetter(letter)} className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-200">Recuperar carta</button> : <>
                         <button type="button" onClick={() => beginEdit(letter)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#414141] dark:hover:bg-[#272727]">Editar</button>
@@ -319,6 +324,15 @@ export default function LettersManager() {
                 </label>
                 <label><span className={labelClass}>Orden en la landing</span><input className={fieldClass} type="number" min={1} max={10000} value={draft.order} onChange={(event) => updateDraft('order', Number(event.target.value))} /></label>
                 <label className="sm:col-span-2"><span className={labelClass}>Episodio de YouTube relacionado</span><input className={fieldClass} type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={draft.episodeUrl || ''} onChange={(event) => updateDraft('episodeUrl', event.target.value)} /><span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">Añade el enlace del episodio del lugar para tenerlo junto a la programación de la carta.</span></label>
+                <div className="sm:col-span-2">
+                  <AudioUploadField
+                    label="Audio narrado de la carta (opcional)"
+                    hint="Si subes un archivo MP3, M4A, OGG o WAV, los niños y padres podrán pulsar «Escuchar carta»."
+                    scope="letter"
+                    url={draft.audioUrl}
+                    onChange={({ url, path }) => setDraft((current) => (current ? { ...current, audioUrl: url, audioPath: path } : current))}
+                  />
+                </div>
               </div>
               {draft.publicationStatus === 'censored' && draft.photos.some((photo) => photo.visibility !== 'hidden' && photo.imageUrl && !photo.censoredImageUrl) && (
                 <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-relaxed text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">Hay fotos anteriores sin copia borrosa. Vuelve a cargarlas en la sección de fotos para mostrar una pista sellada sin compartir el original.</p>
