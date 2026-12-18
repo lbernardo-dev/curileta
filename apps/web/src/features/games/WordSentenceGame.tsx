@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import Image from 'next/image';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import { playError, playLevelUp, playTap } from './gameAudio';
@@ -14,7 +15,8 @@ interface WordSentenceGameProps {
 
 interface WordChallenge {
   mode: 'word' | 'sentence';
-  icon: string;
+  avatar: string;
+  avatarName: string;
   hintEs: string;
   hintEn: string;
   tokensEs: string[];
@@ -22,14 +24,14 @@ interface WordChallenge {
 }
 
 const LEVELS: WordChallenge[] = [
-  { mode: 'word', icon: '☀️', hintEs: 'Brilla en el cielo del bosque', hintEn: 'Shines in the forest sky', tokensEs: ['S', 'O', 'L'], tokensEn: ['S', 'U', 'N'] },
-  { mode: 'word', icon: '🗺️', hintEs: 'Lo usa Curileta para no perderse', hintEn: 'Curileta uses it to find the way', tokensEs: ['M', 'A', 'P', 'A'], tokensEn: ['M', 'A', 'P'] },
-  { mode: 'word', icon: '🌲', hintEs: 'Hogar mágico de Curileta', hintEn: 'Curileta’s magical home', tokensEs: ['B', 'O', 'S', 'Q', 'U', 'E'], tokensEn: ['F', 'O', 'R', 'E', 'S', 'T'] },
-  { mode: 'word', icon: '🐶', hintEs: 'El mejor amigo de Curileta', hintEn: 'Curileta’s best friend', tokensEs: ['P', 'O', 'M', 'P', 'Ó', 'N'], tokensEn: ['P', 'O', 'M', 'P', 'Ó', 'N'] },
-  { mode: 'sentence', icon: '🦎', hintEs: 'Ordena la frase sobre Curileta', hintEn: 'Order the sentence about Curileta', tokensEs: ['Curileta', 'explora', 'el', 'mundo'], tokensEn: ['Curileta', 'explores', 'the', 'world'] },
-  { mode: 'sentence', icon: '✉️', hintEs: 'Ordena la frase sobre Pompón', hintEn: 'Order the sentence about Pompón', tokensEs: ['Pompón', 'lee', 'una', 'carta'], tokensEn: ['Pompón', 'reads', 'a', 'letter'] },
-  { mode: 'sentence', icon: '🧭', hintEs: 'Ordena la frase de la aventura', hintEn: 'Order the adventure sentence', tokensEs: ['La', 'brújula', 'guía', 'nuestro', 'viaje'], tokensEn: ['The', 'compass', 'guides', 'our', 'journey'] },
-  { mode: 'sentence', icon: '🌟', hintEs: 'Ordena el mensaje final', hintEn: 'Order the final message', tokensEs: ['Cada', 'lugar', 'guarda', 'una', 'historia'], tokensEn: ['Every', 'place', 'holds', 'a', 'story'] },
+  { mode: 'word', avatar: '/images/characters/avatars/curileta.webp', avatarName: 'Curileta', hintEs: 'Brilla en el cielo del bosque', hintEn: 'Shines in the forest sky', tokensEs: ['S', 'O', 'L'], tokensEn: ['S', 'U', 'N'] },
+  { mode: 'word', avatar: '/images/characters/avatars/curileta.webp', avatarName: 'Curileta', hintEs: 'Lo usa Curileta para no perderse', hintEn: 'Curileta uses it to find the way', tokensEs: ['M', 'A', 'P', 'A'], tokensEn: ['M', 'A', 'P'] },
+  { mode: 'word', avatar: '/images/characters/avatars/quetzal.webp', avatarName: 'Quetzal', hintEs: 'Hogar mágico de la expedición', hintEn: 'Magical home of the expedition', tokensEs: ['B', 'O', 'S', 'Q', 'U', 'E'], tokensEn: ['F', 'O', 'R', 'E', 'S', 'T'] },
+  { mode: 'word', avatar: '/images/characters/avatars/pompon.webp', avatarName: 'Pompón', hintEs: 'El mejor amigo de Curileta', hintEn: 'Curileta’s best friend', tokensEs: ['P', 'O', 'M', 'P', 'O', 'N'], tokensEn: ['P', 'O', 'M', 'P', 'O', 'N'] },
+  { mode: 'sentence', avatar: '/images/characters/avatars/curileta.webp', avatarName: 'Curileta', hintEs: 'Ordena la frase sobre Curileta', hintEn: 'Order the sentence about Curileta', tokensEs: ['Curileta', 'explora', 'el', 'mundo'], tokensEn: ['Curileta', 'explores', 'the', 'world'] },
+  { mode: 'sentence', avatar: '/images/characters/avatars/pompon.webp', avatarName: 'Pompón', hintEs: 'Ordena la frase sobre Pompón', hintEn: 'Order the sentence about Pompón', tokensEs: ['Pompón', 'lee', 'una', 'carta'], tokensEn: ['Pompón', 'reads', 'a', 'letter'] },
+  { mode: 'sentence', avatar: '/images/characters/avatars/bao.webp', avatarName: 'Bao', hintEs: 'Ordena la frase de la aventura', hintEn: 'Order the adventure sentence', tokensEs: ['La', 'brújula', 'guía', 'nuestro', 'viaje'], tokensEn: ['The', 'compass', 'guides', 'our', 'journey'] },
+  { mode: 'sentence', avatar: '/images/characters/avatars/emi.webp', avatarName: 'Emi', hintEs: 'Ordena el mensaje final', hintEn: 'Order the final message', tokensEs: ['Cada', 'lugar', 'guarda', 'una', 'historia'], tokensEn: ['Every', 'place', 'holds', 'a', 'story'] },
 ];
 
 function deterministicShuffle<T>(items: T[], seed: number): Array<{ item: T; idx: number }> {
@@ -51,48 +53,96 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
   const targetTokens = isEn ? challenge.tokensEn : challenge.tokensEs;
   const shuffled = useMemo(() => deterministicShuffle(targetTokens, level), [targetTokens, level]);
 
-  function resetLevel(targetLevel: number) {
+  const resetLevel = useCallback((targetLevel: number) => {
     setLevel(targetLevel);
     setPickedIndices([]);
     setMistakes(0);
     setWon(false);
-  }
+  }, []);
 
-  function pickToken(originalIdx: number) {
-    if (won || pickedIndices.includes(originalIdx)) return;
-    const expectedToken = targetTokens[pickedIndices.length];
-    const pickedToken = targetTokens[originalIdx];
+  const pickToken = useCallback(
+    (originalIdx: number) => {
+      if (won || pickedIndices.includes(originalIdx)) return;
+      const expectedToken = targetTokens[pickedIndices.length];
+      const pickedToken = targetTokens[originalIdx];
 
-    if (pickedToken !== expectedToken) {
-      playError();
-      setMistakes((m) => m + 1);
-      return;
-    }
+      if (pickedToken !== expectedToken) {
+        playError();
+        setMistakes((m) => m + 1);
+        return;
+      }
 
-    playTap();
-    const next = [...pickedIndices, originalIdx];
-    setPickedIndices(next);
+      playTap();
+      const next = [...pickedIndices, originalIdx];
+      setPickedIndices(next);
 
-    if (next.length === targetTokens.length) {
-      setWon(true);
-      playLevelUp();
-      const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
-      onLevelComplete(level, stars, level * 100 + Math.max(20, 100 - mistakes * 20));
-    }
-  }
+      if (next.length === targetTokens.length) {
+        setWon(true);
+        playLevelUp();
+        const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+        onLevelComplete(level, stars, level * 100 + Math.max(20, 100 - mistakes * 20));
+      }
+    },
+    [won, pickedIndices, targetTokens, mistakes, level, onLevelComplete],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (event.key === 'Enter' && won && level < totalLevels) {
+        event.preventDefault();
+        resetLevel(level + 1);
+        return;
+      }
+      if (event.key === 'Backspace' || (event.key.toLowerCase() === 'r' && challenge.mode === 'sentence')) {
+        event.preventDefault();
+        resetLevel(level);
+        return;
+      }
+
+      if (/^[1-9]$/.test(event.key)) {
+        const slot = Number(event.key) - 1;
+        if (shuffled[slot]) pickToken(shuffled[slot].idx);
+        return;
+      }
+
+      if (challenge.mode === 'word' && /^[a-zA-ZáéíóúÁÉÍÓÚñÑ]$/.test(event.key)) {
+        const keyNorm = event.key.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const match = shuffled.find(
+          ({ item, idx }) => !pickedIndices.includes(idx) && item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === keyNorm,
+        );
+        if (match) pickToken(match.idx);
+        else {
+          playError();
+          setMistakes((m) => m + 1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [won, level, totalLevels, challenge.mode, shuffled, pickedIndices, pickToken, resetLevel]);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="font-display text-xl font-bold text-white sm:text-2xl">
-            {challenge.mode === 'word'
-              ? isEn ? `Word Builder · Level ${level}/${totalLevels}` : `Armar Palabras · Nivel ${level}/${totalLevels}`
-              : isEn ? `Sentence Builder · Level ${level}/${totalLevels}` : `Armar Oraciones · Nivel ${level}/${totalLevels}`}
-          </h3>
-          <p className="text-sm text-slate-300">
-            {challenge.icon} {isEn ? challenge.hintEn : challenge.hintEs}
-          </p>
+        <div className="flex items-center gap-3.5">
+          <Image
+            src={challenge.avatar}
+            alt={challenge.avatarName}
+            width={56}
+            height={56}
+            className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-amber-300/60"
+          />
+          <div>
+            <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
+              {challenge.mode === 'word'
+                ? isEn ? `Word Builder · Level ${level}/${totalLevels}` : `Armar Palabras · Nivel ${level}/${totalLevels}`
+                : isEn ? `Sentence Builder · Level ${level}/${totalLevels}` : `Armar Oraciones · Nivel ${level}/${totalLevels}`}
+            </h3>
+            <p className="text-sm text-slate-300">{isEn ? challenge.hintEn : challenge.hintEs}</p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {LEVELS.map((_, idx) => {
@@ -104,7 +154,7 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
                 type="button"
                 disabled={locked}
                 onClick={() => resetLevel(lvl)}
-                className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
                   lvl === level
                     ? 'bg-emerald-500 text-slate-950 shadow'
                     : locked
@@ -119,19 +169,19 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 shadow-xl">
-        <div className="flex min-h-20 flex-wrap items-center justify-center gap-2.5 rounded-xl border border-dashed border-emerald-500/40 bg-[#091913] p-4">
+      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 shadow-xl">
+        <div className="flex min-h-24 flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-emerald-500/40 bg-[#091913] p-5">
           {targetTokens.map((token, slotIdx) => {
             const filledIdx = pickedIndices[slotIdx];
             const filled = filledIdx !== undefined;
             return (
               <span
                 key={slotIdx}
-                className={`inline-flex min-h-12 items-center justify-center rounded-xl border px-3.5 text-base font-bold transition-all sm:text-lg ${
+                className={`inline-flex min-h-14 items-center justify-center rounded-xl border px-4 text-lg font-bold transition-all sm:text-xl ${
                   filled
                     ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-md'
                     : 'border-white/20 bg-white/5 text-transparent'
-                } ${challenge.mode === 'word' ? 'min-w-12' : 'min-w-20'}`}
+                } ${challenge.mode === 'word' ? 'min-w-14' : 'min-w-24'}`}
               >
                 {filled ? targetTokens[filledIdx] : token}
               </span>
@@ -139,8 +189,8 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
           })}
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          {shuffled.map(({ item, idx }) => {
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          {shuffled.map(({ item, idx }, visualSlot) => {
             const used = pickedIndices.includes(idx);
             return (
               <button
@@ -148,23 +198,32 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
                 type="button"
                 disabled={used || won}
                 onClick={() => pickToken(idx)}
-                className={`min-h-12 rounded-xl border px-4 py-2 text-base font-bold transition-all active:scale-95 ${
+                className={`relative min-h-14 rounded-xl border px-5 py-2.5 text-lg font-bold transition-all active:scale-95 ${
                   used
                     ? 'cursor-default border-transparent bg-white/5 text-white/20'
                     : 'border-emerald-400/40 bg-emerald-500/20 text-white hover:bg-emerald-500/35'
-                } ${challenge.mode === 'word' ? 'min-w-12' : ''}`}
+                } ${challenge.mode === 'word' ? 'min-w-14' : ''}`}
               >
-                {item}
+                <span>{item}</span>
+                {!used && visualSlot < 9 && (
+                  <span className="ml-2 text-[10px] font-mono text-emerald-300/70">{visualSlot + 1}</span>
+                )}
               </button>
             );
           })}
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <p className="mt-4 text-center text-xs text-slate-400">
+          {challenge.mode === 'word'
+            ? isEn ? 'Keyboard: type letters or 1–9 · Backspace: reset' : 'Teclado: escribe las letras o pulsa 1–9 · Retroceso: reiniciar'
+            : isEn ? 'Keyboard: press 1–9 to pick words · R: reset' : 'Teclado: pulsa 1–9 para elegir palabras · R: reiniciar'}
+        </p>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
           <button
             type="button"
             onClick={() => resetLevel(level)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {isEn ? 'Reset' : 'Reiniciar'}

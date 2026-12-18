@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import Image from 'next/image';
+import { useCallback, useEffect, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
-import { Globe, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { playError, playLevelUp } from './gameAudio';
 
 interface GeographyGameProps {
@@ -14,6 +15,8 @@ interface GeographyGameProps {
 
 interface GeoStop {
   badge: string;
+  avatar: string;
+  avatarName: string;
   clueEs: string;
   clueEn: string;
   factEs: string;
@@ -25,6 +28,8 @@ interface GeoStop {
 const LEVELS: GeoStop[] = [
   {
     badge: '🇲🇽',
+    avatar: '/images/characters/avatars/quetzal.webp',
+    avatarName: 'Quetzal',
     clueEs: 'Curileta prueba cacao caliente y ve pirámides antiguas rodeadas de selva y mariposas.',
     clueEn: 'Curileta tastes warm cacao and sees ancient pyramids surrounded by jungle and butterflies.',
     factEs: '¡En México nació el chocolate hace miles de años!',
@@ -38,6 +43,8 @@ const LEVELS: GeoStop[] = [
   },
   {
     badge: '🇪🇬',
+    avatar: '/images/characters/avatars/curileta.webp',
+    avatarName: 'Curileta',
     clueEs: 'Entre dunas doradas del desierto se alzan grandes pirámides y el río Nilo.',
     clueEn: 'Among golden desert dunes rise great pyramids and the Nile River.',
     factEs: 'Las pirámides de Egipto tienen más de 4.500 años.',
@@ -51,6 +58,8 @@ const LEVELS: GeoStop[] = [
   },
   {
     badge: '🇯🇵',
+    avatar: '/images/characters/avatars/bao.webp',
+    avatarName: 'Bao',
     clueEs: 'Flores rosas de cerezo, trenes súper rápidos y el volcán Monte Fuji al fondo.',
     clueEn: 'Pink cherry blossoms, super-fast trains, and Mount Fuji in the distance.',
     factEs: 'En Japón saludan con una reverencia llamada ojigi.',
@@ -64,6 +73,8 @@ const LEVELS: GeoStop[] = [
   },
   {
     badge: '🇵🇪',
+    avatar: '/images/characters/avatars/cobaya.webp',
+    avatarName: 'Cobaya',
     clueEs: 'Llamas simpáticas caminan por altas montañas hasta una ciudad inca entre nubes.',
     clueEn: 'Friendly llamas walk through high mountains up to an Inca city in the clouds.',
     factEs: 'Machu Picchu está en lo alto de los Andes en Perú.',
@@ -77,6 +88,8 @@ const LEVELS: GeoStop[] = [
   },
   {
     badge: '🇮🇸',
+    avatar: '/images/characters/avatars/lulu.webp',
+    avatarName: 'Lulú',
     clueEs: 'Luces verdes bailan en el cielo nocturno junto a géiseres y cascadas heladas.',
     clueEn: 'Green lights dance in the night sky beside geysers and icy waterfalls.',
     factEs: 'En Islandia se pueden ver auroras boreales en invierno.',
@@ -90,6 +103,8 @@ const LEVELS: GeoStop[] = [
   },
   {
     badge: '🇦🇺',
+    avatar: '/images/characters/avatars/canguro-mama.webp',
+    avatarName: 'Canguro',
     clueEs: 'Cuando en España es invierno, aquí es verano y saltan canguros por la costa.',
     clueEn: 'When it is winter in Spain, it is summer here and kangaroos hop by the coast.',
     factEs: 'Australia está en el hemisferio sur, ¡por eso las estaciones van al revés!',
@@ -103,6 +118,8 @@ const LEVELS: GeoStop[] = [
   },
   {
     badge: '🇮🇹',
+    avatar: '/images/characters/avatars/gino.webp',
+    avatarName: 'Gino',
     clueEs: 'Góndolas navegan por canales románticos y la pizza recién horneada huele delicioso.',
     clueEn: 'Gondolas glide along canals and freshly baked pizza smells delicious.',
     factEs: 'Italia tiene forma de bota en el mapa del mundo.',
@@ -116,6 +133,8 @@ const LEVELS: GeoStop[] = [
   },
   {
     badge: '🇫🇷',
+    avatar: '/images/characters/avatars/emi.webp',
+    avatarName: 'Emi',
     clueEs: 'Una torre altísima de hierro brilla por la noche junto al río Sena.',
     clueEn: 'A tall iron tower sparkles at night beside the Seine River.',
     factEs: 'La Torre Eiffel de París mide más de 300 metros.',
@@ -139,38 +158,57 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
 
   const stop = LEVELS[level - 1];
 
-  function selectLevel(target: number) {
+  const selectLevel = useCallback((target: number) => {
     setLevel(target);
     setMistakes(0);
     setWon(false);
     setWrongId('');
-  }
+  }, []);
 
-  function choose(optionId: string) {
-    if (won) return;
-    if (optionId !== stop.correctId) {
-      playError();
-      setWrongId(optionId);
-      setMistakes((m) => m + 1);
-      return;
-    }
+  const choose = useCallback(
+    (optionId: string) => {
+      if (won) return;
+      if (optionId !== stop.correctId) {
+        playError();
+        setWrongId(optionId);
+        setMistakes((m) => m + 1);
+        return;
+      }
 
-    setWon(true);
-    setWrongId('');
-    playLevelUp();
-    const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-    onLevelComplete(level, stars, level * 100 + Math.max(20, 90 - mistakes * 25));
-  }
+      setWon(true);
+      setWrongId('');
+      playLevelUp();
+      const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
+      onLevelComplete(level, stars, level * 100 + Math.max(20, 90 - mistakes * 25));
+    },
+    [won, stop.correctId, mistakes, level, onLevelComplete],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (['1', '2', '3'].includes(e.key)) {
+        const opt = stop.options[Number(e.key) - 1];
+        if (opt) choose(opt.id);
+      } else if ((e.key === 'Enter' || e.key === ' ') && won && level < totalLevels) {
+        e.preventDefault();
+        selectLevel(level + 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [stop.options, choose, won, level, totalLevels, selectLevel]);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-white sm:text-2xl">
+          <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
             {isEn ? `Secret Atlas · Stop ${level}/${totalLevels}` : `Atlas Secreto · Parada ${level}/${totalLevels}`}
           </h3>
           <p className="text-sm text-slate-300">
-            {isEn ? 'Read Curileta’s clue and guess which country she is visiting!' : 'Lee la pista de Curileta y adivina qué país está visitando.'}
+            {isEn ? 'Read the clue and guess which country Curileta is visiting!' : 'Lee la pista y adivina qué país está visitando Curileta.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -183,7 +221,7 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
                 type="button"
                 disabled={locked}
                 onClick={() => selectLevel(lvl)}
-                className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
                   lvl === level
                     ? 'bg-emerald-500 text-slate-950 shadow'
                     : locked
@@ -198,18 +236,22 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 shadow-xl">
+      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 shadow-xl">
         <div className="mx-auto max-w-2xl text-center">
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border border-emerald-400/30 bg-[#091913] text-5xl shadow-inner">
-            {won ? stop.badge : <Globe className="h-9 w-9 text-emerald-400" />}
+          <div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-400/50 bg-[#091913] text-5xl shadow-inner">
+            {won ? (
+              <span>{stop.badge}</span>
+            ) : (
+              <Image src={stop.avatar} alt={stop.avatarName} width={96} height={96} className="h-full w-full object-cover" />
+            )}
           </div>
-          <p className="text-base font-medium leading-7 text-white sm:text-lg">
+          <p className="text-base font-medium leading-7 text-white sm:text-xl">
             “{isEn ? stop.clueEn : stop.clueEs}”
           </p>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {stop.options.map((opt) => {
+        <div className="mt-7 grid gap-3.5 sm:grid-cols-3">
+          {stop.options.map((opt, idx) => {
             const isCorrect = won && opt.id === stop.correctId;
             const isWrong = wrongId === opt.id;
             return (
@@ -217,7 +259,7 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
                 key={opt.id}
                 type="button"
                 onClick={() => choose(opt.id)}
-                className={`min-h-14 rounded-2xl border px-4 py-3 text-base font-bold transition-all active:scale-95 ${
+                className={`min-h-16 rounded-2xl border px-4 py-3 text-lg font-bold transition-all active:scale-95 ${
                   isCorrect
                     ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-lg'
                     : isWrong
@@ -225,14 +267,19 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
                       : 'border-white/15 bg-white/5 text-white hover:border-emerald-400/50 hover:bg-white/10'
                 }`}
               >
-                {isEn ? opt.labelEn : opt.labelEs}
+                <span>{isEn ? opt.labelEn : opt.labelEs}</span>
+                <span className="ml-2 text-xs font-mono opacity-60">[{idx + 1}]</span>
               </button>
             );
           })}
         </div>
 
+        <p className="mt-4 text-center text-xs text-slate-400">
+          {isEn ? 'Keyboard: press 1, 2 or 3 · Enter: next stop' : 'Teclado: pulsa 1, 2 o 3 · Enter: siguiente parada'}
+        </p>
+
         {won && (
-          <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-center">
+          <div className="mt-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-center">
             <p className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-300">
               <Sparkles className="h-4 w-4" />
               {isEn ? stop.factEn : stop.factEs}
