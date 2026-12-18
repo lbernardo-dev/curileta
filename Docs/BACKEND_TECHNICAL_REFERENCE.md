@@ -1279,4 +1279,20 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - Migración `20261218040000_admin_gate_settings.sql` aplicada en Supabase Production mediante `npx supabase db push`.
-- Actualizado `installer-manifest.ts` (`SCHEMA_VERSION = 20261218040000`, `ADMIN_GATE_SECRET`, `ADMIN_GATE_CODE`, `admin_security_settings`) y `/admin/sistema`. Pendiente de fusión en `main`.
+- Actualizado `installer-manifest.ts` (`SCHEMA_VERSION = 20261218040000`, `ADMIN_GATE_SECRET`, `ADMIN_GATE_CODE`, `admin_security_settings`) y `/admin/sistema`. Integrado en `main` mediante PR #114 (`72fc174`).
+
+
+## 58. Doble factor de autenticación (2FA · TOTP AAL2) en Backend e Instalador
+
+### Alcance y funcionamiento
+- **Login y validación AAL2 (`apps/web/src/lib/supabase/admin.ts`, `api/admin/auth/login/route.ts`, `AdminLoginForm.tsx`):**
+  - Tras validar correo y contraseña, `POST /api/admin/auth/login` detecta si el usuario tiene un factor `totp` verificado en Supabase Auth MFA y solicita el código de 6 dígitos (`mfaRequired: true`).
+  - `getAdminIdentity()` y `requireAdmin()` verifican `auth.auth.mfa.getAuthenticatorAssuranceLevel()`: si el usuario tiene 2FA activo (`nextLevel === 'aal2'`) y su sesión no está en `aal2`, deniegan el acceso y redirigen a `/admin/login`.
+- **Gestión de 2FA en `/admin/sistema` (`AdminMfaManager.tsx`, `api/admin/auth/mfa/**`):**
+  - `GET /api/admin/auth/mfa`, `POST /api/admin/auth/mfa/enroll`, `POST /api/admin/auth/mfa/verify` (rate-limited a 8 intentos/5 min) y `DELETE /api/admin/auth/mfa`. Permite escanear QR o copiar clave secreta en Google Authenticator, 1Password o Apple Passwords.
+- **Protección en `/install` (`installer-auth.server.ts`, `/api/installer/unlock`, `InstallerUnlockGate.tsx`):**
+  - Cuando la instancia ya está instalada, `/install` exige sesión `owner` con 2FA (AAL2) si está configurado.
+  - En instalaciones vírgenes (`isInitialInstallMode()`), si existe `INSTALLER_SETUP_TOKEN`, exige validarlo mediante `/api/installer/unlock` (cookie `HttpOnly` firmada con HMAC-SHA256).
+
+### Estado comprobado y limitaciones
+- No requiere migración SQL adicional (usa Supabase Auth MFA nativo). Actualizado `installer-manifest.ts` con `INSTALLER_SETUP_TOKEN`. Pendiente de fusión en `main`.

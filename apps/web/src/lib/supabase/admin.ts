@@ -18,6 +18,12 @@ export async function getAdminIdentity(): Promise<AdminIdentity | null> {
     const { data: { user }, error: authError } = await auth.auth.getUser();
     if (authError || !user) return null;
 
+    // Enforce 2FA (AAL2) whenever the user has a verified MFA factor enrolled
+    const { data: aalData } = await auth.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aalData && aalData.nextLevel === 'aal2' && aalData.currentLevel !== 'aal2') {
+      return null;
+    }
+
     const admin = createSupabaseAdminClient();
     const { data: profile, error } = await admin
       .from('admin_profiles')
