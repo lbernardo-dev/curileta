@@ -1,4 +1,4 @@
-import type { Book, LocalizedString } from '@curileta/cms';
+import type { Book, BookChapterAudio, LocalizedString } from '@curileta/cms';
 
 export interface UpcomingBookRecord {
   id: string;
@@ -115,11 +115,13 @@ export const INITIAL_AUTHOR_COMPANION_BOOKS: UpcomingBookRecord[] = [
 export interface BookCatalogSettings {
   featuredBookSlugs: string[];
   upcomingBooks: UpcomingBookRecord[];
+  bookChapters?: Record<string, BookChapterAudio[]>;
 }
 
 export const EMPTY_BOOK_CATALOG_SETTINGS: BookCatalogSettings = {
   featuredBookSlugs: [],
   upcomingBooks: [],
+  bookChapters: {},
 };
 
 const coverAlt: LocalizedString = {
@@ -166,7 +168,11 @@ export function mergeBookCatalog(books: Book[], settings: BookCatalogSettings): 
     .filter((book) => book.isPublished !== false)
     .filter((book) => !existingSlugs.has(book.slug))
     .map(upcomingBookToBook);
-  return [...books, ...teasers];
+  const chaptersBySlug = settings.bookChapters || {};
+  return [...books, ...teasers].map((book) => {
+    const managedChapters = chaptersBySlug[book.slug];
+    return managedChapters?.length ? { ...book, chapters: managedChapters } : book;
+  });
 }
 
 export function isBookPublished(book: Book, now = Date.now()): boolean {

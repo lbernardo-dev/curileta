@@ -62,6 +62,16 @@ export interface Book {
   }>;
   characters?: string[];
   locations?: string[];
+  chapters?: BookChapterAudio[];
+}
+
+export interface BookChapterAudio {
+  id: string;
+  number: number;
+  title: LocalizedString;
+  audioUrl?: string;
+  audioPath?: string;
+  duration?: string;
 }
 
 export interface Adventure {
@@ -353,6 +363,8 @@ export interface LetterItem {
     en: string[];
   };
   signOff: LocalizedString;
+  audioUrl?: string;
+  audioPath?: string;
   photos: LetterPhoto[];
 }
 

@@ -48,8 +48,8 @@ export default async function BooksPage({ params }: { params: Promise<{ locale: 
   const now = getRequestTimestamp();
 
   return (
-    <div className="min-h-screen bg-[#faf9f4] pt-page pb-16 text-[#20352c] sm:pb-24">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+    <div className="min-h-screen bg-[#faf9f4] pt-page pb-16 text-[#20352c] dark:bg-[#131209] dark:text-white sm:pb-24">
+      <div className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 sm:pb-24 lg:px-12">
         <InteriorPageHero
           icon={<BookOpen className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
           eyebrow={isEn ? 'Stories to share' : 'Historias para compartir'}
