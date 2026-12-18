@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import type { ContactFormConfig, ContactSystemField } from '@/lib/forms/types';
 import { getContactPrivacyNoticeVersion, hasContactSubmissionConfiguration } from '@/lib/forms/privacy-version';
+import { consumeRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit.server';
 
 type ContactRequestBody = {
   formSlug?: unknown;
@@ -13,32 +14,6 @@ type ContactRequestBody = {
 };
 
 const MAX_REQUEST_LENGTH = 24_000;
-const RATE_LIMIT_MAX_REQUESTS = 5;
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const ipSubmissionTracker = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const tracker = ipSubmissionTracker.get(ip);
-
-  if (ipSubmissionTracker.size > 2000) {
-    for (const [key, val] of ipSubmissionTracker.entries()) {
-      if (val.resetAt < now) ipSubmissionTracker.delete(key);
-    }
-  }
-
-  if (!tracker || tracker.resetAt < now) {
-    ipSubmissionTracker.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-
-  if (tracker.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return false;
-  }
-
-  tracker.count += 1;
-  return true;
-}
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => {
@@ -92,15 +67,24 @@ async function verifyTurnstile(token: string, secret: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const clientIp =
-    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-    request.headers.get('x-real-ip') ||
-    'anonymous';
+  const rateLimit = await consumeRateLimit({
+    scope: 'contact:submit',
+    identifier: getClientIpFromHeaders(request.headers),
+    limit: 5,
+    windowSeconds: 60,
+    fallback: 'memory',
+  });
 
-  if (!checkRateLimit(clientIp)) {
+  if (!rateLimit.allowed) {
     return NextResponse.json(
       { success: false, error: 'Demasiadas solicitudes. Por favor, espera un minuto antes de volver a intentarlo.' },
-      { status: 429 }
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, rateLimit.retryAfterSeconds)),
+          'Cache-Control': 'private, no-store',
+        },
+      },
     );
   }
 

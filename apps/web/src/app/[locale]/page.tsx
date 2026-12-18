@@ -1,10 +1,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
 import { serializeJsonForScript } from '@/lib/json-ld';
 
-export const revalidate = 3600;
 import dynamic from 'next/dynamic';
 import { HeroScene } from '@/features/home/HeroScene';
 import { SeasonalEventSectionWrapper } from '@/features/events/SeasonalEventSectionWrapper';
@@ -190,6 +190,7 @@ export default async function HomePage({
 }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const [
     locations,
@@ -311,7 +312,7 @@ export default async function HomePage({
     roadmap: <GrowingUniverseScene locale={locale as Locale} items={universeRoadmap} />,
     collaborations: <CollaborationsScene locale={locale as Locale} collaborations={collaborations} />,
     seoUniverse: <LandingSeoUniverseIndex locale={locale as Locale} characters={characters} locations={locations} />,
-    faq: <HomeFaqSection locale={locale as Locale} />,
+    faq: <HomeFaqSection locale={locale as Locale} nonce={nonce} />,
     closing: <ClosingScene locale={locale as Locale} />,
   };
   const seriesSchema = generateSeriesSchema({
@@ -364,14 +365,17 @@ export default async function HomePage({
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={characterRankings}>
       <article className="landing-dark dark relative flex w-full flex-col">
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonForScript(seriesSchema) }}
         />
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonForScript(charactersListSchema) }}
         />
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonForScript(destinationsListSchema) }}
         />

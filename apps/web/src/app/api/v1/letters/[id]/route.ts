@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { noStoreJsonHeaders, publicJsonHeaders } from '@/lib/api-cache';
 import { cmsProvider } from '@/lib/cms';
 import { getLandingLetters } from '@/lib/letters';
 
@@ -16,14 +17,14 @@ export async function GET(
     if (!letter) {
       return NextResponse.json(
         { success: false, error: `Letter with id '${id}' not found` },
-        { status: 404 }
+        { status: 404, headers: noStoreJsonHeaders() },
       );
     }
-    return NextResponse.json({ success: true, data: letter });
+    return NextResponse.json({ success: true, data: letter }, { headers: publicJsonHeaders() });
   } catch {
     return NextResponse.json(
       { success: false, error: 'Internal error' },
-      { status: 500 }
+      { status: 500, headers: noStoreJsonHeaders() }
     );
   }
 }

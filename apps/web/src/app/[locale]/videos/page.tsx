@@ -1,6 +1,7 @@
 import { ContentImage } from '@/components/ContentImage';
 import React from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { serializeJsonForScript } from '@/lib/json-ld';
 import { locales, isValidLocale, type Locale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
@@ -12,7 +13,6 @@ import { generateVideoSchema } from '@curileta/seo';
 import { Clapperboard } from 'lucide-react';
 import { InteriorPageHero } from '@/components/InteriorPageHero';
 
-export const revalidate = 3600;
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -88,6 +88,7 @@ export default async function VideosPage({
   if (!isValidLocale(locale)) {
     notFound();
   }
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const [videos, baseSettings, voteCounts] = await Promise.all([
     cmsProvider.getVideos(locale),
@@ -144,6 +145,7 @@ export default async function VideosPage({
     <div className="min-h-screen bg-[#f3f6f3] text-slate-900 transition-colors duration-300 dark:bg-[#131209] dark:text-white">
       {jsonLd && (
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonForScript(jsonLd) }}
         />

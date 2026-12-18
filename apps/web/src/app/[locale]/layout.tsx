@@ -1,7 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { locales, Locale, isValidLocale } from '@curileta/i18n';
+import { Locale, isValidLocale } from '@curileta/i18n';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { PreviewModeBanner } from '@/components/PreviewModeBanner';
@@ -14,6 +15,8 @@ import { SeasonalThemeProvider } from '@/providers/SeasonalThemeProvider';
 import { getManagedBaseTheme, getThemeControlState } from '@/lib/events.server';
 import { resolveYouTubeChannelSettings } from '@/lib/youtube-channel-settings.server';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({
   params,
 }: {
@@ -21,10 +24,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   return buildRootMetadata(isValidLocale(locale) ? locale : 'es');
-}
-
-export async function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
 }
 
 export default async function LocaleLayout({
@@ -41,6 +40,8 @@ export default async function LocaleLayout({
     notFound();
   }
 
+  const nonce = (await headers()).get('x-nonce') || undefined;
+
   const [activeEvent, baseSettings, baseTheme] = await Promise.all([
     cmsProvider.getActiveEvent(locale),
     cmsProvider.getSiteSettings(locale),
@@ -49,10 +50,11 @@ export default async function LocaleLayout({
   const settings = await resolveYouTubeChannelSettings(baseSettings);
 
   return (
-    <RootDocument lang={locale}>
+    <RootDocument lang={locale} nonce={nonce}>
       <SeasonalThemeProvider activeEvent={activeEvent} baseTheme={baseTheme}>
         {activeEvent?.active && activeEvent.themeKey ? (
           <script
+            nonce={nonce}
             dangerouslySetInnerHTML={{
               __html: `
                 try {
@@ -68,6 +70,7 @@ export default async function LocaleLayout({
           />
         ) : baseTheme ? (
           <script
+            nonce={nonce}
             dangerouslySetInnerHTML={{
               __html: `
                 try {

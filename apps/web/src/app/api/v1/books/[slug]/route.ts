@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { noStoreJsonHeaders, publicJsonHeaders } from '@/lib/api-cache';
 import { cmsProvider } from '@/lib/cms';
 
 export async function GET(
@@ -14,14 +15,14 @@ export async function GET(
     if (!book) {
       return NextResponse.json(
         { success: false, error: `Book with slug '${slug}' not found` },
-        { status: 404 }
+        { status: 404, headers: noStoreJsonHeaders() },
       );
     }
-    return NextResponse.json({ success: true, data: book });
+    return NextResponse.json({ success: true, data: book }, { headers: publicJsonHeaders() });
   } catch {
     return NextResponse.json(
       { success: false, error: 'Internal error' },
-      { status: 500 }
+      { status: 500, headers: noStoreJsonHeaders() }
     );
   }
 }

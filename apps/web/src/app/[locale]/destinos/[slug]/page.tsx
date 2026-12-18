@@ -8,7 +8,6 @@ import { DestinationMediaGallery } from '@/features/destinations/DestinationMedi
 import { getPublicDestinations } from '@/lib/destinations.server';
 import { cmsProvider } from '@/lib/cms';
 
-export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const locations = await getPublicDestinations('es');

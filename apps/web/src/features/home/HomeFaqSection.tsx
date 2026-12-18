@@ -10,6 +10,7 @@ import { serializeJsonForScript } from '@/lib/json-ld';
 
 interface HomeFaqSectionProps {
   locale: Locale;
+  nonce?: string;
 }
 
 interface FaqItem {
@@ -21,7 +22,7 @@ interface FaqItem {
   actionLabel?: string;
 }
 
-export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
+export function HomeFaqSection({ locale, nonce }: HomeFaqSectionProps) {
   const isEn = locale === 'en';
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
@@ -183,6 +184,7 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
       className="landing-section relative overflow-hidden border-t border-white/10 px-5 py-24 text-[var(--landing-ink)] sm:px-8 sm:py-28 lg:px-12"
     >
       <script
+        nonce={nonce}
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonForScript(faqSchema) }}
       />

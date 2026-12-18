@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { noStoreJsonHeaders, publicJsonHeaders } from '@/lib/api-cache';
 import { cmsProvider } from '@/lib/cms';
 import { getPublicDestinations } from '@/lib/destinations.server';
 
@@ -19,11 +20,11 @@ export async function GET(request: NextRequest) {
         milestones,
         waypoints,
       },
-    });
+    }, { headers: publicJsonHeaders() });
   } catch {
     return NextResponse.json(
       { success: false, error: 'Internal error' },
-      { status: 500 }
+      { status: 500, headers: noStoreJsonHeaders() }
     );
   }
 }

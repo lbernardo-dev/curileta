@@ -1,5 +1,6 @@
 import { ContentImage } from '@/components/ContentImage';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -13,7 +14,6 @@ import { ShareActions } from '@/components/ShareActions';
 import { TrackedAnalyticsLink } from '@/components/TrackedAnalyticsLink';
 import { CURILETA_BOOK_SLUG } from '@/lib/amazon-marketplace';
 
-export const revalidate = 3600;
 import { CURILETA_BOOK_APLUS, CURILETA_BOOK_BACK_COVER, getBookCoverImage } from '@/lib/book-art';
 import { getImageFrameSettings } from '@/lib/image-frame-settings.server';
 import { getImageFrame } from '@/lib/image-frames';
@@ -76,6 +76,7 @@ export default async function BookDetailPage({
   if (!isValidLocale(locale)) {
     notFound();
   }
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const [baseBooks, settings, authorPages] = await Promise.all([cmsProvider.getBooks(locale), getBookCatalogSettings(), getAuthorPages()]);
   const book = mergeBookCatalog(baseBooks, settings).find((item) => item.slug === slug) || null;
@@ -114,6 +115,7 @@ export default async function BookDetailPage({
     <div className="min-h-screen bg-[#000000] pt-page pb-16 text-white sm:pb-24">
       {/* Schema.org JSON-LD Script */}
       {jsonLd && <script
+        nonce={nonce}
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonForScript(jsonLd) }}
       />}

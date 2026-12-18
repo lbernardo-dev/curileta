@@ -7,7 +7,6 @@ import { buildPageMetadata } from '@/lib/seo-metadata';
 import { Download } from 'lucide-react';
 import { InteriorPageHero } from '@/components/InteriorPageHero';
 
-export const revalidate = 600;
 
 export async function generateMetadata({
   params,

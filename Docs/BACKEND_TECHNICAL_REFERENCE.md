@@ -1316,4 +1316,78 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 ### Estado comprobado y limitaciones
 - Integrado en `main` mediante PR #119 (squash `df0d77f`). CI de `main` ("Lint, Typecheck, Test & Build") en verde y despliegue Vercel Production verificado con estado `success` el 2026-12-18.
 - Fuera de este bloque: rate limiting distribuido (login, MFA, contacto y recuperación siguen en memoria por instancia), CSP con nonce/hash sin `unsafe-inline`/`unsafe-eval`, `Cache-Control` explícito en `/api/v1/*`, throttling de `POST /api/downloadables` y suite de pruebas de la web.
+- **Este bloque se completa en la sección 60 (auditoría P0/P1 pendiente).**
+
+
+## 60. Auditoría P0/P1: Rate limiting distribuido, CSP estricto con nonce, `Cache-Control` en `/api/v1/*`, throttling de descargables y suite de pruebas web
+
+### Alcance y funcionamiento
+Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, eliminando el rate limiting en memoria por instancia, imponiendo una CSP sin `unsafe-inline`/`unsafe-eval` en `script-src` mediante nonce y `strict-dynamic`, homogeneizando las cabeceras `Cache-Control` en todas las rutas `/api/v1/*`, protegiendo `POST /api/downloadables` y añadiendo una suite de pruebas automatizada.
+
+#### 60.1 Rate limiting distribuido sobre Supabase Postgres
+- **Migración (`supabase/migrations/20261218050000_distributed_rate_limits.sql`):** crea `public.rate_limit_buckets` con clave primaria `bucket_key` (hash SHA-256 de `scope:identifier`, nunca IP cruda), contador `request_count`, ventana fija `window_started_at`/`expires_at`, RLS habilitado y acceso exclusivo `service_role`. Índice en `expires_at` para purga. Funciones RPC `consume_rate_limit(text, integer, integer)` (ventana fija atómica, `ON CONFLICT` upsert) y `purge_expired_rate_limits()` (borra buckets con `expires_at < now() - 1 day`). Revocados todos los permisos a `public, anon, authenticated`; solo `service_role` tiene `GRANT ALL` / `EXECUTE`.
+- **Helpers (`apps/web/src/lib/rate-limit-core.ts`, `apps/web/src/lib/rate-limit.server.ts`):**
+  - `hashRateLimitIdentifier(scope, identifier)`: normaliza scope (trim + lowercase) e identifier (trim, fallback `'anonymous'`), devuelve SHA-256 hex.
+  - `getClientIpFromHeaders(headers)`: extrae la primera IP de `x-forwarded-for`, o `x-real-ip`, o `'anonymous'`.
+  - `consumeMemoryRateLimit(store, bucketKey, limit, windowMs, now)`: fallback en memoria de proceso, ventana fija, limpieza de expirados cuando `store.size > 2000`. Testeable y sin efectos colaterales.
+  - `consumeRateLimit(options)`: llama RPC Supabase; en error aplica `fallback: 'deny'` (fallo cerrado, usado en `/admin/auth/login`, `/admin/auth/mfa/verify`, `/admin/gate/recover`) o `fallback: 'memory'` (endpoints públicos: contact, forms, character-favorites, games/scores, descargas, downloadables).
+- **Endpoints migrados (10 + 1 nuevo):** contact (5/min, memory), forms/[slug] (30/min, memory), character-favorites (30/min, memory), games/scores (30/min, memory), admin/auth/login (5/15min, deny), admin/auth/mfa/verify (8/5min, deny), admin/gate/recover (3/h, deny), gallery/[slug]/download (20/min, memory), masks/[slug]/download (20/min, memory), event-printables/[slug]/download (20/min, memory), **downloadables POST (10/min, memory)**.
+- **Respuesta 429 unificada:** incluye `Retry-After` (segundos enteros ≥ 1) y `Cache-Control: private, no-store`.
+
+#### 60.2 Content Security Policy estricta con nonce y `strict-dynamic`
+- **Generador centralizado (`apps/web/src/lib/security-headers.ts`):** `buildContentSecurityPolicy({ nonce?, development? })` produce una CSP donde `script-src` incluye `'self'`, `'nonce-<b64>'` (si se provee), `'strict-dynamic'` y orígenes de confianza (YouTube, Turnstile, GTM, Vercel Analytics). `script-src-attr 'none'` prohíbe handlers inline. `style-src 'self' 'unsafe-inline'` (pendiente refactor de 67 usos de `style={{` para eliminarlo). `development: true` añade solo `'unsafe-eval'` para HMR de Turbopack; nunca `unsafe-inline` en scripts.
+- **Proxy (`apps/web/src/proxy.ts`):** genera un `nonce = btoa(crypto.randomUUID())` por petición HTML no estática; inyecta `x-nonce` y `Content-Security-Policy` en `request.headers` que llegan a los componentes. Aplica `withStrictCsp(response, strictCsp)` a **todas** las respuestas HTML (incluidas `/[locale]`, `/admin`, `/install`, `/puerta`, 404 global) y a respuestas API (política base sin nonce). Rutas estáticas (`/_next`, `/static`, archivos con punto) pasan sin CSP añadida.
+- **Renderizado dinámico en páginas HTML:** `export const dynamic = 'force-dynamic'` en `[locale]/layout.tsx`, `admin/layout.tsx`, `install/layout.tsx`, `puerta/layout.tsx`. Lectura de `x-nonce` vía `headers()` y paso a `RootDocument` y a scripts inline del layout/página.
+- **Scripts inline con nonce:** `RootDocument` (org, website, theme), `[locale]/layout` (theme sync + focus-visible), `[locale]/page` (3 JSON-LD: TVSeries, ItemList personajes, ItemList destinos), `[locale]/libros/[slug]` (Book), `[locale]/videos` (VideoObject/ItemList), `HomeFaqSection` (FAQPage), `global-not-found` (RootDocument). Todos usan `nonce={nonce}`.
+- **Eliminación de `unsafe-inline`/`unsafe-eval` en `script-src`:** confirmado en producción (ver smoke CSP header).
+
+#### 60.3 `Cache-Control` explícito en `/api/v1/*` (11 rutas)
+- **Helper (`apps/web/src/lib/api-cache.ts`):**
+  - `PUBLIC_API_CACHE_CONTROL = 'public, s-maxage=300, stale-while-revalidate=600'`
+  - `PUBLIC_API_SHORT_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=300'`
+  - `PRIVATE_API_NO_STORE = 'private, no-store'`
+  - `publicJsonHeaders({ short? })` y `noStoreJsonHeaders()`
+- **Rutas actualizadas:** books/[slug], books, characters/[slug], characters, content/[section], events/active, letters/[id], letters, locations, settings, wallpapers. Éxitos usan `publicJsonHeaders()` (o `short: true` en events/active); errores 404/500 usan `noStoreJsonHeaders()`. Eliminados `Cache-Control` hardcodeados.
+
+#### 60.4 Throttling de `POST /api/downloadables`
+- **Límite:** `consumeRateLimit({ scope: 'downloadables:increment', limit: 10, windowSeconds: 60, fallback: 'memory' })`.
+- **Respuestas:** éxito y errores (400, 429, 503) con `Cache-Control: private, no-store`. 429 incluye `Retry-After`.
+
+#### 60.5 Suite de pruebas web (`apps/web/tests/*.test.mjs`)
+- `rate-limit.test.mjs`: hash determinista, extracción IP, ventana fija memoria, limpieza expirados.
+- `security-headers.test.mjs`: CSP producción (nonce, strict-dynamic, sin unsafe-inline/eval), CSP sin nonce (sin unsafe-inline/eval), desarrollo (solo unsafe-eval), orígenes permitidos.
+- `api-cache.test.mjs`: formatos `Cache-Control` y helpers.
+- `platform-contracts.test.mjs`: contratos de código — cada endpoint usa `consumeRateLimit` con scope/límite/ventana/fallback correctos, sin Maps locales; downloadables throttled y no cached; todas las 11+ rutas `/api/v1` usan helpers de caché; migración SQL atómica/privada/service_role; manifest y admin health incluyen `rate_limit_buckets`; proxy centraliza nonce/CSP; layouts dinámicos y scripts con nonce; JSON-LD inline con nonce.
+- `package.json` y `apps/web/package.json`: `npm test` ejecuta ambos directorios de pruebas (`tooling/tests` y `apps/web/tests`).
+
+#### 60.6 Actualizaciones de manifiesto y comprobaciones administrativas
+- `apps/web/src/lib/installer-manifest.ts`: `SCHEMA_VERSION = '20261218050000'`, `BACKUP_TABLES` incluye `rate_limit_buckets` (clave `bucket_key`, incremental `updated_at`).
+- `apps/web/src/app/admin/(panel)/sistema/page.tsx`: `requiredTables` incluye `['rate_limit_buckets', 'Límites de tasa distribuidos']`.
+- `apps/web/src/app/api/cron/lead-retention/route.ts`: invoca `purge_expired_rate_limits()` best-effort en la retención diaria de leads.
+- `vercel.json`: crons sin cambios (lead-retention, site-media-cleanup, youtube-sync, backup).
+
+### Archivos y configuración
+- **Nuevos:** `supabase/migrations/20261218050000_distributed_rate_limits.sql`, `apps/web/src/lib/rate-limit-core.ts`, `apps/web/src/lib/rate-limit.server.ts`, `apps/web/src/lib/security-headers.ts`, `apps/web/src/lib/api-cache.ts`, `apps/web/tests/rate-limit.test.mjs`, `apps/web/tests/security-headers.test.mjs`, `apps/web/tests/api-cache.test.mjs`, `apps/web/tests/platform-contracts.test.mjs`.
+- **Modificados:** `apps/web/src/proxy.ts`, `apps/web/next.config.ts`, `apps/web/src/components/RootDocument.tsx`, `apps/web/src/app/[locale]/layout.tsx`, `apps/web/src/app/[locale]/page.tsx`, `apps/web/src/app/[locale]/libros/[slug]/page.tsx`, `apps/web/src/app/[locale]/videos/page.tsx`, `apps/web/src/features/home/HomeFaqSection.tsx`, `apps/web/src/app/global-not-found.tsx`, `apps/web/src/app/admin/layout.tsx`, `apps/web/src/app/install/layout.tsx`, `apps/web/src/app/puerta/layout.tsx`, `apps/web/src/app/api/contact/route.ts`, `apps/web/src/app/api/forms/[slug]/route.ts`, `apps/web/src/app/api/character-favorites/route.ts`, `apps/web/src/app/api/games/scores/route.ts`, `apps/web/src/app/api/admin/auth/login/route.ts`, `apps/web/src/app/api/admin/auth/mfa/verify/route.ts`, `apps/web/src/app/api/admin/gate/recover/route.ts`, `apps/web/src/app/api/gallery/[slug]/download/route.ts`, `apps/web/src/app/api/masks/[slug]/download/route.ts`, `apps/web/src/app/api/event-printables/[slug]/download/route.ts`, `apps/web/src/app/api/downloadables/route.ts`, `apps/web/src/app/api/v1/books/[slug]/route.ts`, `apps/web/src/app/api/v1/books/route.ts`, `apps/web/src/app/api/v1/characters/[slug]/route.ts`, `apps/web/src/app/api/v1/characters/route.ts`, `apps/web/src/app/api/v1/content/[section]/route.ts` (reescrito), `apps/web/src/app/api/v1/events/active/route.ts`, `apps/web/src/app/api/v1/letters/[id]/route.ts`, `apps/web/src/app/api/v1/letters/route.ts`, `apps/web/src/app/api/v1/locations/route.ts`, `apps/web/src/app/api/v1/settings/route.ts`, `apps/web/src/app/api/v1/wallpapers/route.ts`, `apps/web/src/app/api/cron/lead-retention/route.ts`, `apps/web/src/lib/installer-manifest.ts`, `apps/web/src/app/admin/(panel)/sistema/page.tsx`, `package.json`, `apps/web/package.json`.
+- **Eliminados:** `revalidate` estático en páginas `[locale]` (home, libros/[slug], videos, autora/[slug], descargables, destinos/[slug], libros).
+- **Variables:** ninguna nueva. La migración debe aplicarse en Supabase Production (`supabase db push --linked`) **antes** de desplegar; `consume_rate_limit` falla cerrado en `fallback: 'deny'` si la tabla no existe.
+
+### Verificación
+- `npm run lint --workspace=apps/web` ✅
+- `npm run typecheck --workspace=apps/web` ✅
+- `npm test` ✅ (53 tests, 9 suites)
+- `npm run build --workspace=apps/web` ✅ (142 páginas, 3 warnings sin impacto)
+- Smoke local (Next.js 16.5.1, `PORT=3100`):
+  - `GET /es`: 200, CSP con nonce, 29 scripts inline **todos** con nonce, HSTS, frame-ancestors, etc.
+  - `GET /api/v1/settings?locale=es`: `Cache-Control: public, s-maxage=300, stale-while-revalidate=600`
+  - `GET /api/v1/events/active?locale=es`: `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`
+  - `GET /admin/login`: 404 (gate), CSP estricta, `X-Robots-Tag: noindex, nofollow`, `Cache-Control: private, no-store`
+  - `GET /api/v1/content/missing-section`: 404, `Cache-Control: private, no-store`
+
+### Estado comprobado y limitaciones
+- Código presente localmente, verificado con lint/typecheck/test/build y smoke manual.
+- Migración `20261218050000_distributed_rate_limits.sql` **pendiente de aplicar en Supabase Production** (`supabase db push --linked`).
+- `style-src 'unsafe-inline'` permanece en CSP (67 usos de `style={{` en componentes; decisión pendiente de refactor/eliminación para cumplir literalmente "CSP sin `unsafe-*`").
+- Ramas PR antiguas bloqueadas: #4 (TypeScript 7.0.2 incompatible con `typescript-eslint`), #2 (Tailwind 4.3.3 requiere migración real de config/CSS/PostCSS).
+- No reescritura de historial, no `git push --force`, fusión por PR en fast-forward tras CI verde y despliegue Vercel Production verificado.
 

@@ -14,6 +14,12 @@ export async function GET(request: NextRequest) {
     const { error: retentionError } = await supabase.rpc('purge_expired_contact_submissions');
     if (retentionError) throw retentionError;
 
+    // Best-effort cleanup of expired distributed rate limit buckets (never blocks lead retention).
+    const { error: rateLimitPurgeError } = await supabase.rpc('purge_expired_rate_limits');
+    if (rateLimitPurgeError) {
+      console.warn('[lead-retention] No se pudieron purgar los buckets de rate limit caducados.');
+    }
+
     const { data: pending, error: pendingError } = await supabase
       .from('contact_submissions')
       .select('id')
