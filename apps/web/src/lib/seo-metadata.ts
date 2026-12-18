@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com';
 const siteUrl = rawSiteUrl.replace(/\/$/, '');
-const defaultOgImage = `${siteUrl}/images/hero/curileta-world-expedition-clean-v1.jpg`;
+const defaultOgImage = `${siteUrl}/images/hero/curileta-og-1200x630.jpg`;
 
 export function buildPageMetadata(input: {
   locale: string;

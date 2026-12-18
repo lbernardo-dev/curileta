@@ -2,7 +2,6 @@ import { MetadataRoute } from 'next';
 import { locales } from '@curileta/i18n';
 import { cmsProvider } from '@/lib/cms';
 import { getAuthorPages } from '@/lib/author-pages.server';
-import { getGalleryData } from '@/lib/gallery.server';
 import { getPublicDestinations } from '@/lib/destinations.server';
 
 // Keep the sitemap current at runtime, even when a backend is unavailable during build.
@@ -21,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/galeria',
     '/destinos',
     '/videos',
+    '/juegos',
     '/canciones',
     '/descargables',
     '/fondos',
@@ -56,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // Rutas dinámicas de personajes
-  const characters = await cmsProvider.getCharacters('es');
+  const characters = await cmsProvider.getCharacters('es').catch(() => []);
   for (const char of characters) {
     for (const locale of locales) {
       routes.push({
@@ -75,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // Rutas dinámicas de libros
-  const books = await cmsProvider.getBooks('es');
+  const books = await cmsProvider.getBooks('es').catch(() => []);
   for (const book of books) {
     for (const locale of locales) {
       routes.push({
@@ -93,7 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  const authors = await getAuthorPages();
+  const authors = await getAuthorPages().catch(() => []);
   for (const author of authors) {
     for (const locale of locales) {
       routes.push({
@@ -111,7 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  const destinations = await getPublicDestinations('es');
+  const destinations = await getPublicDestinations('es').catch(() => []);
   for (const destination of destinations) {
     for (const locale of locales) {
       routes.push({
@@ -123,43 +123,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             es: `${baseUrl}/es/destinos/${destination.slug}`,
             en: `${baseUrl}/en/destinos/${destination.slug}`,
             'x-default': `${baseUrl}/es/destinos/${destination.slug}`,
-          },
-        },
-      });
-    }
-  }
-
-  const galleryData = await getGalleryData();
-  for (const category of galleryData.categories) {
-    for (const locale of locales) {
-      const query = new URLSearchParams({ categoria: category.slug });
-      const categoryUrl = `${baseUrl}/${locale}/galeria?${query.toString()}`;
-      routes.push({
-        url: categoryUrl,
-        changeFrequency: 'monthly',
-        priority: 0.5,
-        alternates: {
-          languages: {
-            es: `${baseUrl}/es/galeria?${new URLSearchParams({ categoria: category.slug }).toString()}`,
-            en: `${baseUrl}/en/galeria?${new URLSearchParams({ categoria: category.slug }).toString()}`,
-            'x-default': `${baseUrl}/es/galeria?${new URLSearchParams({ categoria: category.slug }).toString()}`,
-          },
-        },
-      });
-    }
-  }
-
-  for (const item of galleryData.items) {
-    for (const locale of locales) {
-      routes.push({
-        url: `${baseUrl}/${locale}/galeria?imagen=${encodeURIComponent(item.slug)}`,
-        changeFrequency: 'monthly',
-        priority: 0.5,
-        alternates: {
-          languages: {
-            es: `${baseUrl}/es/galeria?imagen=${encodeURIComponent(item.slug)}`,
-            en: `${baseUrl}/en/galeria?imagen=${encodeURIComponent(item.slug)}`,
-            'x-default': `${baseUrl}/es/galeria?imagen=${encodeURIComponent(item.slug)}`,
           },
         },
       });

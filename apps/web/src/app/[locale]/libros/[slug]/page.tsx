@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { locales, isValidLocale } from '@curileta/i18n';
 import { cmsProvider } from '@/lib/cms';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { generateBookSchema } from '@curileta/seo';
 import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { AmazonMarketplaceLink } from '@/components/AmazonMarketplaceLink';
@@ -114,7 +115,7 @@ export default async function BookDetailPage({
       {/* Schema.org JSON-LD Script */}
       {jsonLd && <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonForScript(jsonLd) }}
       />}
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

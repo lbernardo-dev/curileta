@@ -90,7 +90,7 @@ export const INSTALLER_ENV_FIELDS: InstallerEnvField[] = [
     required: false,
     secret: true,
     placeholder: 'Clave aleatoria para firmar la cookie de acceso a /admin',
-    description: 'Firma HMAC de la cookie temporal al entrar por /puerta/<codigo>.',
+    description: 'Firma HMAC de la cookie y cifrado AES-256-GCM del código. Recomendado dedicado; si falta, usa SUPABASE_SERVICE_ROLE_KEY o CRON_SECRET y falla cerrado si no hay ninguno.',
   },
   {
     key: 'ADMIN_GATE_CODE',

@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
+import { serializeJsonForScript } from '@/lib/json-ld';
 
 export const revalidate = 3600;
 import dynamic from 'next/dynamic';
@@ -85,7 +86,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const isEn = locale === 'en';
   const baseUrl = siteUrl.replace(/\/$/, '');
-  const socialImageUrl = `${baseUrl}/images/hero/curileta-world-expedition-clean-v1.jpg`;
+  const socialImageUrl = `${baseUrl}/images/hero/curileta-og-1200x630.jpg`;
 
   const activeLocale: Locale = locale === 'en' ? 'en' : 'es';
   const [characters, locations] = await Promise.all([
@@ -364,15 +365,15 @@ export default async function HomePage({
       <article className="landing-dark dark relative flex w-full flex-col">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(seriesSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonForScript(seriesSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(charactersListSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonForScript(charactersListSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(destinationsListSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonForScript(destinationsListSchema) }}
         />
         <ScrollProgressBar />
         <ScrollDepthTracker />

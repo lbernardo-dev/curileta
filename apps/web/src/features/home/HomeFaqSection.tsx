@@ -6,6 +6,7 @@ import { CaretDown, Question, Sparkle, YoutubeLogo } from '@phosphor-icons/react
 import { analytics } from '@curileta/analytics';
 import Link from 'next/link';
 import { generateFAQSchema } from '@curileta/seo';
+import { serializeJsonForScript } from '@/lib/json-ld';
 
 interface HomeFaqSectionProps {
   locale: Locale;
@@ -183,7 +184,7 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonForScript(faqSchema) }}
       />
 
       <div className="mx-auto max-w-4xl">

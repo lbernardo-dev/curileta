@@ -1270,7 +1270,7 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 ### Alcance y funcionamiento
 - **Base de datos (`supabase/migrations/20261218040000_admin_gate_settings.sql`):** crea `public.admin_security_settings` (`setting_key`, `gate_enabled`, `code_hash`, `code_encrypted`, `updated_by`, `updated_at`) con RLS habilitado y acceso exclusivo `service_role`.
 - **Validación, firma HMAC y cifrado (`admin-gate-token.ts`, `admin-gate.server.ts`):**
-  - El código secreto se guarda hasheado (SHA-256) para verificación en tiempo constante y cifrado (AES-256-GCM) para que el `owner` pueda recuperarlo o regenerarlo desde `/admin/sistema`.
+  - El código secreto se guarda hasheado (SHA-256) para verificación en tiempo constante y cifrado (AES-256-GCM) con clave derivada de `ADMIN_GATE_SECRET` (respaldo en `SUPABASE_SERVICE_ROLE_KEY` o `CRON_SECRET`) para que el `owner` pueda recuperarlo o regenerarlo desde `/admin/sistema`. Si no existe ninguno de esos secretos, falla cerrado con error explícito; no hay clave por defecto conocida.
   - Al acceder a `GET /puerta/[code]`, se valida el código (o `ADMIN_GATE_CODE` de respaldo), se emite la cookie `HttpOnly`/`Secure` firmada con HMAC-SHA256 (`curileta-admin-gate`, 12 horas) y se redirige a `/admin/login`. Si el código es inválido, devuelve `404`.
   - En `apps/web/src/proxy.ts`, si `gate_enabled = true` (o `ADMIN_GATE_ENABLED=true`) y la petición a `/admin` o `/admin/**` carece de cookie válida, responde con `404` (`NextResponse.rewrite('/not-found', { status: 404 })`).
 - **Gestión y recuperación (`/admin/sistema`, `/api/admin/gate`, `/puerta/recuperar`, `/api/admin/gate/recover`):**
@@ -1295,4 +1295,25 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
   - En instalaciones vírgenes (`isInitialInstallMode()`), si existe `INSTALLER_SETUP_TOKEN`, exige validarlo mediante `/api/installer/unlock` (cookie `HttpOnly` firmada con HMAC-SHA256).
 
 ### Estado comprobado y limitaciones
-- No requiere migración SQL adicional (usa Supabase Auth MFA nativo). Actualizado `installer-manifest.ts` con `INSTALLER_SETUP_TOKEN`. Pendiente de fusión en `main`.
+- No requiere migración SQL adicional (usa Supabase Auth MFA nativo). Actualizado `installer-manifest.ts` con `INSTALLER_SETUP_TOKEN`. Integrado en `main`.
+
+## 59. Endurecimiento P0/P1: JSON-LD seguro, Puerta Secreta fail-closed, metadata de contacto, `lang` SSR, sitemap y OG
+
+### Alcance y funcionamiento
+- **Serialización JSON-LD segura (`apps/web/src/lib/json-ld.ts`):** `serializeJsonForScript()` escapa `<`, `>`, `&`, U+2028 y U+2029 antes de insertar JSON en `<script type="application/ld+json">`. Se usa en `RootDocument`, portada (`seriesSchema`, `charactersListSchema`, `destinationsListSchema`), `libros/[slug]`, `videos` y `HomeFaqSection`, evitando que contenido CMS con `</script>` rompa el bloque o inyecte HTML.
+- **Puerta Secreta fail-closed (`apps/web/src/lib/admin-gate.server.ts`):** eliminada la clave fija de desarrollo. La clave maestra se deriva de `ADMIN_GATE_SECRET`, con respaldo en `SUPABASE_SERVICE_ROLE_KEY` o `CRON_SECRET`; si no existe ninguno, el cifrado/descifrado falla con error explícito en lugar de usar un secreto conocido. No requiere migración.
+- **`lang` correcto en SSR y layouts raíz:** `apps/web/src/components/RootDocument.tsx` centraliza `<html>/<body>`, fuente, tema, JSON-LD de organización/WebSite y proveedores. `app/[locale]/layout.tsx` es root layout por idioma y renderiza `lang="es"` o `lang="en"` desde servidor. Se añadieron root layouts para `admin`, `install` y `puerta`, se eliminó `app/layout.tsx` y `app/not-found.tsx`, y el 404 global usa `app/global-not-found.tsx` con `experimental.globalNotFound = true` en `next.config.ts`. El 404 localizado existente (`app/[locale]/not-found.tsx`) se mantiene.
+- **Metadata de contacto:** `app/[locale]/contacto/page.tsx` es Server Component con `generateMetadata()` vía `buildPageMetadata()`; el formulario vive en `ContactFormClient.tsx` (`'use client'`). `/es/contacto` y `/en/contacto` reciben title, description, canonical, hreflang, Open Graph y Twitter Card.
+- **Sitemap (`app/sitemap.ts`):** añade `/juegos`, retira las URLs de galería con query string (`?categoria=`, `?imagen=`) para no duplicar la URL canónica y envuelve las consultas CMS con `.catch(() => [])` para que un fallo del backend no rompa el sitemap. Mantiene `revalidate = 3600`.
+- **Imagen OG 1200×630:** `apps/web/public/images/hero/curileta-og-1200x630.jpg` sustituye a la imagen 1672×941 en la metadata social (`root-metadata.ts`, `seo-metadata.ts`, portada y videos). La imagen original se conserva para contenido visual de la web.
+
+### Archivos y configuración
+- Afectados: `apps/web/src/lib/json-ld.ts`, `apps/web/src/lib/root-metadata.ts`, `apps/web/src/components/RootDocument.tsx`, root layouts de `[locale]`, `admin`, `install`, `puerta` y `global-not-found`, `app/[locale]/contacto/page.tsx`, `ContactFormClient.tsx`, `app/sitemap.ts`, `next.config.ts`, `lib/seo-metadata.ts`, `lib/admin-gate.server.ts`, `lib/installer-manifest.ts` y `public/images/hero/curileta-og-1200x630.jpg`.
+- Variables: `ADMIN_GATE_SECRET` (dedicada recomendada), con respaldo `SUPABASE_SERVICE_ROLE_KEY` o `CRON_SECRET`. Sin ninguna de las tres la Puerta Secreta falla cerrada. Sin variables nuevas, migraciones SQL, tablas, buckets ni cambios en `SCHEMA_VERSION`, `BACKUP_TABLES` o `REQUIRED_STORAGE_BUCKETS`.
+- Verificación: `npm run lint --workspace=apps/web`, `npm run typecheck --workspace=apps/web`, `npm test` y `npm run build --workspace=apps/web`; revisar en HTML estático `lang`, canonical, JSON-LD y dimensiones de la imagen OG.
+- Limpieza de lint: eliminados import/variables sin uso en `ClosingScene.tsx`, `homepage-sections.ts` y `riddles.server.ts`.
+
+### Estado comprobado y limitaciones
+- Cambios verificados localmente en la rama `fix/security-seo-hardening`; la integración en `main` y el despliegue en Vercel deben confirmarse tras la fusión y no asumirse hasta comprobar el deployment.
+- Fuera de este bloque: rate limiting distribuido (login, MFA, contacto y recuperación siguen en memoria por instancia), CSP con nonce/hash sin `unsafe-inline`/`unsafe-eval`, `Cache-Control` explícito en `/api/v1/*`, throttling de `POST /api/downloadables` y suite de pruebas de la web.
+

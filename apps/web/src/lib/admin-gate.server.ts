@@ -14,8 +14,10 @@ function getMasterKey(): Buffer {
   const raw =
     process.env.ADMIN_GATE_SECRET?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    process.env.CRON_SECRET?.trim() ||
-    'curileta-fallback-dev-key';
+    process.env.CRON_SECRET?.trim();
+  if (!raw) {
+    throw new Error('Falta ADMIN_GATE_SECRET para operar la Puerta Secreta.');
+  }
   return createHash('sha256').update(raw).digest();
 }
 
