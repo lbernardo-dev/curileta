@@ -25,7 +25,9 @@ import {
   Inbox,
   Target,
   Users,
-  Activity,
+  ShieldCheck,
+  Search,
+  ExternalLink,
   LogOut,
 } from 'lucide-react';
 
@@ -43,33 +45,33 @@ interface NavGroup {
 
 const navigationGroups: NavGroup[] = [
   {
-    category: 'Visión General',
+    category: 'Centro de Mando',
     items: [
-      { href: '/admin', label: 'Resumen', icon: LayoutDashboard, roles: ['owner', 'admin', 'editor', 'analyst'] },
-      { href: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3, roles: ['owner', 'admin', 'analyst'] },
+      { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, roles: ['owner', 'admin', 'editor', 'analyst'] },
+      { href: '/admin/estadisticas', label: 'Analítica de usuarios', icon: BarChart3, roles: ['owner', 'admin', 'analyst'] },
     ],
   },
   {
-    category: 'Editorial & Libros',
+    category: 'Editorial & Mundo',
     items: [
-      { href: '/admin/libros', label: 'Catálogo y libros de autoras', icon: BookOpen, roles: ['owner', 'admin', 'editor'] },
+      { href: '/admin/libros', label: 'Libros y capítulos audio', icon: BookOpen, roles: ['owner', 'admin', 'editor'] },
       { href: '/admin/autoras', label: 'Páginas de autoras', icon: Feather, roles: ['owner', 'admin', 'editor'] },
       { href: '/admin/cartas', label: 'Cartas a Pompón', icon: Mail, roles: ['owner', 'admin', 'editor'] },
-      { href: '/admin/contenidos', label: 'Contenido general', icon: FileText, roles: ['owner', 'admin', 'editor'] },
-      { href: '/admin/encuadres', label: 'Encuadres y máscaras', icon: Crop, roles: ['owner', 'admin', 'editor'] },
+      { href: '/admin/destinos', label: 'Destinos y atlas 3D', icon: Compass, roles: ['owner', 'admin', 'editor'] },
+      { href: '/admin/galeria', label: 'Galería de arte', icon: ImageIcon, roles: ['owner', 'admin', 'editor'] },
+      { href: '/admin/contenidos', label: 'Secciones y textos', icon: FileText, roles: ['owner', 'admin', 'editor'] },
+      { href: '/admin/encuadres', label: 'Encuadres e imágenes', icon: Crop, roles: ['owner', 'admin', 'editor'] },
     ],
   },
   {
-    category: 'Mundo & Audiovisual',
+    category: 'Vídeos & Estrenos',
     items: [
-      { href: '/admin/destinos', label: 'Destinos en atlas', icon: Compass, roles: ['owner', 'admin', 'editor'] },
-      { href: '/admin/galeria', label: 'Galería de arte', icon: ImageIcon, roles: ['owner', 'admin', 'editor'] },
       { href: '/admin/youtube', label: 'Canal de YouTube', icon: Youtube, roles: ['owner', 'admin', 'editor'] },
       { href: '/admin/proximo-episodio', label: 'Próximo episodio', icon: Tv, roles: ['owner', 'admin', 'editor'] },
     ],
   },
   {
-    category: 'Campañas & Eventos',
+    category: 'Campañas & Imprimibles',
     items: [
       { href: '/admin/eventos', label: 'Eventos y ambientes', icon: Sparkles, roles: ['owner', 'admin', 'editor'] },
       { href: '/admin/acertijos', label: 'Acertijos de temporada', icon: HelpCircle, roles: ['owner', 'admin', 'editor'] },
@@ -78,18 +80,13 @@ const navigationGroups: NavGroup[] = [
     ],
   },
   {
-    category: 'Comunidad & Mensajes',
+    category: 'Comunidad & Seguridad',
     items: [
-      { href: '/admin/forms', label: 'Formularios', icon: ClipboardList, roles: ['owner', 'admin'] },
       { href: '/admin/consultas', label: 'Bandeja de consultas', icon: Inbox, roles: ['owner', 'admin'] },
       { href: '/admin/leads', label: 'Oportunidades', icon: Target, roles: ['owner', 'admin'] },
-    ],
-  },
-  {
-    category: 'Ajustes & Sistema',
-    items: [
-      { href: '/admin/equipo', label: 'Equipo y accesos', icon: Users, roles: ['owner'] },
-      { href: '/admin/sistema', label: 'Estado del sistema', icon: Activity, roles: ['owner', 'admin'] },
+      { href: '/admin/forms', label: 'Formularios', icon: ClipboardList, roles: ['owner', 'admin'] },
+      { href: '/admin/equipo', label: 'Equipo y permisos', icon: Users, roles: ['owner'] },
+      { href: '/admin/sistema', label: 'Sistema y seguridad', icon: ShieldCheck, roles: ['owner', 'admin'] },
     ],
   },
 ];
@@ -98,6 +95,7 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [navFilter, setNavFilter] = useState('');
 
   async function signOut() {
     setSigningOut(true);
@@ -125,13 +123,24 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
         <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/90 bg-white p-4 dark:border-[#313131] dark:bg-[#1f1f1f] lg:w-72 lg:border-b-0 lg:border-r lg:p-6">
           <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[#272727] lg:border-b-0 lg:pb-0">
             <div>
-              <Link
-                href="/admin"
-                className="font-display text-lg font-bold tracking-tight text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-300"
-              >
-                Curileta Admin
-              </Link>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Consola de gestión oficial</p>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/admin"
+                  className="font-display text-lg font-bold tracking-tight text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-300"
+                >
+                  Curileta Admin
+                </Link>
+                <a
+                  href="/es"
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Ver web en vivo"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-400 dark:hover:bg-[#272727] dark:hover:text-emerald-300"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Centro de mando oficial</p>
             </div>
             <button
               type="button"
@@ -144,10 +153,25 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
             </button>
           </div>
 
+          <div className="relative mt-4 hidden lg:block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={navFilter}
+              onChange={(e) => setNavFilter(e.target.value)}
+              placeholder="Buscar sección…"
+              aria-label="Buscar sección del panel"
+              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-emerald-600 focus:bg-white dark:border-[#313131] dark:bg-[#181818] dark:text-white dark:focus:border-emerald-400"
+            />
+          </div>
+
           {/* Navegación enriquecida categorizada */}
-          <nav aria-label="Navegación del panel" className="mt-4 flex gap-1.5 overflow-x-auto pb-2 lg:mt-6 lg:flex-col lg:gap-5 lg:overflow-x-visible lg:pb-0">
+          <nav aria-label="Navegación del panel" className="mt-4 flex gap-1.5 overflow-x-auto pb-2 lg:mt-5 lg:flex-col lg:gap-4 lg:overflow-x-visible lg:pb-0">
             {navigationGroups.map((group) => {
-              const visibleItems = group.items.filter((item) => item.roles.includes(identity.role));
+              const q = navFilter.trim().toLowerCase();
+              const visibleItems = group.items.filter(
+                (item) => item.roles.includes(identity.role) && (!q || item.label.toLowerCase().includes(q) || group.category.toLowerCase().includes(q)),
+              );
               if (!visibleItems.length) return null;
 
               return (

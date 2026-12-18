@@ -1181,3 +1181,20 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 ### Estado comprobado y limitaciones
 - Código presente localmente y verificado con `npx tsc --noEmit` y `npx eslint` sobre los archivos modificados en `apps/web` (0 errores, 0 advertencias).
 - Requiere `YOUTUBE_API_KEY` y `CRON_SECRET` configurados en Vercel Production para que la sincronización automática diaria y el botón «Sincronizar ahora» consulten YouTube Data API v3 en producción. Pendiente de despliegue y comprobación en producción.
+
+
+
+## 53. Reestructuración del Panel Admin, Dashboard configurable, Gráficas interactivas y Blindaje de Seguridad
+
+### Alcance y funcionamiento
+- **Panel Admin y Navegación (`AdminShell.tsx`):** menú lateral reorganizado en 5 bloques funcionales (*Centro de Mando*, *Editorial & Mundo*, *Vídeos & Estrenos*, *Campañas & Imprimibles*, *Comunidad & Seguridad*) con buscador instantáneo de secciones y acceso directo a la web pública.
+- **Dashboard configurable y Analítica (`AdminDashboardClient.tsx`, `AdminCharts.tsx`, `admin/(panel)/page.tsx`, `estadisticas/page.tsx`):**
+  - Gráficas SVG interactivas (`InteractiveAreaChart`, `InteractiveDonutChart`, `InteractiveBarList`) con tooltips al pasar el cursor, selector de ventana temporal (`7d`, `30d`, `90d`, `Todo`) y personalización de widgets visibles guardada en `localStorage` (`curileta-admin-dashboard-prefs-v1`).
+  - Agrupación de eventos reales (`Navegación y lectura`, `Vídeos y música`, `Libros y cartas`, `Mundo y personajes`, `Descargas e imprimibles`, `Compartidos`, `Zona de Juegos`) y desglose por idioma y rutas más visitadas.
+- **Auditoría y blindaje de seguridad (`next.config.ts`, `proxy.ts`, `api/admin/analytics/route.ts`):**
+  - `poweredByHeader: false`, `frame-ancestors 'self'` en CSP, `Cross-Origin-Opener-Policy: same-origin` y `X-Permitted-Cross-Domain-Policies: none`.
+  - Cabeceras `X-Robots-Tag: noindex, nofollow` y `Cache-Control: private, no-store` en todas las respuestas `/admin/**` desde `proxy.ts`.
+  - Rate limiting por IP en `POST /api/admin/analytics` (120 eventos/min/IP) además de los límites ya existentes en `/api/admin/auth/login` (5 intentos/15 min), `/api/contact`, `/api/games/scores` y descargas de PDF.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit` en `apps/web`. Pendiente de fusión mediante PR en `main`.
