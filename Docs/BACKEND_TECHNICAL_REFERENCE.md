@@ -1183,6 +1183,22 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - Requiere `YOUTUBE_API_KEY` y `CRON_SECRET` configurados en Vercel Production para que la sincronización automática diaria y el botón «Sincronizar ahora» consulten YouTube Data API v3 en producción. Pendiente de despliegue y comprobación en producción.
 
 
+## 52. Audios gestionables en Cartas y Capítulos de Libros + Zona de Juegos (`/juegos`)
+
+### Alcance y funcionamiento
+- **Subida de audio en `/admin` (`apps/web/src/app/api/admin/audio-upload/route.ts`, `AudioUploadField.tsx`):**
+  - Endpoint `POST /api/admin/audio-upload` protegido con `requireAdmin(['owner', 'admin', 'editor'])` para subir `.mp3`, `.m4a`, `.ogg` o `.wav` (máx. 30 MB) al bucket `curileta-site-media` bajo `letters/audio/` y `books/chapters-audio/`.
+  - **Cartas (`/admin/cartas`, `LettersManager.tsx`, `letters.validation.ts`, `LettersScene.tsx`):** `LetterItem` incorpora `audioUrl` y `audioPath`; solo las cartas con audio subido muestran el reproductor «Escuchar carta narrada».
+  - **Capítulos de libros (`/admin/libros`, `BookCatalogEditor.tsx`, `book-catalog.server.ts`, `/api/admin/book-catalog`, `libros/[slug]/page.tsx`):** `book_catalog_settings` añade la columna `book_chapters` (`jsonb`) con lectura segura ante entornos sin migrar; solo los libros con capítulos narrados activan la sección «Escucha los capítulos del libro».
+- **Zona de Juegos Infantiles (`/[locale]/juegos`, `GamesHub.tsx`, `apps/web/src/app/api/games/scores/route.ts`):**
+  - 6 juegos multi-nivel con Web Audio API, Canvas 2D y guardado de progreso local (`curileta-games-progress-v1`): Laberintos (6 niveles), Trazos Mágicos (10 niveles), Palabras y Oraciones (8 niveles), Colores y Números (8 niveles), Atlas Secreto (8 niveles) y Vuelo de Curileta (6 niveles).
+  - Migración `supabase/migrations/20261218010000_book_chapters_and_game_scores.sql`: añade `book_chapters` a `book_catalog_settings` y crea `public.game_scores` con RLS habilitado y lectura/escritura controlada vía `/api/games/scores` (sin registro ni PII).
+- **Espaciado en `/libros` (`apps/web/src/app/[locale]/libros/page.tsx`):** añadido `pb-16 sm:pb-24` al contenedor del catálogo antes de `AuthorLandingFeature`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit`.
+- La migración `20261218010000_book_chapters_and_game_scores.sql` aplicada en Supabase Production (`supabase db push --linked`).
+
 
 ## 53. Reestructuración del Panel Admin, Dashboard configurable, Gráficas interactivas y Blindaje de Seguridad
 

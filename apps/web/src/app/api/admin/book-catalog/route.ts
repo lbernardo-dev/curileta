@@ -34,7 +34,7 @@ export async function PUT(request: Request) {
   let body: Record<string, unknown>;
   try {
     const raw = await request.text();
-    if (raw.length > 64_000) return NextResponse.json({ error: 'El formulario supera el tamaño permitido.' }, { status: 413 });
+    if (raw.length > 128_000) return NextResponse.json({ error: 'El formulario supera el tamaño permitido.' }, { status: 413 });
     body = JSON.parse(raw) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: 'El formulario no tiene un formato válido.' }, { status: 400 });
@@ -141,6 +141,32 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'Cada próxima aventura necesita un identificador único.' }, { status: 400 });
   }
 
+  const rawChapters = body.bookChapters && typeof body.bookChapters === 'object' && !Array.isArray(body.bookChapters)
+    ? (body.bookChapters as Record<string, unknown>)
+    : {};
+  const bookChapters: Record<string, Array<{ id: string; number: number; title: { es: string; en: string }; audioUrl?: string; audioPath?: string; duration?: string }>> = {};
+  for (const [slug, list] of Object.entries(rawChapters)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !Array.isArray(list)) continue;
+    bookChapters[slug] = list.slice(0, 40).flatMap((entry, idx) => {
+      if (!entry || typeof entry !== 'object') return [];
+      const ch = entry as Record<string, unknown>;
+      if (!localized(ch.title, true)) return [];
+      const chTitle = ch.title as { es: string; en: string };
+      const audioUrl = typeof ch.audioUrl === 'string' && ch.audioUrl.startsWith('https://') ? ch.audioUrl.trim() : '';
+      const audioPath = typeof ch.audioPath === 'string' ? ch.audioPath.trim() : '';
+      const duration = typeof ch.duration === 'string' ? ch.duration.trim().slice(0, 20) : '';
+      const num = typeof ch.number === 'number' && Number.isInteger(ch.number) && ch.number > 0 ? ch.number : idx + 1;
+      return [{
+        id: typeof ch.id === 'string' && ch.id.trim() ? ch.id.trim().slice(0, 80) : `ch-${idx + 1}`,
+        number: num,
+        title: { es: chTitle.es.trim(), en: chTitle.en.trim() },
+        ...(audioUrl ? { audioUrl } : {}),
+        ...(audioPath ? { audioPath } : {}),
+        ...(duration ? { duration } : {}),
+      }];
+    });
+  }
+
   try {
     const admin = createSupabaseAdminClient();
     const { data: existingSettings, error: readError } = await admin.from('book_catalog_settings')
@@ -161,6 +187,7 @@ export async function PUT(request: Request) {
       setting_key: 'homepage',
       featured_book_slugs: uniqueFeatured,
       upcoming_books: upcomingBooks,
+      book_chapters: bookChapters,
       updated_by: identity.userId,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'setting_key' });
