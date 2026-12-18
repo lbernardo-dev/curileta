@@ -14,8 +14,8 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
-  Youtube,
 } from 'lucide-react';
+import { YoutubeLogo } from '@phosphor-icons/react';
 import { InteractiveAreaChart, InteractiveBarList, InteractiveDonutChart, type BreakdownItem } from '@/components/admin/AdminCharts';
 import { WorldVisitsMapCard, type GeoCountryStat, type GeoLocationStat } from '@/components/admin/WorldVisitsMapCard';
 
@@ -448,7 +448,7 @@ export function AdminDashboardClient({
           <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#313131] dark:bg-[#1f1f1f]">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-2 text-base font-bold">
-                <Youtube className="h-5 w-5 text-red-600" />
+                <YoutubeLogo className="h-5 w-5 text-red-600" />
                 <span>Canal de YouTube</span>
               </h2>
               <Link href="/admin/youtube" className="text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-300">Gestionar</Link>
@@ -522,7 +522,7 @@ export function AdminDashboardClient({
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { href: '/admin/estadisticas', label: 'Analítica avanzada', icon: BarChart3 },
-              { href: '/admin/youtube', label: 'Sincronizar YouTube', icon: Youtube },
+              { href: '/admin/youtube', label: 'Sincronizar YouTube', icon: YoutubeLogo },
               { href: '/admin/libros', label: 'Libros y audio capítulos', icon: BookOpen },
               { href: '/admin/cartas', label: 'Cartas y narración', icon: Share2 },
               { href: '/admin/destinos', label: 'Destinos del atlas', icon: Compass },

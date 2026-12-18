@@ -2,7 +2,8 @@
 
 import { ContentImage } from '@/components/ContentImage';
 import { useEffect, useState } from 'react';
-import { RefreshCw, Save, Youtube } from 'lucide-react';
+import { RefreshCw, Save } from 'lucide-react';
+import { YoutubeLogo } from '@phosphor-icons/react';
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
 
 interface ChannelConfig {
@@ -139,7 +140,7 @@ export function YouTubeChannelEditor() {
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Contenido multimedia</p>
           <div className="mt-2 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-700 dark:bg-[#272727] dark:text-red-300"><Youtube className="h-6 w-6" /></span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-700 dark:bg-[#272727] dark:text-red-300"><YoutubeLogo className="h-6 w-6" /></span>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Canal de YouTube</h1>
           </div>
           <p className="mt-3 max-w-2xl text-base leading-6 text-slate-600 dark:text-slate-300">Configura el avatar, el banner y los textos en español e inglés, o sincroniza automáticamente con la YouTube Data API v3.</p>
@@ -226,7 +227,7 @@ export function YouTubeChannelEditor() {
               <h2 className="text-lg font-bold">Vista previa</h2>
               {config.youtubeChannelHeaderUrl && <ContentImage src={config.youtubeChannelHeaderUrl} alt="" className="mt-4 h-24 w-full rounded-lg object-cover" />}
               <div className="mt-4 flex items-center gap-3">
-                {config.youtubeChannelAvatarUrl ? <ContentImage src={config.youtubeChannelAvatarUrl} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" /> : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"><Youtube className="h-7 w-7" /></span>}
+                {config.youtubeChannelAvatarUrl ? <ContentImage src={config.youtubeChannelAvatarUrl} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" /> : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"><YoutubeLogo className="h-7 w-7" /></span>}
                 <p className="min-w-0 text-base font-bold">{config.youtubeChannelTitle.es || 'Título del canal'}</p>
               </div>
               <p className="mt-3 text-sm leading-5 text-slate-600 dark:text-slate-300">{config.youtubeChannelDescription.es || 'Aquí aparecerá la descripción del canal.'}</p>

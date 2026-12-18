@@ -3,9 +3,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
+import { YoutubeLogo } from '@phosphor-icons/react';
 import type { AdminIdentity } from '@/lib/supabase/admin';
-import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard,
   BarChart3,
@@ -16,7 +16,6 @@ import {
   Crop,
   Compass,
   Image as ImageIcon,
-  Youtube,
   Tv,
   Sparkles,
   HelpCircle,
@@ -35,7 +34,7 @@ import {
 interface NavItem {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   roles: Array<'owner' | 'admin' | 'editor' | 'analyst'>;
 }
 
@@ -67,7 +66,7 @@ const navigationGroups: NavGroup[] = [
   {
     category: 'Vídeos & Estrenos',
     items: [
-      { href: '/admin/youtube', label: 'Canal de YouTube', icon: Youtube, roles: ['owner', 'admin', 'editor'] },
+      { href: '/admin/youtube', label: 'Canal de YouTube', icon: YoutubeLogo, roles: ['owner', 'admin', 'editor'] },
       { href: '/admin/proximo-episodio', label: 'Próximo episodio', icon: Tv, roles: ['owner', 'admin', 'editor'] },
     ],
   },
