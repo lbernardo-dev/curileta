@@ -9,19 +9,35 @@ type AmbientAppearance =
 
 const SANTA_AUDIO_URL = '/audio/christmas/santa-hohoho.mp3';
 
-function playSantaAudio(audioRef: React.MutableRefObject<HTMLAudioElement | null>) {
+function getOrCreateSantaAudio(audioRef: React.MutableRefObject<HTMLAudioElement | null>) {
+  if (typeof window === 'undefined') return null;
+  if (!audioRef.current) {
+    const audio = new Audio(SANTA_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = 0.9;
+    audioRef.current = audio;
+  }
+  return audioRef.current;
+}
+
+function playSantaAudio(
+  audioRef: React.MutableRefObject<HTMLAudioElement | null>,
+  onBlocked?: () => void,
+) {
   try {
-    if (typeof window === 'undefined') return;
-    if (!audioRef.current) {
-      audioRef.current = new Audio(SANTA_AUDIO_URL);
-      audioRef.current.preload = 'auto';
-      audioRef.current.volume = 0.85;
-    }
-    const audio = audioRef.current;
+    const audio = getOrCreateSantaAudio(audioRef);
+    if (!audio) return;
+    audio.muted = false;
+    audio.volume = 0.9;
     audio.currentTime = 0;
-    void audio.play().catch(() => undefined);
+    const promise = audio.play();
+    if (promise) {
+      void promise.catch(() => {
+        onBlocked?.();
+      });
+    }
   } catch {
-    // Ignore audio errors when browser blocks unprompted playback.
+    onBlocked?.();
   }
 }
 
@@ -33,21 +49,43 @@ export function ChristmasAmbientEvents({
   motionEnabled: boolean;
 }) {
   const [appearance, setAppearance] = useState<AmbientAppearance>(null);
-  const hasUserInteractedRef = useRef(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const counterRef = useRef(0);
 
   const isEn = typeof document !== 'undefined' && document.documentElement.lang.startsWith('en');
 
   useEffect(() => {
-    const markInteracted = () => {
-      hasUserInteractedRef.current = true;
+    const audio = getOrCreateSantaAudio(audioRef);
+    const unlockAudio = () => {
+      if (!audio) return;
+      try {
+        // Unlock the Audio element on the first user gesture so timed appearances can play sound in Safari/Chrome
+        audio.muted = true;
+        const p = audio.play();
+        if (p) {
+          void p
+            .then(() => {
+              audio.pause();
+              audio.currentTime = 0;
+              audio.muted = false;
+              setAudioBlocked(false);
+            })
+            .catch(() => {
+              audio.muted = false;
+            });
+        }
+      } catch {
+        audio.muted = false;
+      }
     };
-    window.addEventListener('pointerdown', markInteracted, { passive: true, once: true });
-    window.addEventListener('keydown', markInteracted, { passive: true, once: true });
+    window.addEventListener('pointerdown', unlockAudio, { passive: true, once: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true, once: true });
+    window.addEventListener('touchstart', unlockAudio, { passive: true, once: true });
     return () => {
-      window.removeEventListener('pointerdown', markInteracted);
-      window.removeEventListener('keydown', markInteracted);
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+      window.removeEventListener('touchstart', unlockAudio);
     };
   }, []);
 
@@ -59,9 +97,8 @@ export function ChristmasAmbientEvents({
     if (showSleigh) {
       const direction = Math.random() < 0.5 ? 'ltr' : 'rtl';
       setAppearance({ kind: 'sleigh', direction, id });
-      if (hasUserInteractedRef.current) {
-        playSantaAudio(audioRef);
-      }
+      setAudioBlocked(false);
+      playSantaAudio(audioRef, () => setAudioBlocked(true));
       return 12500;
     }
 
@@ -120,12 +157,16 @@ export function ChristmasAmbientEvents({
         >
           <button
             type="button"
-            onClick={() => playSantaAudio(audioRef)}
+            onClick={() => {
+              setAudioBlocked(false);
+              playSantaAudio(audioRef);
+            }}
             tabIndex={-1}
             className="pointer-events-auto mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/90 bg-gradient-to-r from-[#fffaf0] to-[#fef3c7] px-3.5 py-1 text-xs font-bold text-[#7c2d12] shadow-lg transition-transform hover:scale-105"
           >
             <span>🎅</span>
             <span>{isEn ? 'Ho, ho, ho! Merry Christmas!' : '¡Jo, jo, jo! ¡Feliz Navidad!'}</span>
+            {audioBlocked && <span aria-hidden="true">🔊</span>}
           </button>
 
           <svg
