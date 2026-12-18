@@ -1226,7 +1226,7 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - **Mapa mundial de visitas y países destacados (`/admin`, `/admin/estadisticas`, `/api/admin/analytics`):**
   - Migración `supabase/migrations/20261218020000_analytics_geo_daily.sql`: crea la tabla agregada `public.analytics_geo_daily` (`day`, `country_code`, `city`, `visit_count`) con RLS habilitado, acceso revocado a `anon`/`authenticated` y RPC `public.record_geo_visit(text, text)` accesible únicamente para `service_role`.
   - `POST /api/admin/analytics`: al recibir `page_view`, lee de forma anónima `x-vercel-ip-country` / `cf-ipcountry` y `x-vercel-ip-city` (sin guardar IPs ni identificadores personales) y ejecuta `record_geo_visit`.
-  - `GET /api/admin/analytics`: devuelve `geoCountries` y `geoLocations` agregados para el rango seleccionado, representados en `apps/web/src/components/admin/WorldVisitsMapCard.tsx` dentro de `AdminDashboardClient.tsx` y `/admin/estadisticas/page.tsx`.
+  - `GET /api/admin/analytics`: devuelve `geoCountries` y `geoLocations` agregados para el rango seleccionado, representados en `apps/web/src/components/admin/WorldVisitsMapCard.tsx` con cartografía real de Natural Earth (`world-atlas/countries-110m.json`, `topojson-client` y `d3-geo` proyección `geoNaturalEarth1`) dentro de `AdminDashboardClient.tsx` y `/admin/estadisticas/page.tsx`.
 
 ### Estado comprobado y limitaciones
 - Migración `20261218020000_analytics_geo_daily.sql` aplicada en Supabase Production mediante `npx supabase db push`.
