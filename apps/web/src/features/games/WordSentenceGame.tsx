@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import { playError, playLevelUp, playTap } from './gameAudio';
+import { GameGuidePanel } from './GameGuidePanel';
 
 interface WordSentenceGameProps {
   locale: Locale;
@@ -96,7 +97,12 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
         resetLevel(level + 1);
         return;
       }
-      if (event.key === 'Backspace' || (event.key.toLowerCase() === 'r' && challenge.mode === 'sentence')) {
+      if (event.key === 'Backspace' && !won) {
+        event.preventDefault();
+        setPickedIndices((prev) => prev.slice(0, -1));
+        return;
+      }
+      if (event.key.toLowerCase() === 'r' && challenge.mode === 'sentence') {
         event.preventDefault();
         resetLevel(level);
         return;
@@ -168,6 +174,23 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
           })}
         </div>
       </div>
+
+      <GameGuidePanel
+        locale={locale}
+        steps={[
+          { visual: '👀', labelEs: 'Lee la pista arriba junto al personaje de Curileta.', labelEn: 'Read the clue at the top next to Curileta’s friend.' },
+          { visual: '🔤', labelEs: 'Toca las letras/palabras en orden o escríbelas en tu teclado.', labelEn: 'Tap letters/words in order or type them on your keyboard.' },
+          { visual: '⌫', labelEs: 'Si te equivocas, pulsa Retroceso o Reiniciar para intentarlo.', labelEn: 'If you need a fix, press Backspace or Reset anytime.' },
+        ]}
+        parentGuide={{
+          ageEs: '5 a 11 años.',
+          ageEn: 'Ages 5 to 11.',
+          skillEs: 'Lectoescritura, ortografía, vocabulario y estructura de oraciones.',
+          skillEn: 'Reading, spelling, vocabulary, and sentence structure.',
+          tipEs: 'Los primeros 4 niveles son palabras letra a letra y los últimos 4 frases completas. Léanlas juntos en voz alta al terminar.',
+          tipEn: 'Levels 1–4 build words letter by letter and levels 5–8 arrange full sentences. Read them aloud together once solved!',
+        }}
+      />
 
       <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 shadow-xl">
         <div className="flex min-h-24 flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-emerald-500/40 bg-[#091913] p-5">

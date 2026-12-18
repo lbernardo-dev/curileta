@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
-import { Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowUp, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { playError, playJump, playLevelUp, playSparkle } from './gameAudio';
+import { GameGuidePanel } from './GameGuidePanel';
 
 interface ArcadeFlightGameProps {
   locale: Locale;
@@ -13,22 +14,34 @@ interface ArcadeFlightGameProps {
 }
 
 const TOTAL_LEVELS = 6;
+const PLAYER_X = 96;
+const PLAYER_RADIUS = 24;
 
 export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: ArcadeFlightGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
   const [collected, setCollected] = useState(0);
+  const [lives, setLives] = useState(3);
   const targetCount = 4 + level * 2;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const avatarImgRef = useRef<HTMLImageElement | null>(null);
+  const onLevelCompleteRef = useRef(onLevelComplete);
+
+  useEffect(() => {
+    onLevelCompleteRef.current = onLevelComplete;
+  }, [onLevelComplete]);
+
   const stateRef = useRef({
-    playerY: 170,
+    playerY: 165,
     velocityY: 0,
     items: [] as Array<{ x: number; y: number; kind: 'star' | 'cloud'; taken?: boolean }>,
-    frame: 0,
+    spawnClock: 0,
+    elapsedFrames: 0,
     score: 0,
+    lives: 3,
+    invulnerableUntil: 0,
     running: false,
   });
 
@@ -41,21 +54,30 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
   const startLevel = useCallback((lvl: number) => {
     setLevel(lvl);
     setCollected(0);
+    setLives(3);
     setStatus('playing');
     stateRef.current = {
-      playerY: 170,
-      velocityY: 0,
+      playerY: 165,
+      velocityY: -2.6,
       items: [],
-      frame: 0,
+      spawnClock: 30,
+      elapsedFrames: 0,
       score: 0,
+      lives: 3,
+      invulnerableUntil: 0,
       running: true,
     };
   }, []);
 
   const flap = useCallback(() => {
     if (!stateRef.current.running) return;
-    stateRef.current.velocityY = -5.8;
+    stateRef.current.velocityY = -5.4;
     playJump();
+  }, []);
+
+  const dive = useCallback(() => {
+    if (!stateRef.current.running) return;
+    stateRef.current.velocityY = Math.min(5.5, stateRef.current.velocityY + 2.4);
   }, []);
 
   useEffect(() => {
@@ -64,21 +86,26 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+        e.preventDefault();
         if (stateRef.current.running) {
-          e.preventDefault();
           flap();
         } else if (status === 'ready' || status === 'lost') {
-          e.preventDefault();
           startLevel(level);
         }
+      } else if (e.code === 'ArrowDown' || e.key.toLowerCase() === 's') {
+        if (stateRef.current.running) {
+          e.preventDefault();
+          dive();
+        }
       } else if (e.key === 'Enter') {
+        e.preventDefault();
         if (status === 'ready' || status === 'lost') startLevel(level);
         else if (status === 'won' && level < TOTAL_LEVELS) startLevel(level + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [flap, startLevel, status, level]);
+  }, [flap, dive, startLevel, status, level]);
 
   useEffect(() => {
     if (status !== 'playing') return;
@@ -88,22 +115,41 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
     if (!ctx) return;
 
     let rafId = 0;
-    const speed = 2.8 + level * 0.45;
+    let lastTime = performance.now();
+    const speed = 2.6 + level * 0.4;
+    const spawnInterval = Math.max(30, 52 - level * 4);
     const goal = 4 + level * 2;
 
-    const tick = () => {
+    const tick = (now: number) => {
       const s = stateRef.current;
       if (!s.running) return;
 
-      s.frame += 1;
-      s.velocityY += 0.24;
-      s.playerY = Math.max(28, Math.min(canvas.height - 28, s.playerY + s.velocityY));
+      // Normalize physics to 60fps so 120Hz/144Hz displays don't run at double speed
+      const dt = Math.min(Math.max((now - lastTime) / 16.6667, 0.25), 2.5);
+      lastTime = now;
 
-      if (s.frame % Math.max(26, 48 - level * 4) === 0) {
-        const isCloud = Math.random() < Math.min(0.45, 0.22 + level * 0.04);
+      s.elapsedFrames += dt;
+      s.spawnClock += dt;
+      s.velocityY = Math.min(6.8, s.velocityY + 0.21 * dt);
+      s.playerY += s.velocityY * dt;
+
+      // Gentle bounce at top and bottom bounds so kids never get stuck
+      if (s.playerY < 30) {
+        s.playerY = 30;
+        s.velocityY = Math.max(0, s.velocityY * 0.3);
+      } else if (s.playerY > canvas.height - 30) {
+        s.playerY = canvas.height - 30;
+        s.velocityY = -2.2;
+      }
+
+      if (s.spawnClock >= spawnInterval) {
+        s.spawnClock = 0;
+        // First 90 frames (~1.5s) spawn only helpful letters so the child gets oriented
+        const allowCloud = s.elapsedFrames > 90;
+        const isCloud = allowCloud && Math.random() < Math.min(0.4, 0.2 + level * 0.035);
         s.items.push({
           x: canvas.width + 28,
-          y: 40 + Math.random() * (canvas.height - 80),
+          y: 44 + Math.random() * (canvas.height - 88),
           kind: isCloud ? 'cloud' : 'star',
         });
       }
@@ -116,19 +162,35 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      // Subtle decorative clouds/stars in background
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      for (let i = 0; i < 6; i++) {
+        const bgX = ((i * 155 - s.elapsedFrames * 0.6) % (canvas.width + 80) + canvas.width + 80) % (canvas.width + 80) - 40;
+        const bgY = 36 + (i * 53) % (canvas.height - 72);
+        ctx.beginPath();
+        ctx.arc(bgX, bgY, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       for (const item of s.items) {
-        item.x -= speed;
+        item.x -= speed * dt;
         if (item.taken) continue;
 
-        ctx.font = item.kind === 'star' ? '28px sans-serif' : '34px sans-serif';
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, item.kind === 'star' ? 20 : 22, 0, Math.PI * 2);
+        ctx.fillStyle = item.kind === 'star' ? 'rgba(251, 191, 36, 0.16)' : 'rgba(244, 63, 94, 0.18)';
+        ctx.fill();
+        ctx.font = item.kind === 'star' ? '26px sans-serif' : '30px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(item.kind === 'star' ? '✉️' : '⛈️', item.x, item.y);
+        ctx.fillText(item.kind === 'star' ? '✉️' : '⛈️', item.x, item.y + 1);
+        ctx.restore();
 
-        const dist = Math.hypot(86 - item.x, s.playerY - item.y);
-        if (dist < 32) {
-          item.taken = true;
+        const dist = Math.hypot(PLAYER_X - item.x, s.playerY - item.y);
+        if (dist < 36) {
           if (item.kind === 'star') {
+            item.taken = true;
             s.score += 1;
             setCollected(s.score);
             playSparkle();
@@ -136,47 +198,55 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
               s.running = false;
               setStatus('won');
               playLevelUp();
-              onLevelComplete(level, 3, level * 150 + s.score * 30);
+              const earnedStars = s.lives >= 3 ? 3 : s.lives === 2 ? 2 : 1;
+              onLevelCompleteRef.current(level, earnedStars, level * 150 + s.score * 30 + s.lives * 25);
               return;
             }
-          } else {
-            s.running = false;
-            setStatus('lost');
+          } else if (now > s.invulnerableUntil) {
+            item.taken = true;
+            s.lives -= 1;
+            setLives(s.lives);
+            s.invulnerableUntil = now + 1100;
             playError();
-            return;
+            if (s.lives <= 0) {
+              s.running = false;
+              setStatus('lost');
+              return;
+            }
           }
         }
       }
 
-      s.items = s.items.filter((i) => i.x > -34 && !i.taken);
+      s.items = s.items.filter((i) => i.x > -40 && !i.taken);
 
-      // Draw real Curileta face avatar inside circular golden ring
-      const avatar = avatarImgRef.current;
-      const px = 86;
-      const py = s.playerY;
-      const radius = 24;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(px, py, radius + 3, 0, Math.PI * 2);
-      ctx.fillStyle = '#FCD34D';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px, py, radius, 0, Math.PI * 2);
-      ctx.clip();
-      if (avatar && avatar.complete && avatar.naturalWidth > 0) {
-        ctx.drawImage(avatar, px - radius, py - radius, radius * 2, radius * 2);
-      } else {
-        ctx.fillStyle = '#22C55E';
-        ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
+      // Draw Curileta avatar inside golden ring (flicker slightly when invulnerable)
+      const isInvulnerable = now < s.invulnerableUntil;
+      if (!isInvulnerable || Math.floor(now / 100) % 2 === 0) {
+        const avatar = avatarImgRef.current;
+        const py = s.playerY;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(PLAYER_X, py, PLAYER_RADIUS + 3, 0, Math.PI * 2);
+        ctx.fillStyle = isInvulnerable ? '#FCA5A5' : '#FCD34D';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(PLAYER_X, py, PLAYER_RADIUS, 0, Math.PI * 2);
+        ctx.clip();
+        if (avatar && avatar.complete && avatar.naturalWidth > 0) {
+          ctx.drawImage(avatar, PLAYER_X - PLAYER_RADIUS, py - PLAYER_RADIUS, PLAYER_RADIUS * 2, PLAYER_RADIUS * 2);
+        } else {
+          ctx.fillStyle = '#22C55E';
+          ctx.fillRect(PLAYER_X - PLAYER_RADIUS, py - PLAYER_RADIUS, PLAYER_RADIUS * 2, PLAYER_RADIUS * 2);
+        }
+        ctx.restore();
       }
-      ctx.restore();
 
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [status, level, onLevelComplete]);
+  }, [status, level]);
 
   return (
     <div className="space-y-5">
@@ -187,8 +257,8 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
           </h3>
           <p className="text-sm text-slate-300">
             {isEn
-              ? `Tap or press Space / Up / W to fly. Collect ${targetCount} letters (✉️) and avoid storm clouds (⛈️)!`
-              : `Toca la pantalla o pulsa Espacio / Flecha arriba / W para volar. ¡Recoge ${targetCount} cartas (✉️) y esquiva nubes (⛈️)!`}
+              ? `Collect ${targetCount} letters (✉️) and avoid storm clouds (⛈️)! You have 3 hearts.`
+              : `¡Recoge ${targetCount} cartas (✉️) y esquiva nubes (⛈️)! Tienes 3 corazones.`}
           </p>
         </div>
 
@@ -216,9 +286,29 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
         </div>
       </div>
 
+      <GameGuidePanel
+        locale={locale}
+        steps={[
+          { visual: '⌨️👆', labelEs: 'Pulsa Espacio, Flecha arriba o toca la pantalla para subir.', labelEn: 'Press Space, Up arrow, or tap the screen to fly up.' },
+          { visual: '✉️', labelEs: 'Atrapa las cartas doradas para sumar puntos.', labelEn: 'Catch the golden letters to score points.' },
+          { visual: '⛈️❤️', labelEs: 'Esquiva las nubes de tormenta para cuidar tus 3 corazones.', labelEn: 'Dodge storm clouds to protect your 3 hearts.' },
+        ]}
+        parentGuide={{
+          ageEs: '5 a 12 años.',
+          ageEn: 'Ages 5 to 12.',
+          skillEs: 'Coordinación ojo-mano, reflejos suaves y anticipación espacial.',
+          skillEn: 'Hand-eye coordination, gentle reflexes, and spatial anticipation.',
+          tipEs: 'En tablet o móvil pueden usar el botón grande «Subir / Volar» debajo de la pantalla; en ordenador basta con dar toques cortos a la barra espaciadora.',
+          tipEn: 'On mobile or tablet they can use the large “Fly Up” button below the screen; on a computer, short taps on Spacebar work best.',
+        }}
+      />
+
       <div className="relative mx-auto w-full overflow-hidden rounded-2xl border border-emerald-500/30 bg-[#0d2219] shadow-xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-xs font-bold text-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5 text-xs font-bold text-slate-200">
           <span>✉️ {collected} / {targetCount}</span>
+          <span aria-label={isEn ? `${lives} lives left` : `${lives} vidas restantes`}>
+            {Array.from({ length: 3 }, (_, i) => (i < lives ? '❤️' : '🤍')).join(' ')}
+          </span>
           <span>{isEn ? 'Speed' : 'Velocidad'}: {level}x</span>
         </div>
 
@@ -226,9 +316,28 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
           ref={canvasRef}
           width={760}
           height={360}
-          onPointerDown={flap}
-          className="h-auto w-full touch-none cursor-pointer"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            flap();
+          }}
+          className="h-auto w-full touch-none cursor-pointer select-none"
         />
+
+        {status === 'playing' && (
+          <div className="flex items-center justify-center border-t border-white/10 bg-[#091913] p-3">
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                flap();
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-8 py-3 text-sm font-bold text-slate-950 shadow-lg active:scale-95 hover:bg-emerald-400"
+            >
+              <ArrowUp className="h-4 w-4" />
+              {isEn ? 'Fly Up (Space / Tap)' : 'Subir / Volar (Espacio / Tocar)'}
+            </button>
+          </div>
+        )}
 
         {status !== 'playing' && (
           <div className="absolute inset-0 top-10 flex flex-col items-center justify-center bg-black/65 p-6 text-center backdrop-blur-xs">
@@ -250,7 +359,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
             {status === 'lost' && (
               <>
                 <p className="mb-3 text-lg font-bold text-rose-300">
-                  {isEn ? 'Oops, a storm cloud! Try again.' : '¡Vaya, una nube! Inténtalo otra vez.'}
+                  {isEn ? 'All 3 hearts used! Try again.' : '¡Se acabaron los 3 corazones! Inténtalo otra vez.'}
                 </p>
                 <button
                   type="button"

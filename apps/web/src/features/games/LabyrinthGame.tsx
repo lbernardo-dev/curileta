@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, Sparkles, Star } from 'lucide-react';
 import { playLevelUp, playSparkle, playTap } from './gameAudio';
+import { GameGuidePanel } from './GameGuidePanel';
 
 interface LabyrinthGameProps {
   locale: Locale;
@@ -122,6 +123,57 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
     [won, pos, maze, moves, collectedStars, level, onLevelComplete],
   );
 
+  const moveToStraightCell = useCallback(
+    (targetR: number, targetC: number) => {
+      if (won) return;
+      if (targetR === pos.r && targetC === pos.c) return;
+      if (targetR !== pos.r && targetC !== pos.c) return;
+
+      const dr = Math.sign(targetR - pos.r);
+      const dc = Math.sign(targetC - pos.c);
+      const steps = Math.max(Math.abs(targetR - pos.r), Math.abs(targetC - pos.c));
+
+      let r = pos.r;
+      let c = pos.c;
+      let nextStars = collectedStars;
+      let moved = 0;
+
+      for (let i = 0; i < steps; i++) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr < 0 || nr >= maze.size || nc < 0 || nc >= maze.size) break;
+        if (maze.grid[nr][nc] === 1) break;
+        r = nr;
+        c = nc;
+        moved += 1;
+
+        const starKey = `${r},${c}`;
+        if (maze.stars.some((s) => s.r === r && s.c === c) && !nextStars.includes(starKey)) {
+          nextStars = [...nextStars, starKey];
+          playSparkle();
+        }
+        if (r === maze.size - 2 && c === maze.size - 2) break;
+      }
+
+      if (moved === 0) return;
+
+      playTap();
+      const nextMoves = moves + moved;
+      setPos({ r, c });
+      setMoves(nextMoves);
+      if (nextStars !== collectedStars) setCollectedStars(nextStars);
+
+      if (r === maze.size - 2 && c === maze.size - 2) {
+        setWon(true);
+        playLevelUp();
+        const earnedStars = nextStars.length >= maze.stars.length ? 3 : nextStars.length >= 1 ? 2 : 1;
+        const score = level * 120 + nextStars.length * 50 + Math.max(20, 120 - nextMoves);
+        onLevelComplete(level, earnedStars, score);
+      }
+    },
+    [won, pos, maze, moves, collectedStars, level, onLevelComplete],
+  );
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -188,6 +240,23 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
         </div>
       </div>
 
+      <GameGuidePanel
+        locale={locale}
+        steps={[
+          { visual: '⌨️👆', labelEs: 'Usa las flechas, WASD o toca cualquier casilla del pasillo.', labelEn: 'Use Arrow keys, WASD, or tap any cell along an open path.' },
+          { visual: '⭐', labelEs: 'Recoge las estrellas doradas del camino para sumar más puntos.', labelEn: 'Collect golden stars along the way for bonus points.' },
+          { visual: '🦎❤️', labelEs: 'Lleva a Curileta hasta la salida donde espera Pompón.', labelEn: 'Guide Curileta to the exit where Pompón is waiting.' },
+        ]}
+        parentGuide={{
+          ageEs: '4 a 10 años.',
+          ageEn: 'Ages 4 to 10.',
+          skillEs: 'Orientación espacial, planificación visual y resolución de problemas.',
+          skillEn: 'Spatial orientation, visual planning, and problem solving.',
+          tipEs: 'Si usan ratón o pantalla táctil, pueden tocar una casilla al final de un pasillo recto y Curileta avanzará hasta allí de golpe.',
+          tipEn: 'With touch or mouse, they can tap the end of any straight corridor and Curileta will walk right there.',
+        }}
+      />
+
       <div className="grid items-center gap-6 lg:grid-cols-[1fr_15rem]">
         <div className="mx-auto w-full max-w-[560px] rounded-2xl border border-emerald-500/30 bg-[#0d2219] p-3.5 shadow-xl">
           <div
@@ -202,14 +271,27 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
                 const isGoal = r === maze.size - 2 && c === maze.size - 2;
                 const hasStar = maze.stars.some((s) => s.r === r && s.c === c) && !collectedStars.includes(`${r},${c}`);
                 const isAdjacent = Math.abs(pos.r - r) + Math.abs(pos.c - c) === 1 && cell === 0;
+                const isStraightReachable = (() => {
+                  if (cell !== 0 || (r === pos.r && c === pos.c) || (r !== pos.r && c !== pos.c)) return false;
+                  const dr = Math.sign(r - pos.r);
+                  const dc = Math.sign(c - pos.c);
+                  let cr = pos.r + dr;
+                  let cc = pos.c + dc;
+                  while (cr !== r || cc !== c) {
+                    if (maze.grid[cr][cc] === 1) return false;
+                    cr += dr;
+                    cc += dc;
+                  }
+                  return true;
+                })();
 
                 return (
                   <button
                     key={`${r}-${c}`}
                     type="button"
-                    disabled={!isAdjacent}
+                    disabled={!isStraightReachable}
                     onClick={() => {
-                      if (isAdjacent) moveBy(r - pos.r, c - pos.c);
+                      if (isStraightReachable) moveToStraightCell(r, c);
                     }}
                     aria-label={`${r},${c}`}
                     className={`relative aspect-square flex items-center justify-center overflow-hidden rounded-md text-sm transition-colors ${
@@ -220,8 +302,10 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
                           : isGoal
                             ? 'bg-emerald-500/30 ring-2 ring-emerald-400'
                             : isAdjacent
-                              ? 'bg-[#143426] hover:bg-emerald-500/25 cursor-pointer'
-                              : 'bg-[#112a1f]'
+                              ? 'bg-[#163a2b] hover:bg-emerald-500/30 cursor-pointer'
+                              : isStraightReachable
+                                ? 'bg-[#122e22] hover:bg-emerald-500/20 cursor-pointer'
+                                : 'bg-[#112a1f]'
                     }`}
                   >
                     {isPlayer && (

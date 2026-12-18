@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { Eraser, Sparkles } from 'lucide-react';
 import { playLevelUp, playSparkle } from './gameAudio';
+import { GameGuidePanel } from './GameGuidePanel';
 
 interface TracingGameProps {
   locale: Locale;
@@ -85,6 +86,17 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
     ctx.stroke();
     ctx.restore();
 
+    // Checkpoints visual dots
+    const checkpoints = getGuideCheckpoints(w, h);
+    checkpoints.forEach(([cx, cy], idx) => {
+      if (hitIndicesRef.current.has(idx)) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#34D399';
+        ctx.fill();
+      }
+    });
+
     // Start dot
     const [sx, sy] = shape.points[0];
     ctx.beginPath();
@@ -111,7 +123,7 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
       });
       ctx.stroke();
     }
-  }, [shape]);
+  }, [shape, getGuideCheckpoints]);
 
   const resetTrace = useCallback((targetLevel: number) => {
     setLevel(targetLevel);
@@ -151,9 +163,10 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
     }
 
     const checkpoints = getGuideCheckpoints(canvas.width, canvas.height);
+    const prevPct = Math.round((hitIndicesRef.current.size / checkpoints.length) * 100);
     let newlyHit = false;
     checkpoints.forEach(([cx, cy], idx) => {
-      if (Math.hypot(x - cx, y - cy) < 34 && !hitIndicesRef.current.has(idx)) {
+      if (Math.hypot(x - cx, y - cy) < 36 && !hitIndicesRef.current.has(idx)) {
         hitIndicesRef.current.add(idx);
         newlyHit = true;
       }
@@ -162,8 +175,8 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
     if (newlyHit) {
       const pct = Math.min(100, Math.round((hitIndicesRef.current.size / checkpoints.length) * 100));
       setProgressPct(pct);
-      if (pct % 25 === 0) playSparkle();
-      if (pct >= 82 && !completed) {
+      if (Math.floor(pct / 25) > Math.floor(prevPct / 25)) playSparkle();
+      if (pct >= 80 && !completed) {
         setCompleted(true);
         playLevelUp();
         onLevelComplete(level, 3, level * 110 + 90);
@@ -210,6 +223,23 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
           })}
         </div>
       </div>
+
+      <GameGuidePanel
+        locale={locale}
+        steps={[
+          { visual: '🟢', labelEs: 'Empieza en el círculo verde con el número 1.', labelEn: 'Start on the green circle marked with number 1.' },
+          { visual: '✍️', labelEs: 'Dibuja despacio sobre la línea de puntos con tu dedo o ratón.', labelEn: 'Draw slowly along the dotted line with your finger or mouse.' },
+          { visual: '✨', labelEs: 'Completa el 80% del camino para desbloquear la siguiente letra.', labelEn: 'Cover 80% of the path to unlock the next letter.' },
+        ]}
+        parentGuide={{
+          ageEs: '4 a 8 años.',
+          ageEn: 'Ages 4 to 8.',
+          skillEs: 'Motricidad fina, preescritura, reconocimiento de letras y números.',
+          skillEn: 'Fine motor skills, pre-writing, letter and number recognition.',
+          tipEs: 'Anímales a seguir la dirección desde el punto verde «1». Si se salen mucho, pulsa la tecla R o «Borrar y repetir» para empezar sin frustración.',
+          tipEn: 'Encourage them to start from the green “1” dot. If they drift off, press R or “Clear & retry” for a fresh start.',
+        }}
+      />
 
       <div className="grid items-center gap-6 lg:grid-cols-[1fr_15rem]">
         <div className="mx-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-amber-400/30 bg-[#0d2219] p-3.5 shadow-xl">
