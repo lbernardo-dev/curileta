@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { locales, Locale, isValidLocale } from '@curileta/i18n';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { PreviewModeBanner } from '@/components/PreviewModeBanner';
 
 import { cmsProvider } from '@/lib/cms';
 import { SeasonalThemeProvider } from '@/providers/SeasonalThemeProvider';
@@ -19,7 +20,10 @@ export async function generateMetadata({
   return {
     title: {
       template: locale === 'en' ? '%s | Curileta Adventures' : '%s | Las Aventuras de Curileta',
-      default: locale === 'en' ? 'Curileta Adventures — Official Website' : 'Las Aventuras de Curileta — Web Oficial',
+      default:
+        locale === 'en'
+          ? 'Curileta — Animated Series & Children’s Books'
+          : 'Curileta — Serie Animada en Español y Libros Infantiles',
     },
   };
 }
@@ -51,11 +55,38 @@ export default async function LocaleLayout({
 
   return (
     <SeasonalThemeProvider activeEvent={activeEvent} baseTheme={baseTheme}>
+      {activeEvent?.active && activeEvent.themeKey ? (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                var eid = ${JSON.stringify(activeEvent.id)};
+                var tkey = ${JSON.stringify(activeEvent.themeKey)};
+                var isDismissed = localStorage.getItem('curileta-seasonal-disabled:' + eid + ':2026') === 'true' || localStorage.getItem('curileta-seasonal-disabled') === 'true';
+                if (!isDismissed) {
+                  document.documentElement.setAttribute('data-seasonal-theme', tkey);
+                }
+              } catch (e) {}
+            `,
+          }}
+        />
+      ) : baseTheme ? (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                document.documentElement.setAttribute('data-site-base-theme', 'active');
+              } catch (e) {}
+            `,
+          }}
+        />
+      ) : null}
       <Header locale={locale as Locale} />
       <main id="main-content" className="flex-grow">
         {children}
       </main>
       <Footer locale={locale as Locale} youtubeChannelUrl={settings.youtubeChannelUrl} />
+      <PreviewModeBanner locale={locale} />
     </SeasonalThemeProvider>
   );
 }

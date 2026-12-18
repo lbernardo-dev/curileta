@@ -23,25 +23,7 @@ import {
   Clapperboard,
   ListVideo,
 } from 'lucide-react';
-
-
-function YouTubeBrandIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M21.58 7.19a2.98 2.98 0 0 0-2.1-2.1C17.63 4.58 12 4.58 12 4.58s-5.63 0-7.48.51a2.98 2.98 0 0 0-2.1 2.1C1.91 9.04 1.91 12 1.91 12s0 2.96.51 4.81a2.98 2.98 0 0 0 2.1 2.1c1.85.51 7.48.51 7.48.51s5.63 0 7.48-.51a2.98 2.98 0 0 0 2.1-2.1c.51-1.85.51-4.81.51-4.81s0-2.96-.51-4.81Z" />
-      <path d="m10 9 5 3-5 3z" />
-    </svg>
-  );
-}
+import { YoutubeLogo } from '@phosphor-icons/react';
 
 interface YouTubeSceneProps {
   locale: Locale;
@@ -224,7 +206,7 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
   return (
     <section
       id="escena-youtube"
-      className={`relative z-10 overflow-hidden bg-[#f3f6f3] text-slate-900 transition-colors duration-300 dark:bg-[#131209] dark:text-white ${hideHeader ? 'py-6 sm:py-8' : 'py-20 sm:py-24'}`}
+      className={`relative z-10 overflow-hidden bg-[#f3f6f3] text-slate-900 transition-colors duration-300 dark:bg-[#131209] dark:text-white ${hideHeader ? 'py-6 sm:py-8' : 'pt-28 pb-20 sm:pt-36 sm:pb-24'}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Cabecera de la sección con Zipi-Bot 3D */}
@@ -239,12 +221,12 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
                 />
               ) : (
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-red-600 text-white shadow-lg sm:h-24 sm:w-24" aria-hidden="true">
-                  <YouTubeBrandIcon className="h-10 w-10" />
+                  <YoutubeLogo className="h-10 w-10" />
                 </div>
               )}
               <div className="min-w-0">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-red-300 bg-red-100 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
-                  <YouTubeBrandIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                  <YoutubeLogo className="h-4 w-4 text-red-600 dark:text-red-400" />
                   <span>{isEn ? 'Official YouTube channel' : 'Canal oficial de YouTube'}</span>
                 </div>
                 <h2 className="text-balance text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
@@ -632,9 +614,9 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
                               type="button"
                               onClick={() => openVideo(video)}
                               aria-label={`${isEn ? 'Play short' : 'Reproducir short'}: ${title}`}
-                              className="absolute inset-0 m-auto z-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-600/90 text-white shadow-lg transition-transform duration-300 group-hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                              className="absolute bottom-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-red-600/95 text-white shadow-lg ring-2 ring-white/25 transition-transform duration-300 group-hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                             >
-                              <Play className="w-4 h-4 fill-current ml-0.5" />
+                              <Play className="ml-0.5 h-4 w-4 fill-current" />
                             </button>
 
                             <button
@@ -887,7 +869,7 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
                     rel="noopener"
                     className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-black"
                   >
-                    <YouTubeBrandIcon className="w-3.5 h-3.5" />
+                    <YoutubeLogo className="w-3.5 h-3.5" />
                     <span>{isEn ? 'Subscribe' : 'Suscribirse al Canal'}</span>
                   </a>
                 </div>
@@ -902,7 +884,7 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
           <div className="flex items-center gap-5">
             {settings?.youtubeChannelAvatarUrl
               ? <ContentImage src={settings.youtubeChannelAvatarUrl} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover sm:h-20 sm:w-20" />
-              : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-red-600 sm:h-20 sm:w-20"><YouTubeBrandIcon className="h-10 w-10 text-white" /></div>}
+              : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-red-600 sm:h-20 sm:w-20"><YoutubeLogo className="h-10 w-10 text-white" /></div>}
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -928,7 +910,7 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
             rel="noopener"
             className="px-8 py-4 rounded-2xl font-black text-base bg-red-600 hover:bg-red-500 text-white shadow-xl shadow-red-600/50 hover:scale-105 active:scale-95 transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer"
           >
-            <YouTubeBrandIcon className="w-5 h-5" />
+            <YoutubeLogo className="w-5 h-5" />
             <span>{isEn ? 'Subscribe to Channel' : 'Suscribirme al Canal'}</span>
           </a>
         </div>}

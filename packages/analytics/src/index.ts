@@ -1,7 +1,7 @@
 export type AnalyticsEvent =
   | { name: 'page_view'; properties: { path: string; locale: string } }
   | { name: 'book_view'; properties: { bookId: string; slug: string } }
-  | { name: 'book_purchase_click'; properties: { bookId: string; storeName: string } }
+  | { name: 'book_purchase_click'; properties: { bookId: string; storeName: string; country?: string } }
   | { name: 'video_play'; properties: { videoId: string; videoSlug: string; title: string } }
   | { name: 'youtube_channel_click'; properties: { source: string } }
   | { name: 'character_view'; properties: { characterId: string; name: string } }
@@ -10,6 +10,12 @@ export type AnalyticsEvent =
   | { name: 'wallpaper_download'; properties: { slug: string } }
   | { name: 'collaboration_form_submit'; properties: { category: string } }
   | { name: 'newsletter_subscribe'; properties: { audience: 'adult' } }
+  | { name: 'hero_cta_click'; properties: { target: 'episodes' | 'world' | 'book' } }
+  | { name: 'character_open'; properties: { characterId: string } }
+  | { name: 'book_cta_click'; properties: { bookId: string; action: 'details' | 'purchase' } }
+  | { name: 'letter_open'; properties: { letterId: string } }
+  | { name: 'faq_open'; properties: { questionId: string } }
+  | { name: 'scroll_depth'; properties: { depth: 25 | 50 | 75 | 90 } }
   | { name: 'language_change'; properties: { fromLocale: string; toLocale: string } };
 
 export interface AnalyticsProvider {
@@ -243,6 +249,21 @@ function trackGoogleAnalyticsEvent(event: AnalyticsEvent): void {
     page_path: pagePath,
     language: locale,
     ...(contentTypes[event.name] ? { content_type: contentTypes[event.name] } : {}),
+    ...(event.name === 'book_purchase_click'
+      ? {
+          book_id: event.properties.bookId,
+          store_name: event.properties.storeName,
+          ...(event.properties.country ? { country: event.properties.country } : {}),
+        }
+      : {}),
+    ...(event.name === 'hero_cta_click' ? { cta_target: event.properties.target } : {}),
+    ...(event.name === 'scroll_depth' ? { depth: event.properties.depth } : {}),
+    ...(event.name === 'character_open' ? { character_id: event.properties.characterId } : {}),
+    ...(event.name === 'book_cta_click'
+      ? { book_id: event.properties.bookId, cta_action: event.properties.action }
+      : {}),
+    ...(event.name === 'letter_open' ? { letter_id: event.properties.letterId } : {}),
+    ...(event.name === 'faq_open' ? { question_id: event.properties.questionId } : {}),
   });
 }
 
@@ -293,6 +314,12 @@ class PrivacySafeAnalytics implements AnalyticsProvider {
       'map_destination_open',
       'song_play',
       'wallpaper_download',
+      'hero_cta_click',
+      'character_open',
+      'book_cta_click',
+      'letter_open',
+      'faq_open',
+      'scroll_depth',
     ]);
     if (!supportedEvents.has(event.name)) return;
 
@@ -307,6 +334,7 @@ class PrivacySafeAnalytics implements AnalyticsProvider {
         path,
         locale,
         ...(event.name === 'video_play' ? { contentType: 'video', contentSlug: event.properties.videoSlug } : {}),
+        ...(event.name === 'book_purchase_click' ? { contentType: 'book', contentSlug: event.properties.bookId } : {}),
       }),
       keepalive: true,
     }).catch(() => undefined);

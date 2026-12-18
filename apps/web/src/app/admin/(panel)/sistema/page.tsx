@@ -1,5 +1,8 @@
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/supabase/admin';
+import { BackupsManager } from '@/components/admin/BackupsManager';
+import { AdminGateManager } from '@/components/admin/AdminGateManager';
+import { AdminMfaManager } from '@/components/admin/AdminMfaManager';
 
 const requiredTables = [
   ['admin_profiles', 'Accesos administrativos'],
@@ -9,11 +12,21 @@ const requiredTables = [
   ['contact_forms', 'Formularios'],
   ['contact_submissions', 'Consultas'],
   ['site_events', 'Eventos y temas'],
-  ['managed_destinations', 'Destinos'],
+  ['managed_destinations', 'Destinos en atlas'],
   ['author_pages', 'Perfiles de autoras'],
-  ['gallery_items', 'Galería'],
-  ['youtube_content_overrides', 'Canal de YouTube'],
+  ['gallery_items', 'Galería de imágenes'],
+  ['gallery_categories', 'Categorías de galería'],
+  ['youtube_content_overrides', 'Vídeos y música de YouTube'],
+  ['youtube_channel_settings', 'Configuración del canal de YouTube'],
   ['book_catalog_settings', 'Catálogo de libros'],
+  ['event_printables', 'PDF de eventos e imprimibles'],
+  ['character_masks', 'Máscaras descargables'],
+  ['home_upcoming_episode_characters', 'Personajes del próximo episodio'],
+  ['image_frame_settings', 'Ajustes de encuadres de imagen'],
+  ['analytics_geo_daily', 'Analítica geográfica'],
+  ['game_scores', 'Puntuaciones de juegos'],
+  ['system_backups', 'Copias de seguridad'],
+  ['admin_security_settings', 'Puerta secreta de administración'],
 ] as const;
 
 function StatusPill({ ok }: { ok: boolean }) {
@@ -54,6 +67,12 @@ export default async function AdminSystemPage() {
         <article className="rounded-xl border border-slate-200 bg-white p-5 dark:border-[#313131] dark:bg-[#1f1f1f]"><div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Base de datos y módulos</h2><StatusPill ok={healthy} /></div><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{tableResults.filter((item) => item.ok).length} de {tableResults.length} tablas comprobadas desde el servidor.</p></article>
         <article className="rounded-xl border border-slate-200 bg-white p-5 dark:border-[#313131] dark:bg-[#1f1f1f]"><div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Biblioteca de imágenes</h2><StatusPill ok={!bucketResult.error} /></div><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Bucket privado a nivel de API y entrega pública para los recursos ya guardados.</p></article>
       </section>
+
+      <BackupsManager />
+
+      <AdminMfaManager />
+
+      {identity.role === 'owner' && <AdminGateManager />}
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-[#313131] dark:bg-[#1f1f1f] sm:p-6" aria-labelledby="module-status-heading">
         <h2 id="module-status-heading" className="text-xl font-bold">Conexiones de los módulos</h2>

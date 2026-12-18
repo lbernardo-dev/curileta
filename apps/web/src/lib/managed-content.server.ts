@@ -68,7 +68,11 @@ export function validateManagedContentPayload(type: AdminManagedContentType, val
       || !hasText((badge as Record<string, unknown>).value))) return null;
     if (payload.homepageSections !== undefined) {
       const sections = payload.homepageSections;
-      const allowed = new Set(['hero', 'seasonalEvent', 'story', 'globe', 'radar', 'letters', 'characters', 'books', 'videos', 'wallpapers', 'roadmap', 'collaborations', 'closing']);
+      const allowed = new Set([
+        'hero', 'seasonalEvent', 'taglineReveal', 'videos', 'playlists', 'globe', 'radar',
+        'characters', 'books', 'downloadables', 'riddles', 'gallery', 'upcomingEpisode',
+        'letters', 'wallpapers', 'roadmap', 'collaborations', 'seoUniverse', 'faq', 'closing',
+      ]);
       if (!Array.isArray(sections) || sections.length > allowed.size) return null;
       const keys = new Set<string>();
       for (const section of sections) {
@@ -77,6 +81,11 @@ export function validateManagedContentPayload(type: AdminManagedContentType, val
         if (typeof item.key !== 'string' || !allowed.has(item.key) || keys.has(item.key)
           || typeof item.visible !== 'boolean' || typeof item.order !== 'number' || !Number.isInteger(item.order)
           || item.order < 0 || item.order > 10_000) return null;
+        if (item.titleEs !== undefined && typeof item.titleEs !== 'string') return null;
+        if (item.titleEn !== undefined && typeof item.titleEn !== 'string') return null;
+        if (item.ctaLabelEs !== undefined && typeof item.ctaLabelEs !== 'string') return null;
+        if (item.ctaLabelEn !== undefined && typeof item.ctaLabelEn !== 'string') return null;
+        if (item.ctaHref !== undefined && typeof item.ctaHref !== 'string') return null;
         keys.add(item.key);
       }
     }

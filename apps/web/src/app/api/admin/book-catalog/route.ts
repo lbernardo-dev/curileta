@@ -34,7 +34,7 @@ export async function PUT(request: Request) {
   let body: Record<string, unknown>;
   try {
     const raw = await request.text();
-    if (raw.length > 24_000) return NextResponse.json({ error: 'El formulario supera el tamaño permitido.' }, { status: 413 });
+    if (raw.length > 128_000) return NextResponse.json({ error: 'El formulario supera el tamaño permitido.' }, { status: 413 });
     body = JSON.parse(raw) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: 'El formulario no tiene un formato válido.' }, { status: 400 });
@@ -74,12 +74,57 @@ export async function PUT(request: Request) {
       || (hasCoverImage && !isSiteMediaAsset(coverImageUrl, coverImagePath, 'books/upcoming'))) {
       return NextResponse.json({ error: 'La cubierta debe pertenecer a la biblioteca de imágenes del sitio.' }, { status: 400 });
     }
+
+    const subtitle = value.subtitle && typeof value.subtitle === 'object' && localized(value.subtitle, false)
+      ? {
+          es: String((value.subtitle as Record<string, string>).es || '').trim(),
+          en: String((value.subtitle as Record<string, string>).en || (value.subtitle as Record<string, string>).es || '').trim(),
+        }
+      : undefined;
+
+    const theme = value.theme && typeof value.theme === 'object' && localized(value.theme, false)
+      ? {
+          es: String((value.theme as Record<string, string>).es || '').trim(),
+          en: String((value.theme as Record<string, string>).en || (value.theme as Record<string, string>).es || '').trim(),
+        }
+      : undefined;
+
+    const badge = value.badge && typeof value.badge === 'object' && localized(value.badge, false)
+      ? {
+          es: String((value.badge as Record<string, string>).es || '').trim(),
+          en: String((value.badge as Record<string, string>).en || (value.badge as Record<string, string>).es || '').trim(),
+        }
+      : undefined;
+
+    const ageRange = typeof value.ageRange === 'string' && value.ageRange.length <= 60
+      ? value.ageRange.trim()
+      : undefined;
+
+    const pageCount = typeof value.pageCount === 'number' && Number.isFinite(value.pageCount) && value.pageCount >= 0 && value.pageCount <= 5000
+      ? Math.round(value.pageCount)
+      : undefined;
+
+    const externalUrl = typeof value.externalUrl === 'string' && value.externalUrl.length <= 1024
+      ? value.externalUrl.trim()
+      : undefined;
+
+    const author = typeof value.author === 'string' && value.author.length <= 120 && value.author.trim()
+      ? value.author.trim()
+      : 'Sweety Taless';
+
     upcomingBooks.push({
       id: `upcoming-${value.slug}`,
       slug: value.slug,
       title: { es: title.es.trim(), en: title.en.trim() },
+      subtitle,
       description: { es: description.es.trim(), en: description.en.trim() },
-      publicationDate: value.publicationDate as string,
+      theme,
+      badge,
+      ageRange,
+      pageCount,
+      externalUrl,
+      author,
+      publicationDate: (value.publicationDate as string) || '',
       isPublished: value.isPublished !== false,
       coverImageUrl,
       coverImagePath,
@@ -94,6 +139,32 @@ export async function PUT(request: Request) {
   if (new Set(upcomingBooks.map((book) => book.slug)).size !== upcomingBooks.length
     || upcomingBooks.some((book) => validCanonicalSlugs.has(book.slug))) {
     return NextResponse.json({ error: 'Cada próxima aventura necesita un identificador único.' }, { status: 400 });
+  }
+
+  const rawChapters = body.bookChapters && typeof body.bookChapters === 'object' && !Array.isArray(body.bookChapters)
+    ? (body.bookChapters as Record<string, unknown>)
+    : {};
+  const bookChapters: Record<string, Array<{ id: string; number: number; title: { es: string; en: string }; audioUrl?: string; audioPath?: string; duration?: string }>> = {};
+  for (const [slug, list] of Object.entries(rawChapters)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !Array.isArray(list)) continue;
+    bookChapters[slug] = list.slice(0, 40).flatMap((entry, idx) => {
+      if (!entry || typeof entry !== 'object') return [];
+      const ch = entry as Record<string, unknown>;
+      if (!localized(ch.title, true)) return [];
+      const chTitle = ch.title as { es: string; en: string };
+      const audioUrl = typeof ch.audioUrl === 'string' && ch.audioUrl.startsWith('https://') ? ch.audioUrl.trim() : '';
+      const audioPath = typeof ch.audioPath === 'string' ? ch.audioPath.trim() : '';
+      const duration = typeof ch.duration === 'string' ? ch.duration.trim().slice(0, 20) : '';
+      const num = typeof ch.number === 'number' && Number.isInteger(ch.number) && ch.number > 0 ? ch.number : idx + 1;
+      return [{
+        id: typeof ch.id === 'string' && ch.id.trim() ? ch.id.trim().slice(0, 80) : `ch-${idx + 1}`,
+        number: num,
+        title: { es: chTitle.es.trim(), en: chTitle.en.trim() },
+        ...(audioUrl ? { audioUrl } : {}),
+        ...(audioPath ? { audioPath } : {}),
+        ...(duration ? { duration } : {}),
+      }];
+    });
   }
 
   try {
@@ -116,6 +187,7 @@ export async function PUT(request: Request) {
       setting_key: 'homepage',
       featured_book_slugs: uniqueFeatured,
       upcoming_books: upcomingBooks,
+      book_chapters: bookChapters,
       updated_by: identity.userId,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'setting_key' });
@@ -127,6 +199,8 @@ export async function PUT(request: Request) {
     revalidatePath('/[locale]/libros', 'page');
     revalidatePath('/[locale]/libros/[slug]', 'page');
     revalidatePath('/[locale]/novedades', 'page');
+    revalidatePath('/[locale]/autora', 'page');
+    revalidatePath('/[locale]/autora/[slug]', 'page');
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: 'No se pudo guardar el catálogo. Comprueba que la migración de gestión de libros esté aplicada.' }, { status: 503 });

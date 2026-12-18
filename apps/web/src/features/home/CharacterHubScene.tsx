@@ -8,7 +8,7 @@ import { Character, INITIAL_CHARACTERS } from '@curileta/cms';
 import { analytics } from '@curileta/analytics';
 import { getCharacterImageAspectRatio } from '@/lib/character-image';
 import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
-import { CharacterFavoriteButton, FavoriteRankBadge } from '@/components/CharacterFavoritesProvider';
+import { CharacterFavoriteButton, FavoriteLeaderboard, FavoriteRankBadge } from '@/components/CharacterFavoritesProvider';
 import { SectionEmblem } from '@/components/SectionEmblem';
 import {
   Sparkles,
@@ -16,6 +16,7 @@ import {
   Shield,
   Briefcase,
   ChevronRight,
+  ArrowRight,
   X,
   Download,
   ZoomIn,
@@ -27,7 +28,10 @@ import {
 interface CharacterHubSceneProps {
   locale: Locale;
   characters?: Character[];
+  upcomingCharacters?: Character[];
   hideHeader?: boolean;
+  rankingOnly?: boolean;
+  hideLeaderboard?: boolean;
 }
 
 type CharacterFilterCategory = 'todos' | 'protagonistas' | 'america-africa' | 'europa' | 'asia-oceania';
@@ -368,11 +372,13 @@ const CharacterAvatar: React.FC<{
 const TiltCharacterCard: React.FC<{
   character: Character;
   locale: Locale;
+  isUpcoming: boolean;
   isSelected: boolean;
   onSelect: () => void;
   onOpenZoom: (c: Character) => void;
-}> = ({ character, locale, isSelected, onSelect, onOpenZoom }) => {
+}> = ({ character, locale, isUpcoming, isSelected, onSelect, onOpenZoom }) => {
   const theme = getCharacterTheme(character.id);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const roleText = character.passportRole
     ? character.passportRole[locale] || character.passportRole.es
@@ -381,6 +387,16 @@ const TiltCharacterCard: React.FC<{
   return (
     <div
       onClick={onSelect}
+      onMouseMove={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const ry = ((event.clientX - rect.left) / rect.width - 0.5) * 10;
+        const rx = ((event.clientY - rect.top) / rect.height - 0.5) * -10;
+        setTilt({ rx, ry });
+      }}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+      style={{
+        transform: `perspective(950px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+      }}
       role="group"
       aria-label={copy(locale, `Pasaporte de ${characterName(character, locale)}`, `${characterName(character, locale)} passport`)}
       className={`group relative rounded-[1.65rem] p-4 sm:p-5 cursor-pointer border transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col justify-between ${
@@ -402,6 +418,11 @@ const TiltCharacterCard: React.FC<{
             #{character.id.toUpperCase().slice(0, 8)}
           </span>
         </div>
+        {isUpcoming && (
+          <span className="mb-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950 dark:bg-amber-300/15 dark:text-amber-200">
+            {copy(locale, 'Próximo episodio', 'Next episode')}
+          </span>
+        )}
 
         {/* Avatar circular; la ilustración completa se conserva para la ficha ampliada */}
         <div
@@ -515,7 +536,10 @@ const TiltCharacterCard: React.FC<{
 export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
   locale,
   characters: initialCharacters = [],
+  upcomingCharacters = [],
   hideHeader = false,
+  rankingOnly = false,
+  hideLeaderboard = false,
 }) => {
   const characterSource =
     initialCharacters && initialCharacters.length > 0 ? initialCharacters : INITIAL_CHARACTERS;
@@ -586,39 +610,71 @@ export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
   const selectedTheme = getCharacterTheme(selectedCharacter.id);
 
   return (
-    <section id="escena-personajes" className="relative z-10 py-24 sm:py-28 bg-[#f7f5ed] dark:bg-slate-950 text-slate-900 dark:text-white overflow-hidden transition-colors duration-300">
-      {/* Línea divisoria superior */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-700/45 to-transparent" />
-
+    <section id="escena-personajes" className="relative z-10 overflow-hidden border-t border-[var(--border-subtle)] bg-[#FAFDF7] px-5 py-24 text-slate-900 transition-colors duration-500 dark:border-[#272727] dark:bg-[#181818] dark:text-white sm:px-8 sm:py-28 lg:px-12">
       {/* Partículas de ambiente */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(16,185,129,0.08),transparent)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(16,185,129,0.06),transparent)] pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="relative z-10 mx-auto max-w-7xl">
         {/* Cabecera */}
         {!hideHeader && (
-          <div className="text-center max-w-3xl mx-auto mb-12">
+          <div className="mx-auto mb-12 max-w-3xl text-center">
             <SectionEmblem icon={Users} tone="emerald" label={copy(locale, 'Tripulación de exploradores', 'Explorer crew')} />
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase tracking-widest mb-4 shadow-md backdrop-blur-md">
-              <span>{copy(locale, 'Escena 03 — El espacio de los personajes', 'Scene 03 — Meet the characters')}</span>
-            </div>
-            <h2 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-              {copy(locale, 'La alianza de los', 'Meet the')}<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-amber-500 to-emerald-500 dark:from-emerald-300 dark:via-amber-300 dark:to-emerald-200">
+            <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-slate-950 dark:text-white sm:text-5xl lg:text-6xl">
+              {copy(locale, 'La alianza de los', 'Meet the')}{' '}
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-amber-500 to-emerald-500 dark:from-emerald-300 dark:via-amber-300 dark:to-emerald-200">
                 {copy(locale, '19 grandes exploradores.', '19 great explorers.')}
               </span>
             </h2>
-            <p className="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-              {copy(
-                locale,
-                'Explora el pasaporte de cada personaje y descubre las habilidades que ayudan a descifrar los enigmas del mundo. Pulsa la lupa para ampliar su diseño 3D en alta definición.',
-                'Explore each character’s passport and discover the skills they bring to the adventure. Select the magnifier to view a high-resolution 3D portrait.'
-              )}
+            <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg" style={{ textWrap: 'pretty' }}>
+              {rankingOnly
+                ? copy(
+                    locale,
+                    'Vota a tus personajes favoritos de la expedición y descubre quién lidera el podio de la comunidad.',
+                    'Vote for your favorite explorers and discover who leads the community podium.'
+                  )
+                : copy(
+                    locale,
+                    'Explora el pasaporte de cada personaje y descubre las habilidades que ayudan a descifrar los enigmas del mundo. Pulsa la lupa para ampliar su diseño 3D en alta definición.',
+                    'Explore each character’s passport and discover the skills they bring to the adventure. Select the magnifier to view a high-resolution 3D portrait.'
+                  )}
             </p>
           </div>
         )}
 
-        {/* Filtros por Región / Categoría */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
+        {!hideLeaderboard && (
+          <FavoriteLeaderboard
+            locale={locale}
+            characters={charactersList.map((character) => ({
+              slug: character.slug,
+              name: characterName(character, locale),
+              image: character.mainImage?.url,
+            }))}
+          />
+        )}
+
+        {rankingOnly ? (
+          <div className="mt-10 flex flex-col items-center justify-center gap-3 text-center">
+            <Link
+              href={`/${locale}/personajes`}
+              onClick={() => analytics.track({ name: 'character_open', properties: { characterId: 'all' } })}
+              className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-emerald-600 px-8 py-3.5 text-base font-semibold text-white shadow-[0_14px_35px_rgba(16,185,129,0.25)] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:bg-emerald-500 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#181818]"
+            >
+              <Users className="h-5 w-5" aria-hidden="true" />
+              <span>{copy(locale, 'Explorar los 19 personajes', 'Explore all 19 characters')}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <p className="max-w-md text-pretty text-xs text-slate-500 dark:text-slate-400">
+              {copy(
+                locale,
+                'Pasaportes de viaje, objetos de campo y fichas interactivas en alta resolución.',
+                'Travel passports, field equipment, and interactive high resolution profiles.'
+              )}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Filtros por Región / Categoría */}
+        <div className="mb-10 flex flex-wrap items-center justify-center gap-2">
           {[
             { id: 'todos', label: copy(locale, `Todos los exploradores (${charactersList.length})`, `All explorers (${charactersList.length})`) },
             { id: 'protagonistas', label: copy(locale, 'Protagonistas (2)', 'Main characters (2)') },
@@ -631,10 +687,10 @@ export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
               <button
                 key={cat.id}
                 onClick={() => setFilterCategory(cat.id as CharacterFilterCategory)}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
                   isCatActive
-                    ? 'bg-emerald-500 text-white dark:bg-emerald-400 dark:text-slate-950 border-emerald-400 shadow-lg shadow-emerald-500/20 scale-105 font-black'
-                    : 'bg-white dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 hover:text-slate-900 dark:hover:text-white shadow-sm'
+                    ? 'bg-emerald-500 text-white dark:bg-emerald-400 dark:text-slate-950 border-emerald-400 shadow-lg shadow-emerald-500/20 scale-105 font-bold'
+                    : 'bg-white dark:bg-[#1F1F1F] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#313131] hover:border-emerald-500/50 hover:text-slate-900 dark:hover:text-white shadow-sm'
                 }`}
               >
                 {cat.label}
@@ -650,6 +706,7 @@ export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
               key={character.id}
               character={character}
               locale={locale}
+              isUpcoming={upcomingCharacters.some((upcoming) => upcoming.slug === character.slug)}
               isSelected={selectedCharacter.id === character.id}
               onSelect={() => openCharacterPassport(character)}
               onOpenZoom={(c) => setLightboxCharacter(c)}
@@ -913,6 +970,8 @@ export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
             </div>
           </div>
         </div>
+        </>
+      )}
       </div>
 
       {/* Modal / Lightbox 3D a pantalla completa */}

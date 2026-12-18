@@ -5,19 +5,19 @@ import * as THREE from 'three';
 import { Locale } from '@curileta/i18n';
 import { analytics } from '@curileta/analytics';
 import {
-  Globe,
+  ArrowCounterClockwise,
+  BookOpenText,
+  CaretLeft,
+  CaretRight,
   Compass,
-  Sparkles,
-  RotateCcw,
-  Play,
-  Pause,
-  ChevronRight,
-  ChevronLeft,
-  BookOpen,
-  X,
-  Search,
+  GlobeHemisphereWest,
   Info,
-} from 'lucide-react';
+  MagnifyingGlass,
+  Pause,
+  Play,
+  Sparkle,
+  X,
+} from '@phosphor-icons/react';
 import { Location, NarrativeMilestone } from '@curileta/cms';
 import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
 import {
@@ -525,7 +525,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.98;
 
@@ -833,11 +833,13 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
     let animationFrameId: number;
     let isInViewport = true;
     let hasRenderedFirstFrame = false;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
 
-    const animate = () => {
+    const animate = (timestamp?: number) => {
       animationFrameId = requestAnimationFrame(animate);
-      const elapsedTime = clock.getElapsedTime();
+      timer.update(timestamp);
+      const elapsedTime = timer.getElapsed();
 
       // Giro suave automático
       if (isAutoRotatingRef.current && !isDragging && !isHoveredRef.current && !prefersReducedMotionRef.current) {
@@ -945,7 +947,8 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       isInViewport = entry.isIntersecting;
       if (isInViewport) {
-        routeStartedAt = clock.getElapsedTime();
+        timer.update();
+        routeStartedAt = timer.getElapsed();
       }
       if (isInViewport && !animationFrameId) {
         animate();
@@ -970,6 +973,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
     return () => {
       cancelAnimationFrame(animationFrameId);
       intersectionObserver.disconnect();
+      timer.dispose();
       window.removeEventListener('resize', handleResize);
       domElement.removeEventListener('pointerenter', onPointerEnter);
       domElement.removeEventListener('pointerleave', onPointerLeave);
@@ -994,28 +998,27 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
   }, [focusLocation, locationsList]);
 
   return (
-    <section id="escena-mapa" className="relative z-10 overflow-hidden bg-[#f3f2e8] py-12 text-[#1d392f] transition-colors duration-300 dark:bg-[#071b19] dark:text-white sm:py-24">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_38%_at_50%_0%,rgba(132,204,167,0.25),transparent_75%)] dark:bg-[radial-gradient(ellipse_65%_38%_at_50%_0%,rgba(16,185,129,0.14),transparent_75%)]" />
-      <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/70 to-transparent" />
+    <section id="escena-mapa" className="landing-section relative overflow-hidden border-t border-white/10 px-5 pt-page pb-24 text-[var(--landing-ink)] sm:px-8 sm:pb-28 lg:px-12">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_38%_at_50%_0%,rgba(132,204,167,0.2),transparent_75%)] dark:bg-[radial-gradient(ellipse_65%_38%_at_50%_0%,rgba(16,185,129,0.1),transparent_75%)]" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
         <div className="relative mx-auto mb-9 max-w-3xl text-center sm:mb-14">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-[#d8c7a5] bg-[#f7f1e1] shadow-[0_12px_32px_rgba(25,74,53,0.16)] ring-4 ring-white/70 dark:border-sky-200/30 dark:bg-[#132d3a] dark:ring-slate-900/60 sm:mb-5 sm:h-20 sm:w-20">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-[#d8c7a5] bg-[#f7f1e1] shadow-[0_12px_32px_rgba(25,74,53,0.16)] ring-4 ring-white/70 dark:border-[#313131] dark:bg-[#1F1F1F] dark:ring-[#272727] sm:mb-5 sm:h-20 sm:w-20">
             <NauticalRose locale={locale} />
           </div>
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-800/10 bg-white/75 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-900 shadow-sm dark:border-emerald-300/15 dark:bg-emerald-950/50 dark:text-emerald-200">
-            <Globe className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-800/10 bg-white/75 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-emerald-900 shadow-sm dark:border-[#313131] dark:bg-[#1F1F1F] dark:text-emerald-300">
+            <GlobeHemisphereWest className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
             <span>{locale === 'en' ? 'Curileta’s illustrated atlas' : 'El atlas ilustrado de Curileta'}</span>
             <span className="h-1 w-1 rounded-full bg-amber-500" />
             <span>{locationsList.length} {locale === 'en' ? 'stops' : 'paradas'}</span>
           </div>
           <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-[-0.045em] text-[#19382e] dark:text-white sm:text-5xl md:text-6xl">
             {copy('El mapa cobra vida.', 'Her map comes to life.')}
-            <span className="mt-1 block bg-gradient-to-r from-emerald-700 via-teal-600 to-sky-600 bg-clip-text text-transparent dark:from-emerald-300 dark:via-teal-200 dark:to-sky-300">
+            <span className="mt-1 block text-emerald-300">
               {copy('Cada parada guarda una historia.', 'Every stop holds a story.')}
             </span>
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-6 text-[#53675c] dark:text-slate-300 sm:mt-5 sm:text-lg sm:leading-7">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[#53675c] dark:text-slate-300 sm:mt-5 sm:text-lg sm:leading-7">
             {copy(
               'Gira el globo y elige una parada. El monumento de ese capítulo aparece en 3D sobre su coordenada y se ilumina mientras la ruta del libro se va trazando.',
               'Turn the globe and choose a stop. Its chapter landmark appears in 3D at its coordinates and lights up while the book’s route is drawn.'
@@ -1034,7 +1037,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
         </div>
 
         {/* Panel Cartográfico 3D y Tarjeta de Destino */}
-        <div className="relative grid grid-cols-1 items-start gap-6 overflow-hidden rounded-[2rem] border border-[#d9e3d6] bg-[#fffdf7] p-4 shadow-[0_28px_90px_rgba(25,67,48,0.12)] dark:border-emerald-500/20 dark:bg-[#0d2521] sm:gap-8 sm:p-7 lg:grid-cols-12 lg:p-8">
+        <div className="relative grid grid-cols-1 items-start gap-6 overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white p-4 shadow-[0_28px_90px_rgba(25,67,48,0.12)] dark:border-[#313131] dark:bg-[#1F1F1F] sm:gap-8 sm:p-7 lg:grid-cols-12 lg:p-8">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(221,238,220,0.45),transparent)] dark:bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(16,185,129,0.08),transparent)]" />
 
           {/* Selector rápido de destinos con iconos de monumentos */}
@@ -1051,15 +1054,15 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                       : 'border border-[#dce4d9] bg-white/80 text-[#506359] hover:border-emerald-700/35 hover:bg-emerald-50 hover:text-emerald-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
                   }`}
                   aria-pressed={isSelected}
-                  aria-label={`${copy('Ir a la parada', 'Go to stop')} ${index + 1}: ${loc.country[locale] || loc.country.es}`}
+                  aria-label={`${copy('Ir a la parada', 'Go to stop')} ${String(index + 1).padStart(2, '0')}: ${loc.country[locale] || loc.country.es}`}
                 >
-                  <span className={`font-mono text-[10px] ${isSelected ? 'text-amber-200 dark:text-emerald-900' : 'text-emerald-700/70 dark:text-emerald-300/70'}`}>{String(index + 1).padStart(2, '0')}</span>
+                  <span className={`font-mono text-xs ${isSelected ? 'text-amber-200 dark:text-emerald-900' : 'text-emerald-700/70 dark:text-emerald-300/70'}`}>{String(index + 1).padStart(2, '0')}</span>
                   <span>{loc.country[locale] || loc.country.es}</span>
                 </button>
               );
             })}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-9 items-center justify-center bg-gradient-to-l from-[#fffdf7] via-[#fffdf7]/90 to-transparent text-emerald-800 dark:from-[#0d2521] dark:via-[#0d2521]/90 dark:text-emerald-200 sm:hidden">
-              <ChevronRight className="h-4 w-4" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-9 items-center justify-center bg-white/80 text-emerald-800 dark:bg-[#1F1F1F]/80 dark:text-emerald-200 sm:hidden">
+              <CaretRight className="h-4 w-4" />
             </div>
           </div>
 
@@ -1073,25 +1076,26 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                 ref={mountRef}
                 onPointerEnter={() => { isHoveredRef.current = true; }}
                 onPointerLeave={() => { isHoveredRef.current = false; }}
+                role="img"
                 className="relative z-10 flex aspect-square w-full select-none items-center justify-center touch-pan-y [cursor:grab] active:[cursor:grabbing] sm:max-h-[520px] lg:aspect-[1.1] lg:max-h-[680px]"
                 aria-label={locale === 'en' ? 'Interactive 3D globe. Drag to turn it or select a stop above.' : 'Globo 3D interactivo. Arrastra para girarlo o elige una parada arriba.'}
               >
                 {!isSceneReady && webglSupported && (
                   <div role="status" aria-live="polite" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 text-emerald-50">
-                    <Globe className="h-9 w-9 animate-[spin_14s_linear_infinite] text-emerald-200" />
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+                    <GlobeHemisphereWest className="h-9 w-9 animate-[spin_14s_linear_infinite] text-emerald-200" />
+                    <span className="text-xs font-semibold uppercase tracking-[0.16em] text-white/80">
                       {copy('Preparando el atlas', 'Preparing the atlas')}
                     </span>
                   </div>
                 )}
                 {!webglSupported && (
-                <div className="w-full h-full min-h-[380px] flex flex-col items-center justify-center p-6 bg-gradient-to-b from-slate-100 to-emerald-50 dark:from-slate-950 dark:to-emerald-950/80 rounded-2xl border border-amber-400/40 relative overflow-hidden">
+                <div className="w-full h-full min-h-[380px] flex flex-col items-center justify-center p-6 bg-slate-100 dark:bg-[#1F1F1F] rounded-2xl border border-amber-400/40 relative overflow-hidden">
                   <div className="relative w-64 h-64 flex items-center justify-center my-4">
                     <div className="absolute inset-0 rounded-full border-2 border-emerald-400/40 animate-[spin_20s_linear_infinite]" />
                     <div className="absolute inset-4 rounded-full border-2 border-dashed border-amber-400/50 animate-[spin_15s_linear_infinite_reverse]" />
-                    <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-white via-slate-100 to-emerald-100 dark:from-emerald-950 dark:via-slate-900 dark:to-emerald-900 border-2 border-amber-400/70 shadow-2xl flex flex-col items-center justify-center text-center p-3">
+                    <div className="w-32 h-32 rounded-full bg-white dark:bg-[#272727] border-2 border-amber-400/70 shadow-2xl flex flex-col items-center justify-center text-center p-3">
                       <Compass className="w-9 h-9 text-amber-500 animate-pulse" />
-                      <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-300 mt-1">
+                      <span className="text-xs font-bold uppercase text-amber-600 dark:text-amber-300 mt-1">
                         {activeDestination.country[locale] || activeDestination.country.es}
                       </span>
                     </div>
@@ -1102,7 +1106,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                   </div>
                 )}
               </div>
-              <div className="pointer-events-none absolute bottom-4 left-4 z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#0b2728]/65 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/85 shadow-lg backdrop-blur-md sm:bottom-5 sm:left-5">
+              <div className="pointer-events-none absolute bottom-4 left-4 z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#0b2728]/65 px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/85 shadow-lg backdrop-blur-md sm:bottom-5 sm:left-5">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(253,224,71,.9)]" />
                 {copy('Arrastra el planeta para girarlo', 'Drag the globe to turn it')}
               </div>
@@ -1115,13 +1119,13 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                 onClick={handlePrevLocation}
                 className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-all hover:border-amber-300 hover:bg-amber-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:bg-amber-400 dark:hover:text-slate-950 sm:flex-none"
               >
-                <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+                <CaretLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                 <span>{copy('Parada anterior', 'Previous stop')}</span>
               </button>
 
               {/* Indicador de Etapa y Controles de Cámara */}
               <div className="order-first flex w-full items-center justify-center gap-2 rounded-full border border-[#d8e1d5] bg-white px-3.5 py-1.5 shadow-sm dark:border-slate-700 dark:bg-slate-950/90 sm:order-none sm:w-auto">
-                <span className="text-[11px] font-mono font-black text-amber-600 dark:text-amber-400 tracking-wider">
+                <span className="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 tracking-wider">
                   {copy('ETAPA', 'STOP')} {activeIndex + 1}/{locationsList.length}
                 </span>
                 <div className="w-px h-3.5 bg-slate-200 dark:bg-slate-800" />
@@ -1129,7 +1133,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                   onClick={() => setIsAutoRotating((current) => !current)}
                   aria-label={isAutoRotating ? copy('Pausar el giro suave del globo', 'Pause globe rotation') : copy('Activar el giro suave del globo', 'Start globe rotation')}
                   aria-pressed={isAutoRotating}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-amber-500 dark:hover:text-amber-400 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-amber-500 dark:hover:text-amber-400 transition-colors cursor-pointer"
                   title={isAutoRotating ? copy('Pausar giro automático', 'Pause automatic rotation') : copy('Activar giro automático', 'Start automatic rotation')}
                 >
                   {isAutoRotating ? <Pause className="w-3 h-3 text-amber-500" /> : <Play className="w-3 h-3 text-emerald-500" />}
@@ -1138,10 +1142,10 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                 <div className="w-px h-3.5 bg-slate-200 dark:bg-slate-800" />
                 <button
                   onClick={() => focusLocation(activeDestination)}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-sky-500 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-sky-500 dark:hover:text-sky-400 transition-colors cursor-pointer"
                   title={copy('Recentrar vista en el destino actual', 'Recenter on the current destination')}
                 >
-                  <RotateCcw className="w-3 h-3 text-sky-500" />
+                  <ArrowCounterClockwise className="w-3 h-3 text-sky-500" />
                   <span className="hidden sm:inline">{copy('Recentrar', 'Recenter')}</span>
                 </button>
               </div>
@@ -1152,21 +1156,21 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                 className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-all hover:border-amber-300 hover:bg-amber-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:bg-amber-400 dark:hover:text-slate-950 sm:flex-none"
               >
                 <span>{copy('Siguiente parada', 'Next stop')}</span>
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                <CaretRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </div>
           </div>
 
           {/* Ficha de Expedición del Destino Seleccionado */}
-          <div className="relative z-10 rounded-[1.75rem] border border-[#e7dfc7] bg-gradient-to-b from-[#fffefa] via-white to-[#fbfaf3] p-5 shadow-[0_18px_55px_rgba(65,68,44,0.08)] dark:border-amber-300/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 sm:p-7 lg:col-span-4">
+          <div className="relative z-10 rounded-[1.75rem] border border-[#e7dfc7] bg-[#fffefa] p-5 shadow-[0_18px_55px_rgba(65,68,44,0.08)] dark:border-white/10 dark:bg-[#1F1F1F] sm:p-7 lg:col-span-4">
             {/* Distintivo de Pasaporte y Monumento 3D Oficial */}
             <div className="mb-4 flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-2.5 py-1 font-mono text-[11px] font-bold text-[#342a17] shadow-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-2.5 py-1 font-mono text-xs font-bold text-[#342a17] shadow-sm">
                   <span>{activeMonumentName}</span>
                 </span>
                 <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-amber-700 dark:text-amber-300 text-xs font-mono font-bold border border-slate-300 dark:border-slate-700">
-                  <Sparkles className="w-3 h-3 text-amber-500" />
+                  <Sparkle className="w-3 h-3 text-amber-500" />
                   <span>{copy('SELLO', 'STAMP')}: {activeDestination.passportStamp?.code || 'EXP-00'}</span>
                 </div>
               </div>
@@ -1177,7 +1181,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
             </div>
 
             {/* Título del Destino */}
-            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
+            <h3 className="text-2xl font-semibold leading-tight text-slate-900 dark:text-white sm:text-3xl">
               {activeDestination.name[locale] || activeDestination.name.es}
             </h3>
             <span className="inline-block text-sm font-bold text-amber-600 dark:text-amber-400 mt-1">
@@ -1206,11 +1210,11 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
             {/* Curiosidades del Destino */}
             {activeDestination.curiosities && activeDestination.curiosities.length > 0 && (
               <div className="mt-5 p-4 rounded-2xl bg-amber-50/70 dark:bg-slate-900/90 border border-amber-200 dark:border-slate-800/80">
-                <h4 className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-2 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-2 flex items-center gap-1.5">
                   <Compass className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>{locale === 'en' ? 'A little discovery' : 'Una pequeña curiosidad'}</span>
                 </h4>
-                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed italic">
+                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                   «{activeDestination.curiosities[0][locale] || activeDestination.curiosities[0].es}»
                 </p>
               </div>
@@ -1219,7 +1223,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
             {/* Personajes de la expedición en este punto con Avatar 3D */}
             {activeDestination.characters && activeDestination.characters.length > 0 && (
               <div className="mt-5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-2">
                   {locale === 'en' ? 'Friends in this moment:' : 'Amigos en este momento:'}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1266,7 +1270,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                           alt=""
                           className="border border-amber-400/40"
                         />
-                        <span className="text-xs font-black text-slate-800 dark:text-slate-200">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                           {label}
                         </span>
                       </div>
@@ -1275,7 +1279,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                 </div>
                 {/* Nota canónica sobre Pompón */}
                 {!activeDestination.characters.includes('pompon') && (
-                  <p className="text-[11px] text-amber-700 dark:text-amber-300/80 italic mt-2.5">
+                  <p className="text-xs text-amber-700 dark:text-amber-300/80 mt-2.5">
                     {locale === 'en'
                       ? '* Pompón stays in the Enchanted Forest and receives Curileta’s letters.'
                       : '* Pompón espera las cartas de Curileta en el Bosque Encantado.'}
@@ -1288,9 +1292,9 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
             <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <button
                 onClick={() => setIsMilestonesModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-300 text-xs font-black transition-all cursor-pointer shadow-lg shadow-amber-400/20"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-300 text-xs font-bold transition-all cursor-pointer shadow-lg shadow-amber-400/20"
               >
-                <BookOpen className="w-4 h-4" />
+                <BookOpenText className="w-4 h-4" />
                 <span>{locale === 'en' ? `Story moments (${milestones.length})` : `Momentos del relato (${milestones.length})`}</span>
               </button>
 
@@ -1299,7 +1303,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white group"
               >
                 <span>{locale === 'en' ? 'Full atlas' : 'Atlas completo'}</span>
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <CaretRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </a>
             </div>
           </div>
@@ -1314,10 +1318,10 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-400/10 border border-amber-300 dark:border-amber-400/30 text-amber-800 dark:text-amber-300 text-xs font-bold uppercase tracking-widest mb-2">
-                  <BookOpen className="w-3.5 h-3.5" />
+                  <BookOpenText className="w-3.5 h-3.5" />
                   <span>{locale === 'en' ? 'Story itinerary' : 'Itinerario del relato'}</span>
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
                   {locale === 'en'
                     ? `${milestones.length} story moments — The Adventures of Curileta`
                     : `${milestones.length} momentos del relato — Las Aventuras de Curileta`}
@@ -1339,7 +1343,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
             {/* Aclaraciones Canónicas destacadas */}
             <div className="my-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/40 flex items-start gap-3 shrink-0">
               <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-[11px] text-amber-900 dark:text-amber-200/90 leading-relaxed space-y-1">
+              <div className="text-xs text-amber-900 dark:text-amber-200/90 leading-relaxed space-y-1">
                 <p>
                   <strong>{locale === 'en' ? '• Pompón stays in the Enchanted Forest:' : '• Pompón se queda en el Bosque Encantado:'}</strong>{' '}
                   {locale === 'en'
@@ -1363,7 +1367,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
 
             {/* Buscador de hitos */}
             <div className="relative mb-3 shrink-0">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <MagnifyingGlass className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder={locale === 'en' ? 'Search places, countries or story moments…' : 'Buscar lugares, países o momentos del relato…'}
@@ -1391,14 +1395,14 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-amber-400 text-slate-950 font-mono font-black text-xs flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-full bg-amber-400 text-slate-950 font-mono font-bold text-xs flex items-center justify-center shrink-0">
                           {m.order}
                         </span>
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                           {m.place[locale] || m.place.es}
                         </h4>
                       </div>
-                      <span className="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                      <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
                         {m.country[locale] || m.country.es}
                       </span>
                     </div>
@@ -1408,13 +1412,13 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                     </p>
 
                     <div className="mt-2 pl-8 flex flex-wrap items-center gap-1.5">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase mr-1">
+                        <span className="text-xs text-slate-500 font-bold uppercase mr-1">
                         {locale === 'en' ? 'Present:' : 'Presentes:'}
                       </span>
                       {m.charactersPresent.map((c) => (
                         <span
                           key={c}
-                          className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 capitalize"
+                          className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 capitalize"
                         >
                           {c === 'curileta'
                             ? 'Curileta'
@@ -1428,7 +1432,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
                         </span>
                       ))}
                       {m.isTravesia && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-700">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-700">
                           {locale === 'en' ? 'Boat journey' : 'Travesía en barco'}
                         </span>
                       )}

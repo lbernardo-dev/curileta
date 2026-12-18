@@ -30,9 +30,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
       <SitePageCard className="border-l-4 border-l-amber-500">
         <h2 className="font-display text-xl font-semibold">{isEn ? 'Responsible party' : 'Responsable del tratamiento'}</h2>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="font-semibold">{isEn ? 'Name' : 'Nombre'}</dt><dd className="mt-1 text-[var(--text-secondary)]">Lester Romero Bernardo</dd></div>
-          <div><dt className="font-semibold">{isEn ? 'Tax ID' : 'NIF'}</dt><dd className="mt-1 text-[var(--text-secondary)]">60679024X</dd></div>
-          <div className="sm:col-span-2"><dt className="font-semibold">{isEn ? 'Postal address' : 'Dirección postal'}</dt><dd className="mt-1 text-[var(--text-secondary)]">Calle Juana María Condesa Lluch 6, Valencia, España</dd></div>
+          <div><dt className="font-semibold">{isEn ? 'Controller' : 'Responsable'}</dt><dd className="mt-1 text-[var(--text-secondary)]">Las Aventuras de Curileta · Lester Romero</dd></div>
+          <div><dt className="font-semibold">{isEn ? 'Location' : 'Ubicación'}</dt><dd className="mt-1 text-[var(--text-secondary)]">{isEn ? 'Valencia, Spain' : 'Valencia, España'}</dd></div>
+          <div className="sm:col-span-2"><dt className="font-semibold">{isEn ? 'Identification notice' : 'Nota identificativa'}</dt><dd className="mt-1 text-[var(--text-secondary)]">{isEn ? 'Additional identification details are available upon legitimate request via email.' : 'Los datos identificativos completos del responsable se facilitan previa solicitud legítima a través del correo de privacidad.'}</dd></div>
           <div><dt className="font-semibold">{isEn ? 'Privacy contact' : 'Contacto de privacidad'}</dt><dd className="mt-1"><a href="mailto:lasaventurasdecurileta@gmail.com" className="text-[var(--seasonal-accent-strong)] underline underline-offset-4">lasaventurasdecurileta@gmail.com</a></dd></div>
         </dl>
       </SitePageCard>
@@ -83,8 +83,8 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
         </p>
         <p className="mt-4 text-sm leading-7 text-[var(--text-secondary)]">
           {isEn
-            ? 'If you choose a sharing service, the browser opens it with the content link and, depending on the option, its title or message. WhatsApp, Telegram, Facebook, LinkedIn, X, email and messaging services then process your interaction under their own terms. The video catalogue obtains thumbnails from YouTube through the site image service; the YouTube player and API load only when you open a video.'
-            : 'Si eliges un servicio para compartir, el navegador lo abre con el enlace al contenido y, según la opción, su título o mensaje. WhatsApp, Telegram, Facebook, LinkedIn, X, el correo y los servicios de mensajería tratan después esa interacción según sus propias condiciones. El catálogo de vídeos obtiene miniaturas de YouTube a través del servicio de imágenes de la web; el reproductor y la API de YouTube se cargan solo cuando abres un vídeo.'}
+            ? 'If you choose a sharing service, the browser opens it with the content link and, depending on the option, its title or message. WhatsApp, Telegram, Facebook, LinkedIn, X, email and messaging services then process your interaction under their own terms. The video catalogue obtains thumbnails from YouTube through the site image service; the YouTube player (via youtube-nocookie.com) and API load only when you open a video. In the Games Zone (/juegos), level progress is saved locally in your browser without registration, and if you choose to submit a score to the public leaderboard, only your optional nickname, game key, level and numeric score are stored (zero personal data or email).'
+            : 'Si eliges un servicio para compartir, el navegador lo abre con el enlace al contenido y, según la opción, su título o mensaje. WhatsApp, Telegram, Facebook, LinkedIn, X, el correo y los servicios de mensajería tratan después esa interacción según sus propias condiciones. El catálogo de vídeos obtiene miniaturas de YouTube a través del servicio de imágenes de la web; el reproductor de YouTube (mediante youtube-nocookie.com) y su API se cargan solo cuando abres un vídeo. En la Zona de Juegos (/juegos), el progreso por niveles se guarda localmente en tu navegador sin registro, y si decides enviar una puntuación a la tabla pública, solo se almacena tu apodo opcional, el juego, el nivel y la puntuación numérica (sin datos personales ni correo).'}
         </p>
       </SitePageCard>
 

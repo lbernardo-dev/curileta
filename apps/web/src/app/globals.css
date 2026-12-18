@@ -1,12 +1,9 @@
-@import '@fontsource-variable/geist';
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --font-geist: 'Geist Variable', sans-serif;
-  --font-display: var(--font-geist);
+  --font-display: var(--font-geist, sans-serif);
 
   /* Brand Primitive Colors */
   --color-curileta-green: #1B8A44;
@@ -31,6 +28,14 @@
   --seasonal-header-dark: rgba(2, 6, 23, 0.96);
   --seasonal-footer-light: #fbfcf8;
   --seasonal-footer-dark: #020617;
+
+  /* Hero Surface Tokens */
+  --hero-overlay-start: rgba(9, 36, 31, 0.96);
+  --hero-overlay-mid: rgba(9, 36, 31, 0.76);
+  --hero-overlay-end: rgba(9, 36, 31, 0.20);
+  --hero-badge-bg: rgba(23, 55, 46, 0.70);
+  --hero-badge-text: #ecfdf5;
+  --hero-badge-border: rgba(255, 255, 255, 0.20);
 
   /* Semantic Tokens - Light Theme */
   --background-primary: #FFFFFF;
@@ -88,6 +93,9 @@ html.dark {
 
 @layer base {
   html {
+    /* Real fixed header height is published by Header.tsx; fallback covers the pill without banner. */
+    --site-header-h: 88px;
+    scroll-padding-top: calc(var(--site-header-h) + 16px);
     scroll-behavior: smooth;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -157,6 +165,48 @@ html.dark {
   animation: radar-breathe 14s ease-in-out infinite;
 }
 
+@keyframes sonar-wave {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.35, 1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes beacon-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes compass-needle-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(12deg); }
+}
+
+.animate-sonar-wave {
+  animation: sonar-wave 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-beacon-shimmer {
+  background-size: 200% auto;
+  animation: beacon-shimmer 3.5s linear infinite;
+}
+
+.animate-compass-wobble {
+  animation: compass-needle-wobble 2.8s ease-in-out infinite;
+}
+
 /* Reduced motion global overrides */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -188,6 +238,12 @@ html[data-seasonal-theme="halloween"] {
   --seasonal-footer-dark: #0b100e;
   --background-canvas: #fbf8f1;
   --background-secondary: #f5f0e6;
+  --hero-overlay-start: rgba(11, 16, 14, 0.96);
+  --hero-overlay-mid: rgba(69, 35, 19, 0.82);
+  --hero-overlay-end: rgba(249, 115, 22, 0.15);
+  --hero-badge-bg: rgba(67, 30, 16, 0.75);
+  --hero-badge-text: #fff7ed;
+  --hero-badge-border: rgba(249, 115, 22, 0.35);
 }
 
 html[data-seasonal-theme="christmas"] {
@@ -293,6 +349,12 @@ html[data-seasonal-theme] {
   --background-secondary: var(--seasonal-surface-light);
   --background-primary: var(--seasonal-canvas-light);
   --text-primary: var(--seasonal-text-light);
+  --hero-overlay-start: color-mix(in srgb, var(--seasonal-canvas-dark, #0b100e) 96%, transparent);
+  --hero-overlay-mid: color-mix(in srgb, var(--seasonal-banner-end, #174635) 78%, transparent);
+  --hero-overlay-end: color-mix(in srgb, var(--seasonal-accent) 18%, transparent);
+  --hero-badge-bg: color-mix(in srgb, var(--seasonal-banner-end, #174635) 72%, transparent);
+  --hero-badge-text: #ffffff;
+  --hero-badge-border: color-mix(in srgb, var(--seasonal-accent) 35%, transparent);
 }
 
 html.dark[data-seasonal-theme] {
@@ -300,6 +362,12 @@ html.dark[data-seasonal-theme] {
   --background-secondary: var(--seasonal-surface-dark);
   --background-primary: var(--seasonal-canvas-dark);
   --text-primary: var(--seasonal-text-dark);
+}
+
+/* Keep the Halloween hero artwork clear while retaining a neutral shadow for copy. */
+html[data-seasonal-theme="halloween"] {
+  --hero-overlay-mid: rgba(11, 16, 14, 0.48);
+  --hero-overlay-end: transparent;
 }
 
 
@@ -498,6 +566,8 @@ html:is([data-seasonal-theme], [data-site-base-theme]) :is(
   font-size: 1.25rem;
   line-height: 1;
   will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
   text-shadow: 0 1px 12px color-mix(in srgb, var(--seasonal-accent) 35%, transparent);
 }
 
@@ -548,6 +618,42 @@ html:is([data-seasonal-theme], [data-site-base-theme]) :is(
 
 .seasonal-corner-web--left { left: 0.25rem; }
 .seasonal-corner-web--right { right: 0.25rem; transform: scaleX(-1); }
+
+.seasonal-blizzard-mist {
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle at 80% 10%, rgb(255 255 255 / 0.14), transparent 46%);
+  opacity: 0.55;
+  animation: seasonal-blizzard-sweep 14s cubic-bezier(0.32, 0.72, 0, 1) infinite alternate;
+}
+
+@keyframes seasonal-blizzard-sweep {
+  0% { transform: translate3d(-2%, 0, 0); opacity: 0.35; }
+  50% { transform: translate3d(2%, 1%, 0); opacity: 0.65; }
+  100% { transform: translate3d(-1%, 0, 0); opacity: 0.4; }
+}
+
+/* Snow accumulation caps on sections, cards, and frames during Christmas */
+html[data-seasonal-theme="christmas"] main > section {
+  position: relative;
+}
+
+html[data-seasonal-theme="christmas"] main > section + section::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -3px;
+  height: 6px;
+  z-index: 12;
+  background: linear-gradient(90deg, transparent 0%, rgb(248 252 255 / 0.72) 14%, rgb(255 255 255 / 0.9) 50%, rgb(248 252 255 / 0.72) 86%, transparent 100%);
+  filter: drop-shadow(0 2px 6px rgb(224 242 254 / 0.45));
+}
+
+html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3xl) {
+  box-shadow: inset 0 3px 0 0 rgb(255 255 255 / 0.72), inset 0 8px 14px -8px rgb(224 242 254 / 0.55);
+}
 
 .seasonal-snowbank {
   bottom: -1.5rem;
@@ -681,4 +787,364 @@ html:is([data-seasonal-theme], [data-site-base-theme]) :is(
 
 .animate-pulse-soft {
   animation: pulse-soft 8s ease-in-out infinite;
+}
+
+/* ============================================================
+   LANDING 3D SYSTEM
+   A single vocabulary for the public home: flat surfaces, one accent,
+   one easing curve and depth built from perspective, not gradients.
+   ============================================================ */
+:root {
+  --landing-canvas: #07110e;
+  --landing-surface: #0c1d17;
+  --landing-surface-raised: #122a21;
+  --landing-surface-soft: #163329;
+  --landing-paper: #f7f2e7;
+  --landing-ink: #f8faf7;
+  --landing-ink-muted: #a7b8af;
+  --landing-ink-dim: #7e9188;
+  --landing-accent: #f2b544;
+  --landing-accent-strong: #ffd37a;
+  --landing-brand: #1b8a44;
+  --landing-focus: #7dd3fc;
+  --landing-border: rgba(248, 250, 247, 0.14);
+  --landing-border-strong: rgba(248, 250, 247, 0.28);
+
+  --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 200ms;
+  --dur-base: 400ms;
+  --dur-slow: 700ms;
+  --dur-scene: 1200ms;
+}
+
+.landing-dark {
+  color-scheme: dark;
+  background-color: var(--landing-canvas);
+  color: var(--landing-ink);
+}
+
+.landing-section {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  background-color: var(--landing-canvas);
+  color: var(--landing-ink);
+}
+
+.landing-surface {
+  background-color: var(--landing-surface);
+}
+
+.landing-surface-raised {
+  background-color: var(--landing-surface-raised);
+}
+
+.landing-paper {
+  background-color: var(--landing-paper);
+  color: #14231c;
+}
+
+.landing-border {
+  border: 1px solid var(--landing-border);
+}
+
+.landing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--landing-border);
+  border-radius: 9999px;
+  background-color: var(--landing-surface);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--landing-ink-muted);
+}
+
+.landing-focus:focus-visible,
+.landing-dark :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--landing-focus);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.js .reveal {
+  opacity: 0;
+  transform: translate3d(0, 4rem, 0);
+  filter: blur(6px);
+  transition:
+    opacity var(--dur-slow) var(--ease-fluid),
+    transform var(--dur-slow) var(--ease-fluid),
+    filter var(--dur-slow) var(--ease-fluid);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0);
+}
+
+.tagline-word {
+  display: inline-block;
+  color: var(--landing-ink);
+  transition:
+    color var(--dur-slow) var(--ease-fluid),
+    opacity var(--dur-slow) var(--ease-fluid);
+}
+
+.js .tagline-word:not(.is-lit) {
+  color: #8ba196;
+  opacity: 0.45;
+}
+
+.reveal-fast {
+  transform: translate3d(0, 1.5rem, 0);
+  filter: none;
+}
+
+.landing-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(-7deg) translate3d(0, 1rem, 0);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translate3d(0, 0, 0);
+  }
+}
+
+.letter-page {
+  animation: letter-in var(--dur-scene) var(--ease-fluid) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-page {
+    animation: none;
+  }
+}
+
+.landing-ambient {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  background-color: var(--landing-brand);
+  filter: blur(120px);
+  opacity: 0.12;
+}
+
+.landing-horizon {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 14rem;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--landing-brand) 18%, transparent);
+  filter: blur(90px);
+  opacity: 0.5;
+}
+
+.section-fade-top {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 5rem;
+  pointer-events: none;
+  background-color: var(--landing-canvas);
+  opacity: 0.65;
+  filter: blur(48px);
+}
+
+.section-fade-bottom {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 5rem;
+  pointer-events: none;
+  background-color: var(--landing-canvas);
+  opacity: 0.65;
+  filter: blur(48px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal,
+  .landing-grain {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  .landing-grain {
+    display: none;
+  }
+}
+
+
+/* Hero staggered entrance & living Curileta breathing */
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-stagger-1 { animation: hero-fade-up 700ms cubic-bezier(0.32, 0.72, 0, 1) 60ms both; }
+.hero-stagger-2 { animation: hero-fade-up 750ms cubic-bezier(0.32, 0.72, 0, 1) 140ms both; }
+.hero-stagger-3 { animation: hero-fade-up 750ms cubic-bezier(0.32, 0.72, 0, 1) 220ms both; }
+.hero-stagger-4 { animation: hero-fade-up 750ms cubic-bezier(0.32, 0.72, 0, 1) 300ms both; }
+
+@keyframes curileta-breathe {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+.animate-curileta-breathe {
+  animation: curileta-breathe 4.2s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stagger-1,
+  .hero-stagger-2,
+  .hero-stagger-3,
+  .hero-stagger-4,
+  .animate-curileta-breathe {
+    animation: none !important;
+  }
+}
+
+/* Interior pages: first section always clears the fixed header (seasonal banner included). */
+@layer utilities {
+  .pt-page {
+    padding-top: calc(var(--site-header-h) + 32px);
+  }
+  @media (min-width: 640px) {
+    .pt-page {
+      padding-top: calc(var(--site-header-h) + 48px);
+    }
+  }
+}
+
+@keyframes santa-sleigh-ltr {
+  0% {
+    transform: translate3d(-260px, 4px, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(25vw, -6px, 0);
+  }
+  50% {
+    transform: translate3d(52vw, 3px, 0);
+  }
+  75% {
+    transform: translate3d(78vw, -5px, 0);
+  }
+  94% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 260px), 2px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes santa-sleigh-rtl {
+  0% {
+    transform: translate3d(calc(100vw + 260px), 4px, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(75vw, -6px, 0);
+  }
+  50% {
+    transform: translate3d(48vw, 3px, 0);
+  }
+  75% {
+    transform: translate3d(20vw, -5px, 0);
+  }
+  94% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-260px, 2px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes snowman-peek {
+  0% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+  }
+  14% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+  }
+}
+
+.animate-santa-sleigh-ltr {
+  animation: santa-sleigh-ltr 11.5s linear forwards;
+}
+
+.animate-santa-sleigh-rtl {
+  animation: santa-sleigh-rtl 11.5s linear forwards;
+}
+
+.animate-snowman-peek {
+  animation: snowman-peek 11s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+@keyframes reindeer-gallop {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2.5deg);
+  }
+}
+
+.animate-reindeer-gallop {
+  animation: reindeer-gallop 0.45s ease-in-out infinite;
+}
+
+.animate-reindeer-gallop-alt {
+  animation: reindeer-gallop 0.45s ease-in-out -0.22s infinite;
 }

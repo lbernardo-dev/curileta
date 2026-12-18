@@ -7,6 +7,7 @@ import { cmsProvider } from '@/lib/cms';
 import { ShareActions } from '@/components/ShareActions';
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import { getPublicDestinations } from '@/lib/destinations.server';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({
   params,
@@ -14,16 +15,14 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  if (locale === 'en') {
-    return {
-      title: 'The World of Curileta — Interactive Atlas',
-      description: 'Explore the places and story moments in Curileta’s illustrated journey around the world.',
-    };
-  }
-  return {
-    title: 'El mundo de Curileta — Atlas interactivo',
-    description: 'Explora los lugares y momentos del viaje ilustrado de Curileta por el mundo.',
-  };
+  return buildPageMetadata({
+    locale,
+    path: '/mundo',
+    titleEs: 'El mundo de Curileta — Atlas interactivo',
+    titleEn: 'The World of Curileta — Interactive Atlas',
+    descriptionEs: 'Explora los lugares y momentos del viaje ilustrado de Curileta por el mundo.',
+    descriptionEn: 'Explore the places and story moments in Curileta’s illustrated journey around the world.',
+  });
 }
 
 export default async function WorldExplorerPage({

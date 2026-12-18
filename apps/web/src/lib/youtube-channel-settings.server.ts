@@ -3,6 +3,13 @@ import 'server-only';
 import type { SiteSettings } from '@curileta/cms';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
+export interface YouTubeChannelPlaylistSummary {
+  id: string;
+  title: string;
+  itemCount: number;
+  thumbnailUrl?: string;
+}
+
 export type YouTubeChannelConfig = Pick<
   SiteSettings,
   | 'youtubeChannelUrl'
@@ -11,9 +18,19 @@ export type YouTubeChannelConfig = Pick<
   | 'youtubeChannelTags'
   | 'youtubeChannelAvatarUrl'
   | 'youtubeChannelHeaderUrl'
->;
+> & {
+  youtubeChannelId?: string;
+  youtubeSubscriberCount?: string;
+  youtubeVideoCount?: string;
+  youtubeViewCount?: string;
+  youtubePlaylists?: YouTubeChannelPlaylistSummary[];
+  lastSyncedAt?: string;
+  lastSyncSummary?: string;
+};
 
-export async function resolveYouTubeChannelSettings(settings: SiteSettings): Promise<SiteSettings> {
+export type ResolvedSiteSettings = SiteSettings & Partial<YouTubeChannelConfig>;
+
+export async function resolveYouTubeChannelSettings(settings: SiteSettings): Promise<ResolvedSiteSettings> {
   try {
     const { data, error } = await createSupabaseAdminClient()
       .from('youtube_channel_settings')

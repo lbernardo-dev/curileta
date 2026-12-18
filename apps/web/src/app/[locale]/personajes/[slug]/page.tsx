@@ -46,7 +46,7 @@ export async function generateMetadata({
   const character = await cmsProvider.getCharacterBySlug(slug, locale);
 
   if (!character) {
-    return { title: 'Personaje no encontrado' };
+    return { title: locale === 'en' ? 'Character not found' : 'Personaje no encontrado' };
   }
 
   const desc = character.slug === 'curileta'
@@ -55,7 +55,9 @@ export async function generateMetadata({
       : 'Conoce a Curileta, la pequeña exploradora. Sigue su ruta, descubre a quienes encuentra y abre su cuaderno de campo.')
     : character.shortDescription[locale] || character.shortDescription.es;
   return {
-    title: `${character.name} — Pasaporte Oficial de Explorador`,
+    title: locale === 'en'
+      ? `${character.name} — Official Explorer Passport`
+      : `${character.name} — Pasaporte Oficial de Explorador`,
     description: desc,
   };
 }
@@ -129,7 +131,7 @@ export default async function CharacterDetailPage({
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={rankings}>
-    <div className="py-16 sm:py-24 bg-slate-950 text-white min-h-screen relative overflow-hidden">
+    <div className="pt-page pb-16 sm:pb-24 bg-slate-950 text-white min-h-screen relative overflow-hidden">
       {/* Resplandor ambiental */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(16,185,129,0.12),transparent)] pointer-events-none" />
 
@@ -169,7 +171,7 @@ export default async function CharacterDetailPage({
             <div className="space-y-4 text-center md:text-left flex-1">
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
                 <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider text-slate-950 bg-amber-400 shadow-md">
-                  ★ PASAPORTE OFICIAL
+                  {locale === 'en' ? '★ OFFICIAL PASSPORT' : '★ PASAPORTE OFICIAL'}
                 </span>
                 <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/50">
                   {character.species}
@@ -194,13 +196,21 @@ export default async function CharacterDetailPage({
               {/* Nota canónica si es Pompón o Joey */}
               {character.id === 'pompon' && (
                 <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs leading-relaxed">
-                  <strong>Nota Canónica:</strong> Pompón permanece siempre en el Bosque Encantado custodiando el árbol más alto y el buzón postal. No viaja físicamente con Curileta, pero la acompaña en cada carta y recuerdo.
+                  {locale === 'en' ? (
+                    <><strong>Canonical note:</strong> Pompón always stays in the Enchanted Forest guarding the tallest tree and the mailbox. He does not travel physically with Curileta, but stays close through every letter and memory.</>
+                  ) : (
+                    <><strong>Nota Canónica:</strong> Pompón permanece siempre en el Bosque Encantado custodiando el árbol más alto y el buzón postal. No viaja físicamente con Curileta, pero la acompaña en cada carta y recuerdo.</>
+                  )}
                 </div>
               )}
 
               {character.id === 'joey' && (
                 <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs leading-relaxed">
-                  <strong>Familia del Outback:</strong> Mamá Canguro y Bebé Canguro son dos personajes distintos. Joey es el koala de peluche de Bebé Canguro, rescatado por Curileta en Uluru.
+                  {locale === 'en' ? (
+                    <><strong>Outback family:</strong> Mama Kangaroo and Baby Kangaroo are two separate characters. Joey is Baby Kangaroo’s plush koala, rescued by Curileta at Uluru.</>
+                  ) : (
+                    <><strong>Familia del Outback:</strong> Mamá Canguro y Bebé Canguro son dos personajes distintos. Joey es el koala de peluche de Bebé Canguro, rescatado por Curileta en Uluru.</>
+                  )}
                 </div>
               )}
 
@@ -254,7 +264,7 @@ export default async function CharacterDetailPage({
             />
             <div>
               <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-400 block mb-1">
-                Voz & Lema de Expedición:
+                {locale === 'en' ? 'Voice & Expedition Motto:' : 'Voz & Lema de Expedición:'}
               </span>
               <p className="text-lg sm:text-xl font-bold leading-snug">
                 {character.voiceQuote[locale] || character.voiceQuote.es}
@@ -268,7 +278,7 @@ export default async function CharacterDetailPage({
           <div className="mt-8 rounded-3xl bg-slate-900/80 border border-slate-800 p-8 shadow-xl">
             <h2 className="text-xl font-black text-white mb-6 flex items-center gap-2">
               <Compass className="w-5 h-5 text-emerald-400" />
-              <span>Habilidades de Expedición</span>
+              <span>{locale === 'en' ? 'Expedition Skills' : 'Habilidades de Expedición'}</span>
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -347,7 +357,7 @@ export default async function CharacterDetailPage({
             <div className="rounded-3xl bg-slate-900/80 border border-slate-800 p-8 space-y-4">
               <h2 className="text-xl font-black text-white flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-emerald-400" />
-                <span>Historia en la Expedición</span>
+                <span>{locale === 'en' ? 'Story on the Expedition' : 'Historia en la Expedición'}</span>
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">{bio}</p>
             </div>
@@ -358,7 +368,7 @@ export default async function CharacterDetailPage({
             <div className="rounded-3xl bg-slate-900/80 border border-slate-800 p-8 space-y-4">
               <h2 className="text-xl font-black text-white flex items-center gap-2">
                 <Briefcase className="w-5 h-5 text-amber-400" />
-                <span>Mochila & Objetos Clave</span>
+                <span>{locale === 'en' ? 'Backpack & Key Items' : 'Mochila & Objetos Clave'}</span>
               </h2>
               <ul className="space-y-3">
                 {character.backpackItems.map((item, i) => (
@@ -380,7 +390,7 @@ export default async function CharacterDetailPage({
           <div className="mt-8 rounded-3xl bg-slate-900/80 border border-slate-800 p-8">
             <h2 className="text-xl font-black text-white mb-4 flex items-center gap-2">
               <Lightbulb className="w-5 h-5 text-amber-400" />
-              <span>Secretos & Datos Curiosos</span>
+              <span>{locale === 'en' ? 'Secrets & Fun Facts' : 'Secretos & Datos Curiosos'}</span>
             </h2>
             <div className="space-y-3">
               {character.curiosityFacts.map((fact, i) => (
@@ -396,7 +406,7 @@ export default async function CharacterDetailPage({
         {/* Valores */}
         {character.values && character.values.length > 0 && (
           <div className="mt-8 rounded-3xl bg-slate-900/80 border border-slate-800 p-8">
-            <h2 className="text-xl font-black text-white mb-4">Valores que transmite</h2>
+            <h2 className="text-xl font-black text-white mb-4">{locale === 'en' ? 'Values Shared' : 'Valores que transmite'}</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {character.values.map((v) => (
                 <div key={v} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-center">
@@ -414,7 +424,7 @@ export default async function CharacterDetailPage({
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full font-bold text-sm bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xl transition-all"
           >
             <BookOpen className="w-4 h-4 text-emerald-950" />
-            <span>Descubrir libros con {character.name}</span>
+            <span>{locale === 'en' ? `Discover books with ${character.name}` : `Descubrir libros con ${character.name}`}</span>
           </Link>
 
         </div>

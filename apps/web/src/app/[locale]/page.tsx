@@ -1,23 +1,59 @@
+import React from 'react';
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
+
+export const revalidate = 3600;
+import dynamic from 'next/dynamic';
 import { HeroScene } from '@/features/home/HeroScene';
-import { StoryLanding } from '@/features/home/StoryLanding';
 import { SeasonalEventSectionWrapper } from '@/features/events/SeasonalEventSectionWrapper';
-import { Globe3DScene } from '@/features/home/Globe3DScene';
-import { AdventureRadar } from '@/features/home/AdventureRadar';
-import { LettersScene } from '@/features/home/LettersScene';
-import { CharacterHubScene } from '@/features/home/CharacterHubScene';
+import { Globe3DSceneDynamic } from '@/features/home/Globe3DSceneDynamic';
 import { BooksScene } from '@/features/home/BooksScene';
-import { YouTubeScene } from '@/features/home/YouTubeScene';
-import { WallpapersScene } from '@/features/wallpapers/WallpapersScene';
-import { GrowingUniverseScene } from '@/features/home/GrowingUniverseScene';
-import { CollaborationsScene } from '@/features/home/CollaborationsScene';
-import { ClosingScene } from '@/features/home/ClosingScene';
-import { detectAmazonCountryFromHeaders } from '@/lib/amazon-marketplace';
+import { TaglineRevealSection } from '@/features/home/TaglineRevealSection';
+import { HomeFaqSection } from '@/features/home/HomeFaqSection';
+import { LandingSeoUniverseIndex } from '@/features/home/LandingSeoUniverseIndex';
+import { ScrollDepthTracker } from '@/features/home/ScrollDepthTracker';
+import { ScrollProgressBar } from '@/components/ScrollProgressBar';
+import { Reveal } from '@/features/home/Reveal';
+import {
+  generateSeriesSchema,
+  generateCharactersItemListSchema,
+  generateDestinationsItemListSchema,
+} from '@curileta/seo';
+
+const AdventureRadar = dynamic(
+  () => import('@/features/home/AdventureRadar').then((mod) => mod.AdventureRadar),
+  { ssr: true }
+);
+const LettersScene = dynamic(
+  () => import('@/features/home/LettersScene').then((mod) => mod.LettersScene),
+  { ssr: true }
+);
+const CharacterHubScene = dynamic(
+  () => import('@/features/home/CharacterHubScene').then((mod) => mod.CharacterHubScene),
+  { ssr: true }
+);
+const HomeVideoShowcase = dynamic(
+  () => import('@/features/home/HomeVideoShowcase').then((mod) => mod.HomeVideoShowcase),
+  { ssr: true }
+);
+const WallpapersScene = dynamic(
+  () => import('@/features/wallpapers/WallpapersScene').then((mod) => mod.WallpapersScene),
+  { ssr: true }
+);
+const GrowingUniverseScene = dynamic(
+  () => import('@/features/home/GrowingUniverseScene').then((mod) => mod.GrowingUniverseScene),
+  { ssr: true }
+);
+const CollaborationsScene = dynamic(
+  () => import('@/features/home/CollaborationsScene').then((mod) => mod.CollaborationsScene),
+  { ssr: true }
+);
+const ClosingScene = dynamic(
+  () => import('@/features/home/ClosingScene').then((mod) => mod.ClosingScene),
+  { ssr: true }
+);
 import { cmsProvider } from '@/lib/cms';
-import { getVideoVoteCounts } from '@/lib/video-votes';
 import { getImageFrameSettings } from '@/lib/image-frame-settings.server';
 import { resolveYouTubeChannelSettings } from '@/lib/youtube-channel-settings.server';
 import { getBookCatalogSettings } from '@/lib/book-catalog.server';
@@ -33,6 +69,11 @@ import { getLandingLetters } from '@/lib/letters';
 import { getPublicDestinations } from '@/lib/destinations.server';
 import { getPublishedCharacterMasks } from '@/lib/character-masks.server';
 import { getPublishedEventPrintables } from '@/lib/event-printables.server';
+import { listPublicDownloadables } from '@/lib/downloadables.server';
+import { listPublicSeasonalRiddles } from '@/lib/riddles.server';
+import { HomeDownloadablesSection } from '@/features/home/HomeDownloadablesSection';
+import { HomeRiddlesSection } from '@/features/home/HomeRiddlesSection';
+import { HomeUpcomingEpisodeSection } from '@/features/home/HomeUpcomingEpisodeSection';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com';
 
@@ -44,31 +85,102 @@ export async function generateMetadata({
   const { locale } = await params;
   const isEn = locale === 'en';
   const baseUrl = siteUrl.replace(/\/$/, '');
+  const socialImageUrl = `${baseUrl}/images/hero/curileta-world-expedition-clean-v1.jpg`;
+
+  const activeLocale: Locale = locale === 'en' ? 'en' : 'es';
+  const [characters, locations] = await Promise.all([
+    cmsProvider.getCharacters(activeLocale),
+    getPublicDestinations(activeLocale),
+  ]);
+  const charNames = characters.map((c) => c.name);
+  const locationNames = locations.map((l) => l.name[activeLocale] || l.name.es);
+  const countryNames = Array.from(new Set(locations.map((l) => l.country[activeLocale] || l.country.es)));
+
+  const title = isEn
+    ? 'Curileta — Spanish Animated Series, World Travel & Children’s Books | Official Site'
+    : 'Curileta — Serie Animada Española, Viajes por el Mundo y Libros Infantiles | Web Oficial';
+  const description = isEn
+    ? `Official website of Curileta: original Spanish animated series and world adventure books. Follow Curileta, Pompon, ${charNames.slice(0, 4).join(', ')} and friends across ${countryNames.slice(0, 5).join(', ')} and the five continents.`
+    : `Web oficial de Curileta: serie animada española original y libros infantiles de aventuras. Sigue a Curileta, Pompón, ${charNames.slice(0, 4).join(', ')} y todos sus amigos en sus viajes por ${countryNames.slice(0, 5).join(', ')} y los cinco continentes.`;
 
   return {
-    title: isEn ? 'Official Website' : 'Web Oficial',
-    description: isEn
-      ? 'Discover Curileta: an illustrated journey through books, places, friendship and the joy of exploring the world together.'
-      : 'Descubre a Curileta: un viaje ilustrado por libros, lugares, amistad y la alegría de explorar el mundo en familia.',
+    title: {
+      absolute: title,
+    },
+    description,
+    keywords: isEn
+      ? [
+          'Curileta',
+          'Spanish animated series',
+          'Curileta series',
+          'animated series for kids',
+          'children animated series',
+          'Curileta Adventures',
+          'world travel cartoon',
+          'geography for kids',
+          'family animation',
+          'Curileta episodes',
+          'children adventure books',
+          'Pompon',
+          ...charNames,
+          ...countryNames,
+          ...locationNames.slice(0, 15),
+        ]
+      : [
+          'Curileta',
+          'serie animada española',
+          'serie animada infantil',
+          'serie de animación española',
+          'dibujos animados en español',
+          'Las Aventuras de Curileta',
+          'viajes por el mundo para niños',
+          'geografía para niños',
+          'serie animada para niños',
+          'episodios de Curileta',
+          'dibujos animados infantiles',
+          'canciones infantiles Curileta',
+          'libros infantiles de aventuras',
+          'Pompón',
+          ...charNames,
+          ...charNames.map((name) => `personaje ${name} Curileta`),
+          ...countryNames,
+          ...locationNames.slice(0, 15),
+        ],
     alternates: {
       canonical: `${baseUrl}/${locale}`,
       languages: {
+        es: `${baseUrl}/es`,
+        en: `${baseUrl}/en`,
         'es-ES': `${baseUrl}/es`,
         'en-US': `${baseUrl}/en`,
+        'x-default': `${baseUrl}/es`,
       },
     },
     openGraph: {
-      title: isEn ? 'Curileta — Official Website' : 'Curileta — Web Oficial',
-      description: isEn
-        ? 'An illustrated journey through books, places and friendship.'
-        : 'Un viaje ilustrado por libros, lugares y amistad.',
+      type: 'website',
+      title,
+      description,
       url: `${baseUrl}/${locale}`,
-      images: [HERO_SOCIAL_IMAGE],
+      siteName: isEn ? 'Curileta Adventures' : 'Las Aventuras de Curileta',
+      images: [
+        {
+          url: socialImageUrl,
+          width: 1200,
+          height: 630,
+          alt: isEn
+            ? 'Curileta - Animated Series and Books Official Website'
+            : 'Curileta - Serie Animada y Libros Oficiales',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [socialImageUrl],
     },
   };
 }
-
-const HERO_SOCIAL_IMAGE = '/images/hero/curileta-world-expedition-clean-v1.jpg';
 
 export default async function HomePage({
   params,
@@ -90,14 +202,14 @@ export default async function HomePage({
     universeRoadmap,
     collaborations,
     settings,
-    videoVoteCounts,
     imageFrames,
-    requestHeaders,
     characterRankings,
     upcomingCharacterSlugs,
     bookCatalogSettings,
     authorPages,
     characterMasks,
+    downloadables,
+    seasonalRiddles,
   ] = await Promise.all([
     getPublicDestinations(locale),
     cmsProvider.getCharacters(locale),
@@ -110,14 +222,14 @@ export default async function HomePage({
     cmsProvider.getUniverseRoadmap(locale),
     cmsProvider.getCollaborations(locale),
     cmsProvider.getSiteSettings(locale),
-    getVideoVoteCounts(),
     getImageFrameSettings(),
-    headers(),
     getCharacterFavoriteRankings(locale),
     getUpcomingEpisodeCharacterSlugs(),
     getBookCatalogSettings(),
     getAuthorPages(),
     getPublishedCharacterMasks(),
+    listPublicDownloadables({ locale }),
+    listPublicSeasonalRiddles(),
   ]);
 
   const displayBooks = mergeBookCatalog(books, bookCatalogSettings);
@@ -133,41 +245,153 @@ export default async function HomePage({
 
   const resolvedChannelSettings = await resolveYouTubeChannelSettings(settings);
   const currentTimestamp = getRequestTimestamp();
+  const publishedBooksCount = books.filter(
+    (book) => Date.parse(`${book.publicationDate}T23:59:59.999Z`) <= currentTimestamp
+  ).length;
+  const amazonCountry = null;
+
   const upcomingCharacters = upcomingCharacterSlugs
     .map((slug) => characters.find((character) => character.slug === slug))
     .filter((character): character is (typeof characters)[number] => Boolean(character));
 
-  const publishedBooksCount = books.filter(
-    (book) => Date.parse(`${book.publicationDate}T23:59:59.999Z`) <= currentTimestamp
-  ).length;
-  const amazonCountry = detectAmazonCountryFromHeaders(requestHeaders);
+  const configuredSections = resolveHomepageSections(settings.homepageSections);
+  const sectionConfigByKey = new Map(configuredSections.map((s) => [s.key, s]));
 
   const sectionComponents = {
     hero: <HeroScene locale={locale as Locale} settings={settings} publishedBooksCount={publishedBooksCount} />,
     seasonalEvent: <SeasonalEventSectionWrapper locale={locale as Locale} event={activeEvent} masks={characterMasks} printables={eventPrintables} />,
-    story: <StoryLanding locale={locale as Locale} locations={locations} characters={characters} books={books} upcomingCharacters={upcomingCharacters} amazonCountry={amazonCountry} imageFrames={imageFrames} currentTimestamp={currentTimestamp} />,
-    globe: <Globe3DScene locale={locale as Locale} locations={orderedLocations} milestones={milestones} />,
+    taglineReveal: <TaglineRevealSection locale={locale as Locale} />,
+    globe: <Globe3DSceneDynamic locale={locale as Locale} locations={orderedLocations} milestones={milestones} />,
     radar: <AdventureRadar locale={locale as Locale} locations={locations} milestones={milestones} />,
     letters: <LettersScene locale={locale as Locale} letters={landingLetters} />,
-    characters: <CharacterHubScene locale={locale as Locale} characters={characters} />,
-    books: <><BooksScene locale={locale as Locale} books={featuredBooks} amazonCountry={amazonCountry} imageFrames={imageFrames} currentTimestamp={currentTimestamp} /><AuthorLandingFeature locale={locale as Locale} authors={authorPages} books={books} /></>,
-    videos: <YouTubeScene locale={locale as Locale} videos={videos} settings={resolvedChannelSettings} voteCounts={videoVoteCounts} />,
+    characters: (
+      <CharacterHubScene
+        locale={locale as Locale}
+        characters={characters}
+        upcomingCharacters={upcomingCharacters}
+        rankingOnly={true}
+      />
+    ),
+    books: (
+      <BooksScene locale={locale as Locale} books={featuredBooks} amazonCountry={amazonCountry} imageFrames={imageFrames} currentTimestamp={currentTimestamp}>
+        <AuthorLandingFeature locale={locale as Locale} authors={authorPages} books={displayBooks} compact />
+      </BooksScene>
+    ),
+    videos: (
+      <HomeVideoShowcase
+        locale={locale as Locale}
+        videos={videos}
+        settings={resolvedChannelSettings}
+        sectionConfig={sectionConfigByKey.get('videos')}
+      />
+    ),
+    downloadables: (
+      <HomeDownloadablesSection
+        locale={locale as Locale}
+        items={downloadables}
+        sectionConfig={sectionConfigByKey.get('downloadables')}
+      />
+    ),
+    riddles: (
+      <HomeRiddlesSection
+        locale={locale as Locale}
+        riddles={seasonalRiddles}
+        sectionConfig={sectionConfigByKey.get('riddles')}
+      />
+    ),
+    upcomingEpisode: (
+      <HomeUpcomingEpisodeSection
+        locale={locale as Locale}
+        titleEs={sectionConfigByKey.get('upcomingEpisode')?.titleEs}
+        titleEn={sectionConfigByKey.get('upcomingEpisode')?.titleEn}
+      />
+    ),
     wallpapers: <WallpapersScene locale={locale as Locale} wallpapers={wallpapers} embedded />,
     roadmap: <GrowingUniverseScene locale={locale as Locale} items={universeRoadmap} />,
     collaborations: <CollaborationsScene locale={locale as Locale} collaborations={collaborations} />,
+    seoUniverse: <LandingSeoUniverseIndex locale={locale as Locale} characters={characters} locations={locations} />,
+    faq: <HomeFaqSection locale={locale as Locale} />,
     closing: <ClosingScene locale={locale as Locale} />,
   };
-  const configuredSections = resolveHomepageSections(settings.homepageSections);
+  const seriesSchema = generateSeriesSchema({
+    siteUrl,
+    inLanguage: locale,
+    trailerUrl: resolvedChannelSettings.youtubeChannelUrl,
+    characters: characters.map((c) => ({
+      name: c.name,
+      slug: c.slug,
+      description: c.shortDescription?.[locale] || c.shortDescription?.es || c.name,
+      image: c.mainImage?.url,
+    })),
+    locations: locations.map((l) => ({
+      name: l.name?.[locale] || l.name?.es || l.slug,
+      country: l.country?.[locale] || l.country?.es || '',
+      slug: l.slug,
+      description: l.description?.[locale] || l.description?.es,
+    })),
+    keywords: [
+      'Curileta',
+      'serie animada española',
+      'serie infantil animada',
+      'viajes por el mundo',
+      ...characters.map((c) => c.name),
+      ...locations.map((l) => l.country?.[locale] || l.country?.es || ''),
+    ],
+  });
+
+  const charactersListSchema = generateCharactersItemListSchema(
+    characters.map((c) => ({
+      name: c.name,
+      slug: c.slug,
+      description: c.shortDescription?.[locale] || c.shortDescription?.es,
+    })),
+    siteUrl,
+    locale
+  );
+
+  const destinationsListSchema = generateDestinationsItemListSchema(
+    locations.map((l) => ({
+      name: l.name?.[locale] || l.name?.es || l.slug,
+      country: l.country?.[locale] || l.country?.es || '',
+      slug: l.slug,
+    })),
+    siteUrl,
+    locale
+  );
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={characterRankings}>
-      <article className="relative flex w-full flex-col">
+      <article className="landing-dark dark relative flex w-full flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(seriesSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(charactersListSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(destinationsListSchema) }}
+        />
+        <ScrollProgressBar />
+        <ScrollDepthTracker />
         {configuredSections
           .filter((section) => section.visible && section.key in sectionComponents)
-          .map((section) => (
-            <div key={section.key} data-home-section={section.key} className="contents">
-              {sectionComponents[section.key as keyof typeof sectionComponents]}
-            </div>
+          .map((section, idx) => (
+            <React.Fragment key={section.key}>
+              {section.key === 'hero' ? (
+                <div data-home-section={section.key} className="contents">
+                  {sectionComponents[section.key as keyof typeof sectionComponents]}
+                </div>
+              ) : (
+                <Reveal delay={Math.min(idx * 40, 160)}>
+                  <div data-home-section={section.key} className="contents">
+                    {sectionComponents[section.key as keyof typeof sectionComponents]}
+                  </div>
+                </Reveal>
+              )}
+            </React.Fragment>
           ))}
       </article>
     </CharacterFavoritesProvider>
