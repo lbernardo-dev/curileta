@@ -17,6 +17,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { InteractiveAreaChart, InteractiveBarList, InteractiveDonutChart, type BreakdownItem } from '@/components/admin/AdminCharts';
+import { WorldVisitsMapCard, type GeoCountryStat, type GeoLocationStat } from '@/components/admin/WorldVisitsMapCard';
 
 interface AnalyticsRow {
   event_name: string;
@@ -131,6 +132,8 @@ export function AdminDashboardClient({
   const [customizing, setCustomizing] = useState(false);
   const [rows, setRows] = useState<AnalyticsRow[]>([]);
   const [visitsByDay, setVisitsByDay] = useState<Array<{ day: string; event_count: number }>>([]);
+  const [geoCountries, setGeoCountries] = useState<GeoCountryStat[]>([]);
+  const [geoLocations, setGeoLocations] = useState<GeoLocationStat[]>([]);
   const [totalHistoricalVisits, setTotalHistoricalVisits] = useState(0);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
 
@@ -160,6 +163,8 @@ export function AdminDashboardClient({
         if (cancelled || !data) return;
         setRows(Array.isArray(data.data) ? data.data : []);
         setVisitsByDay(Array.isArray(data.pageViewsByDay) ? data.pageViewsByDay : []);
+        setGeoCountries(Array.isArray(data.geoCountries) ? data.geoCountries : []);
+        setGeoLocations(Array.isArray(data.geoLocations) ? data.geoLocations : []);
         setTotalHistoricalVisits(Number(data.totalVisits) || 0);
       })
       .catch(() => undefined)
@@ -400,6 +405,9 @@ export function AdminDashboardClient({
           <InteractiveAreaChart data={areaSeries} primaryLabel="Visitas" />
         </section>
       )}
+
+      {/* World Visits Map & Highlighted Countries */}
+      <WorldVisitsMapCard countries={geoCountries} locations={geoLocations} />
 
       {/* Distribution & Languages */}
       {prefs.widgets.interactionDonut && (
