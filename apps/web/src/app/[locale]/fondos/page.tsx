@@ -4,7 +4,8 @@ import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
 import { WallpapersScene } from '@/features/wallpapers/WallpapersScene';
 import { cmsProvider } from '@/lib/cms';
-import { Sparkles } from 'lucide-react';
+import { Image as ImageIcon, Sparkles } from 'lucide-react';
+import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -30,19 +31,18 @@ export default async function FondosPage({
 
   return (
     <div className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white min-h-screen transition-colors duration-300">
-      <div className="pt-16 sm:pt-20 text-center max-w-3xl mx-auto px-4">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase tracking-widest mb-4 shadow-sm">
-          <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-          <span>{isEn ? 'Free screen art' : 'Ilustraciones para tus pantallas'}</span>
-        </div>
-        <h1 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight">
-          {isEn ? 'Curileta wallpapers' : 'Fondos de Curileta'}
-        </h1>
-        <p className="mt-4 text-slate-600 dark:text-slate-300 text-base sm:text-lg">
-          {isEn
+      <div className="pt-page px-4">
+        <InteriorPageHero
+          icon={<ImageIcon className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
+          eyebrow={isEn ? 'Free screen art' : 'Ilustraciones para tus pantallas'}
+          eyebrowIcon={<Sparkles className="h-3.5 w-3.5" />}
+          title={isEn ? 'Curileta' : 'Fondos de'}
+          accentTitle={isEn ? 'wallpapers.' : 'Curileta.'}
+          description={isEn
             ? 'Bring Curileta’s adventures to your phone, tablet or computer.'
             : 'Lleva las aventuras de Curileta a tu móvil, tableta u ordenador.'}
-        </p>
+          className="mb-6 sm:mb-8"
+        />
       </div>
 
       <WallpapersScene locale={locale as Locale} wallpapers={wallpapers} hideHeader={true} />

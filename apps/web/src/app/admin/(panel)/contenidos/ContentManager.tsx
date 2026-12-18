@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
+import { ContentLifecycleBar } from '@/components/admin/ContentLifecycleBar';
+import { HomepageBlocksEditor } from '@/components/admin/HomepageBlocksEditor';
 import type { AdminManagedContentType, ManagedContentEntry } from '@/lib/managed-content.types';
-import { resolveHomepageSections } from '@/lib/homepage-sections';
+import { resolveHomepageSections, type ResolvedHomepageSection } from '@/lib/homepage-sections';
 
 const contentTypes: Array<{ value: AdminManagedContentType; label: string }> = [
   { value: 'character', label: 'Personajes' },
@@ -645,6 +647,25 @@ export default function ContentManager() {
                 </div>
                 <button type="button" className={buttonClass + ' min-h-9'} onClick={closeEditor} aria-label="Cerrar editor">Cerrar</button>
               </div>
+              {!draft.isNew && draft.contentId && (
+                <ContentLifecycleBar
+                  resourceType={draft.contentType}
+                  resourceId={draft.contentId}
+                  previewPath={
+                    draft.contentType === 'siteSettings'
+                      ? '/es'
+                      : draft.contentType === 'character' && draft.slug
+                        ? `/es/personajes/${draft.slug}`
+                        : draft.contentType === 'book' && draft.slug
+                          ? `/es/libros/${draft.slug}`
+                          : '/es'
+                  }
+                  onReverted={() => {
+                    void refresh(undefined, showDeleted);
+                    closeEditor();
+                  }}
+                />
+              )}
               {draft.contentType !== 'siteSettings' && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block space-y-1.5">
@@ -663,17 +684,46 @@ export default function ContentManager() {
               )}
               <div className="grid gap-4 sm:grid-cols-2">
                 {Object.entries(draft.payload).filter(([key]) => !['id', 'slug', 'contentType'].includes(key)).map(([key, value]) => (
-                  <FieldValue
-                    key={key}
-                    fieldKey={key}
-                    value={value}
-                    path={[key]}
-                    locked={saving}
-                    onChange={updatePayload}
-                    onUploadingChange={(uploadKey, uploading) => setUploads((current) => ({ ...current, [uploadKey]: uploading }))}
-                  />
+                  key === 'homepageSections' ? (
+                    <div key={key} className="sm:col-span-2 space-y-2">
+                      <span className="block text-sm font-semibold">Bloques reordenables de portada</span>
+                      <HomepageBlocksEditor
+                        sections={resolveHomepageSections(value as ResolvedHomepageSection[])}
+                        onChange={(next) => updatePayload(['homepageSections'], next)}
+                      />
+                    </div>
+                  ) : (
+                    <FieldValue
+                      key={key}
+                      fieldKey={key}
+                      value={value}
+                      path={[key]}
+                      locked={saving}
+                      onChange={updatePayload}
+                      onUploadingChange={(uploadKey, uploading) => setUploads((current) => ({ ...current, [uploadKey]: uploading }))}
+                    />
+                  )
                 ))}
               </div>
+              {!draft.isNew && draft.contentId && (
+                <ContentLifecycleBar
+                  resourceType={draft.contentType}
+                  resourceId={draft.contentId}
+                  previewPath={
+                    draft.contentType === 'siteSettings'
+                      ? '/es'
+                      : draft.contentType === 'character' && draft.slug
+                        ? `/es/personajes/${draft.slug}`
+                        : draft.contentType === 'book' && draft.slug
+                          ? `/es/libros/${draft.slug}`
+                          : '/es'
+                  }
+                  onReverted={() => {
+                    void refresh(undefined, showDeleted);
+                    closeEditor();
+                  }}
+                />
+              )}
               {draft.contentType !== 'siteSettings' && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block space-y-1.5">

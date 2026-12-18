@@ -8,6 +8,8 @@ import { cmsProvider } from '@/lib/cms';
 import { getVideoVoteCounts } from '@/lib/video-votes';
 import { resolveYouTubeChannelSettings } from '@/lib/youtube-channel-settings.server';
 import { generateVideoSchema } from '@curileta/seo';
+import { Clapperboard } from 'lucide-react';
+import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 export const revalidate = 3600;
 
@@ -145,7 +147,17 @@ export default async function VideosPage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-page sm:px-6 lg:px-8">
+        <InteriorPageHero
+          icon={<Clapperboard className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
+          eyebrow={isEn ? 'Official YouTube channel' : 'Canal oficial de YouTube'}
+          eyebrowIcon={<Clapperboard className="h-3.5 w-3.5" />}
+          title={isEn ? 'Adventures' : 'Aventuras'}
+          accentTitle={isEn ? 'on YouTube.' : 'en YouTube.'}
+          description={channelSummary}
+          className="mb-8 sm:mb-10"
+        />
+
         <section
           className="overflow-hidden rounded-2xl bg-[#181818]"
           aria-label={isEn ? 'Channel banner' : 'Banner del canal'}
@@ -165,11 +177,20 @@ export default async function VideosPage({
             className="h-20 w-20 shrink-0 rounded-full object-cover shadow-md sm:h-28 sm:w-28 lg:h-36 lg:w-36"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="text-balance text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl lg:text-4xl">
+            <h2 className="text-balance text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl lg:text-4xl">
               {channelTitle}
-            </h1>
+            </h2>
             <p className="mt-1 text-sm font-medium text-slate-600 dark:text-slate-400">
               <span>{channelHandle}</span>
+              {settings.youtubeSubscriberCount && Number(settings.youtubeSubscriberCount) > 0 && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span>
+                    {new Intl.NumberFormat(locale, { notation: 'compact' }).format(Number(settings.youtubeSubscriberCount))}{' '}
+                    {isEn ? 'subscribers' : 'suscriptores'}
+                  </span>
+                </>
+              )}
               <span aria-hidden="true"> · </span>
               <span>{listedVideosLabel}</span>
             </p>

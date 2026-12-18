@@ -4,6 +4,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import type { SeasonalEvent } from '@curileta/cms';
 import type { ManagedBaseTheme } from '@/lib/events';
 import { EVENT_DECORATIONS, EVENT_PALETTE_PRESETS } from '@/lib/events';
+import { ChristmasSnowOverlay } from '@/components/ChristmasSnowOverlay';
+import { ChristmasAmbientEvents } from '@/components/ChristmasAmbientEvents';
 import { removeBrowserStorageValue, setBrowserStorageValue, useBrowserStorageValue, useClientHydrated } from '@/lib/browser-storage';
 
 interface SeasonalThemeContextType {
@@ -266,7 +268,21 @@ function SeasonalDecorations({ event, active, motionEnabled }: { event: Seasonal
     return () => window.removeEventListener('resize', evaluateScreen);
   }, []);
 
-  if (!active || !effects?.decorationsEnabled || !decorationItems.length || effects.decorationCount <= 0) return null;
+  if (!active || !effects?.decorationsEnabled || effects.decorationCount <= 0) return null;
+  if (event?.themeKey === 'christmas') {
+    const intensity = Math.max(0.5, Math.min(1.4, (effects.decorationCount || 16) / 16));
+    return (
+      <>
+        <div aria-hidden="true" className="seasonal-decoration-layer seasonal-scene seasonal-scene--christmas">
+          <span className="seasonal-theme-frame" />
+          <span className="seasonal-blizzard-mist" />
+        </div>
+        <ChristmasSnowOverlay active={active} motionEnabled={motionEnabled} intensity={intensity} />
+        <ChristmasAmbientEvents active={active} motionEnabled={motionEnabled} />
+      </>
+    );
+  }
+  if (!decorationItems.length) return null;
   const maxDecorations = isMobile ? 8 : 24;
   const count = Math.min(effects.decorationCount, maxDecorations);
   const speed = effects.decorationSpeed === 'quick' ? 15 : effects.decorationSpeed === 'slow' ? 34 : 24;

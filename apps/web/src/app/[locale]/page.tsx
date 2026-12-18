@@ -1,3 +1,4 @@
+import React from 'react';
 import type { Metadata } from 'next';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
@@ -11,6 +12,9 @@ import { BooksScene } from '@/features/home/BooksScene';
 import { TaglineRevealSection } from '@/features/home/TaglineRevealSection';
 import { HomeFaqSection } from '@/features/home/HomeFaqSection';
 import { LandingSeoUniverseIndex } from '@/features/home/LandingSeoUniverseIndex';
+import { ScrollDepthTracker } from '@/features/home/ScrollDepthTracker';
+import { ScrollProgressBar } from '@/components/ScrollProgressBar';
+import { Reveal } from '@/features/home/Reveal';
 import {
   generateSeriesSchema,
   generateCharactersItemListSchema,
@@ -65,6 +69,11 @@ import { getLandingLetters } from '@/lib/letters';
 import { getPublicDestinations } from '@/lib/destinations.server';
 import { getPublishedCharacterMasks } from '@/lib/character-masks.server';
 import { getPublishedEventPrintables } from '@/lib/event-printables.server';
+import { listPublicDownloadables } from '@/lib/downloadables.server';
+import { listPublicSeasonalRiddles } from '@/lib/riddles.server';
+import { HomeDownloadablesSection } from '@/features/home/HomeDownloadablesSection';
+import { HomeRiddlesSection } from '@/features/home/HomeRiddlesSection';
+import { HomeUpcomingEpisodeSection } from '@/features/home/HomeUpcomingEpisodeSection';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com';
 
@@ -199,6 +208,8 @@ export default async function HomePage({
     bookCatalogSettings,
     authorPages,
     characterMasks,
+    downloadables,
+    seasonalRiddles,
   ] = await Promise.all([
     getPublicDestinations(locale),
     cmsProvider.getCharacters(locale),
@@ -217,6 +228,8 @@ export default async function HomePage({
     getBookCatalogSettings(),
     getAuthorPages(),
     getPublishedCharacterMasks(),
+    listPublicDownloadables({ locale }),
+    listPublicSeasonalRiddles(),
   ]);
 
   const displayBooks = mergeBookCatalog(books, bookCatalogSettings);
@@ -232,14 +245,17 @@ export default async function HomePage({
 
   const resolvedChannelSettings = await resolveYouTubeChannelSettings(settings);
   const currentTimestamp = getRequestTimestamp();
-  const upcomingCharacters = upcomingCharacterSlugs
-    .map((slug) => characters.find((character) => character.slug === slug))
-    .filter((character): character is (typeof characters)[number] => Boolean(character));
-
   const publishedBooksCount = books.filter(
     (book) => Date.parse(`${book.publicationDate}T23:59:59.999Z`) <= currentTimestamp
   ).length;
   const amazonCountry = null;
+
+  const upcomingCharacters = upcomingCharacterSlugs
+    .map((slug) => characters.find((character) => character.slug === slug))
+    .filter((character): character is (typeof characters)[number] => Boolean(character));
+
+  const configuredSections = resolveHomepageSections(settings.homepageSections);
+  const sectionConfigByKey = new Map(configuredSections.map((s) => [s.key, s]));
 
   const sectionComponents = {
     hero: <HeroScene locale={locale as Locale} settings={settings} publishedBooksCount={publishedBooksCount} />,
@@ -248,13 +264,48 @@ export default async function HomePage({
     globe: <Globe3DSceneDynamic locale={locale as Locale} locations={orderedLocations} milestones={milestones} />,
     radar: <AdventureRadar locale={locale as Locale} locations={locations} milestones={milestones} />,
     letters: <LettersScene locale={locale as Locale} letters={landingLetters} />,
-    characters: <CharacterHubScene locale={locale as Locale} characters={characters} upcomingCharacters={upcomingCharacters} />,
+    characters: (
+      <CharacterHubScene
+        locale={locale as Locale}
+        characters={characters}
+        upcomingCharacters={upcomingCharacters}
+        rankingOnly={true}
+      />
+    ),
     books: (
       <BooksScene locale={locale as Locale} books={featuredBooks} amazonCountry={amazonCountry} imageFrames={imageFrames} currentTimestamp={currentTimestamp}>
         <AuthorLandingFeature locale={locale as Locale} authors={authorPages} books={displayBooks} compact />
       </BooksScene>
     ),
-    videos: <HomeVideoShowcase locale={locale as Locale} videos={videos} settings={resolvedChannelSettings} />,
+    videos: (
+      <HomeVideoShowcase
+        locale={locale as Locale}
+        videos={videos}
+        settings={resolvedChannelSettings}
+        sectionConfig={sectionConfigByKey.get('videos')}
+      />
+    ),
+    downloadables: (
+      <HomeDownloadablesSection
+        locale={locale as Locale}
+        items={downloadables}
+        sectionConfig={sectionConfigByKey.get('downloadables')}
+      />
+    ),
+    riddles: (
+      <HomeRiddlesSection
+        locale={locale as Locale}
+        riddles={seasonalRiddles}
+        sectionConfig={sectionConfigByKey.get('riddles')}
+      />
+    ),
+    upcomingEpisode: (
+      <HomeUpcomingEpisodeSection
+        locale={locale as Locale}
+        titleEs={sectionConfigByKey.get('upcomingEpisode')?.titleEs}
+        titleEn={sectionConfigByKey.get('upcomingEpisode')?.titleEn}
+      />
+    ),
     wallpapers: <WallpapersScene locale={locale as Locale} wallpapers={wallpapers} embedded />,
     roadmap: <GrowingUniverseScene locale={locale as Locale} items={universeRoadmap} />,
     collaborations: <CollaborationsScene locale={locale as Locale} collaborations={collaborations} />,
@@ -262,7 +313,6 @@ export default async function HomePage({
     faq: <HomeFaqSection locale={locale as Locale} />,
     closing: <ClosingScene locale={locale as Locale} />,
   };
-  const configuredSections = resolveHomepageSections(settings.homepageSections);
   const seriesSchema = generateSeriesSchema({
     siteUrl,
     inLanguage: locale,
@@ -311,7 +361,7 @@ export default async function HomePage({
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={characterRankings}>
-      <article className="relative flex w-full flex-col">
+      <article className="landing-dark dark relative flex w-full flex-col">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(seriesSchema) }}
@@ -324,12 +374,24 @@ export default async function HomePage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(destinationsListSchema) }}
         />
+        <ScrollProgressBar />
+        <ScrollDepthTracker />
         {configuredSections
           .filter((section) => section.visible && section.key in sectionComponents)
-          .map((section) => (
-            <div key={section.key} data-home-section={section.key} className="contents">
-              {sectionComponents[section.key as keyof typeof sectionComponents]}
-            </div>
+          .map((section, idx) => (
+            <React.Fragment key={section.key}>
+              {section.key === 'hero' ? (
+                <div data-home-section={section.key} className="contents">
+                  {sectionComponents[section.key as keyof typeof sectionComponents]}
+                </div>
+              ) : (
+                <Reveal delay={Math.min(idx * 40, 160)}>
+                  <div data-home-section={section.key} className="contents">
+                    {sectionComponents[section.key as keyof typeof sectionComponents]}
+                  </div>
+                </Reveal>
+              )}
+            </React.Fragment>
           ))}
       </article>
     </CharacterFavoritesProvider>

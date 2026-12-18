@@ -2,8 +2,8 @@
 
 export function createPixarEarthCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
 

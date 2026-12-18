@@ -8,12 +8,18 @@ import { ArrowRight, Disc3, Music2, Youtube } from 'lucide-react';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
 import { ShareActions } from '@/components/ShareActions';
 import { TrackedAnalyticsLink } from '@/components/TrackedAnalyticsLink';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Songs', description: 'Songs and music releases from the Curileta universe.' }
-    : { title: 'Canciones', description: 'Canciones y publicaciones musicales del universo Curileta.' };
+  return buildPageMetadata({
+    locale,
+    path: '/canciones',
+    titleEs: 'Canciones y banda sonora de Curileta',
+    titleEn: 'Curileta Songs & Soundtracks',
+    descriptionEs: 'Canciones originales y publicaciones musicales del universo Curileta para disfrutar en familia.',
+    descriptionEn: 'Original songs and music releases from the Curileta universe for families.',
+  });
 }
 
 export default async function SongsPage({ params }: { params: Promise<{ locale: string }> }) {

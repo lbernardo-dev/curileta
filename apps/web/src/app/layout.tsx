@@ -19,6 +19,11 @@ const websiteSchema = {
   alternateName: ['Las Aventuras de Curileta', 'Curileta Adventures', 'Curileta — Web Oficial'],
   url: siteUrl,
   inLanguage: ['es', 'en'],
+  creator: {
+    '@type': 'Organization',
+    name: 'RomeroDev Studio',
+    url: 'https://romerodevstudio.com',
+  },
   potentialAction: {
     '@type': 'SearchAction',
     target: `${siteUrl}/es/videos?q={search_term_string}`,
@@ -33,6 +38,7 @@ export const metadata: Metadata = {
   },
   description:
     'Web oficial de Curileta: serie animada infantil original en español y libros de aventuras para familias. Descubre episodios, canciones, dibujos y viajes por el mundo.',
+  creator: 'RomeroDev Studio',
   metadataBase: new URL(siteUrl),
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'Cu5faG3Y2BzA9_A90RDYtacYHvRagDprQaOzKSTY8Kg',
@@ -98,9 +104,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
+                document.documentElement.classList.add('js');
+                document.documentElement.lang = window.location.pathname.startsWith('/en') ? 'en' : 'es';
                 try {
-                  var locale = window.location.pathname.split('/')[1];
-                  document.documentElement.lang = locale === 'en' ? 'en' : 'es';
                   var stored = localStorage.getItem('curileta-theme');
                   var mql = window.matchMedia('(prefers-color-scheme: dark)');
                   var isDark = stored === 'dark' || ((!stored || stored === 'system') && mql.matches);

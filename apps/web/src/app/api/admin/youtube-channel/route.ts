@@ -33,7 +33,18 @@ function validHttpsUrl(value: unknown, allowedHosts?: string[]) {
 function validManagedYouTubeImage(value: unknown, folder: 'avatar' | 'header') {
   if (typeof value !== 'string' || value.length > 2000) return false;
   if (!value.trim()) return true;
-  return getManagedYouTubeMediaPath(value)?.startsWith(`youtube/${folder}/`) === true;
+  if (getManagedYouTubeMediaPath(value)?.startsWith(`youtube/${folder}/`)) return true;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' && (
+      host === 'yt3.googleusercontent.com' ||
+      host === 'i.ytimg.com' ||
+      host.endsWith('.ggpht.com')
+    );
+  } catch {
+    return false;
+  }
 }
 
 export async function GET() {
@@ -46,9 +57,17 @@ export async function GET() {
       youtubeChannelTitle: settings.youtubeChannelTitle || { es: '', en: '' },
       youtubeChannelDescription: settings.youtubeChannelDescription || { es: '', en: '' },
       youtubeChannelTags: settings.youtubeChannelTags || [],
+      youtubeAvatar: undefined,
       youtubeChannelAvatarUrl: settings.youtubeChannelAvatarUrl || '',
       youtubeChannelHeaderUrl: settings.youtubeChannelHeaderUrl || '',
-    } satisfies YouTubeChannelConfig,
+      youtubeChannelId: settings.youtubeChannelId || '',
+      youtubeSubscriberCount: settings.youtubeSubscriberCount || '',
+      youtubeVideoCount: settings.youtubeVideoCount || '',
+      youtubeViewCount: settings.youtubeViewCount || '',
+      youtubePlaylists: settings.youtubePlaylists || [],
+      lastSyncedAt: settings.lastSyncedAt || '',
+      lastSyncSummary: settings.lastSyncSummary || '',
+    } satisfies YouTubeChannelConfig & { youtubeAvatar?: undefined },
   }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
@@ -103,15 +122,19 @@ export async function PUT(request: Request) {
       .maybeSingle();
     if (readError) throw readError;
 
+    const previousConfig = previousSettings?.config as Partial<YouTubeChannelConfig> | null;
+    const mergedConfig: YouTubeChannelConfig = {
+      ...previousConfig,
+      ...config,
+    };
+
     const { error } = await admin.from('youtube_channel_settings').upsert({
       setting_key: 'primary',
-      config: config as unknown as SiteSettings,
+      config: mergedConfig as unknown as SiteSettings,
       updated_by: identity.userId,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'setting_key' });
     if (error) throw error;
-
-    const previousConfig = previousSettings?.config as Partial<YouTubeChannelConfig> | null;
     await removeUnreferencedYouTubeMedia([
       previousConfig?.youtubeChannelAvatarUrl,
       previousConfig?.youtubeChannelHeaderUrl,

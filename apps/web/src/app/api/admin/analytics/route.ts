@@ -17,9 +17,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = createSupabaseAdminClient();
-    const [periodRows, allTimePageViews] = await Promise.all([
+    const [periodRows, allTimePageViews, geoRows] = await Promise.all([
       fetchAnalyticsRows(supabase, since),
       range === 'all' ? Promise.resolve(null) : fetchAnalyticsRows(supabase, null, true),
+      fetchGeoRows(supabase, since),
     ]);
 
     const totals = new Map<string, { event_name: string; path: string; locale: string; event_count: number }>();
@@ -37,6 +38,20 @@ export async function GET(request: NextRequest) {
       countsByEventDay.set(eventDayKey, (countsByEventDay.get(eventDayKey) || 0) + (Number(row.event_count) || 0));
     }
 
+    const countryTotals = new Map<string, number>();
+    const cityTotals = new Map<string, { countryCode: string; city: string; count: number }>();
+    for (const row of geoRows) {
+      const count = Number(row.visit_count) || 0;
+      if (count <= 0) continue;
+      countryTotals.set(row.country_code, (countryTotals.get(row.country_code) || 0) + count);
+      if (row.city) {
+        const cityKey = `${row.country_code}\u0000${row.city}`;
+        const existing = cityTotals.get(cityKey) || { countryCode: row.country_code, city: row.city, count: 0 };
+        existing.count += count;
+        cityTotals.set(cityKey, existing);
+      }
+    }
+
     const totalVisits = (allTimePageViews || periodRows.filter((row) => row.event_name === 'page_view'))
       .reduce((total, row) => total + (Number(row.event_count) || 0), 0);
     const earliestPageView = [...pageViewsByDay.keys()].sort()[0] || null;
@@ -51,6 +66,12 @@ export async function GET(request: NextRequest) {
       earliestActivity,
       totalVisits,
       data: [...totals.values()],
+      geoCountries: [...countryTotals.entries()]
+        .map(([countryCode, count]) => ({ countryCode, count }))
+        .sort((a, b) => b.count - a.count),
+      geoLocations: [...cityTotals.values()]
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 25),
       pageViewsByDay: [...pageViewsByDay.entries()].map(([day, event_count]) => ({ day, event_count })).sort((left, right) => left.day.localeCompare(right.day)),
       eventCountsByDay: [...countsByEventDay.entries()].map(([key, event_count]) => {
         const [event_name, day] = key.split('\u0000');
@@ -89,13 +110,63 @@ async function fetchAnalyticsRows(
   }
 }
 
+async function fetchGeoRows(
+  supabase: ReturnType<typeof createSupabaseAdminClient>,
+  since: string | null,
+) {
+  try {
+    let query = supabase
+      .from('analytics_geo_daily')
+      .select('country_code, city, visit_count');
+    if (since) query = query.gte('day', since);
+    const { data, error } = await query.limit(5000);
+    if (error) return [];
+    return (data || []) as Array<{ country_code: string; city: string; visit_count: number | string }>;
+  } catch {
+    return [];
+  }
+}
+
+function safeDecodeCity(raw: string | null): string {
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80);
+  } catch {
+    return raw.trim().slice(0, 80);
+  }
+}
+
 function dateDaysAgo(isoDate: string, count: number) {
   const date = new Date(`${isoDate}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() - count);
   return date.toISOString().slice(0, 10);
 }
 
+const analyticsIpBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkAnalyticsRateLimit(ip: string): boolean {
+  const now = Date.now();
+  if (analyticsIpBuckets.size > 2000) {
+    for (const [k, v] of analyticsIpBuckets.entries()) {
+      if (v.resetAt < now) analyticsIpBuckets.delete(k);
+    }
+  }
+  const bucket = analyticsIpBuckets.get(ip);
+  if (!bucket || bucket.resetAt < now) {
+    analyticsIpBuckets.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (bucket.count >= 120) return false;
+  bucket.count += 1;
+  return true;
+}
+
 export async function POST(request: NextRequest) {
+  const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'anonymous';
+  if (!checkAnalyticsRateLimit(clientIp)) {
+    return NextResponse.json({ success: false }, { status: 429 });
+  }
+
   let body: { eventName?: unknown; path?: unknown; locale?: unknown; contentType?: unknown; contentSlug?: unknown; turnstileToken?: unknown };
   try {
     const rawBody = await request.text();
@@ -113,7 +184,7 @@ export async function POST(request: NextRequest) {
   const locale = body.locale === 'en' || body.locale === 'es' ? body.locale : '';
   const shareChannels = ['native', 'copy', 'whatsapp', 'telegram', 'email', 'sms', 'facebook', 'linkedin', 'x'];
   const shareEvents = shareChannels.map((channel) => `content_share_${channel}`);
-  const allowedEvents = ['page_view', 'contact_submit', 'book_view', 'book_purchase_click', 'video_play', 'character_view', 'map_destination_open', 'song_play', 'wallpaper_download', 'gallery_download', 'video_vote', ...shareEvents];
+  const allowedEvents = ['page_view', 'contact_submit', 'book_view', 'book_purchase_click', 'video_play', 'character_view', 'map_destination_open', 'song_play', 'wallpaper_download', 'gallery_download', 'video_vote', 'hero_cta_click', 'character_open', 'book_cta_click', 'letter_open', 'faq_open', 'scroll_depth', 'event_printable_download', 'mask_download', 'juegos_play', 'juegos_level_complete', ...shareEvents];
   if (!allowedEvents.includes(eventName) || !locale || !/^\/[a-zA-Z0-9/_-]{0,239}$/.test(rawPath)) {
     return NextResponse.json({ success: false }, { status: 400 });
   }
@@ -130,6 +201,12 @@ export async function POST(request: NextRequest) {
     'song_play',
     'wallpaper_download',
     'gallery_download',
+    'hero_cta_click',
+    'character_open',
+    'book_cta_click',
+    'letter_open',
+    'faq_open',
+    'scroll_depth',
     ...shareEvents,
   ]);
   if (isPrivacyOptOut && aggregateOnlyEvents.has(eventName)) return new NextResponse(null, { status: 204 });
@@ -166,6 +243,16 @@ export async function POST(request: NextRequest) {
       p_locale: locale,
     });
     if (error) throw error;
+    if (eventName === 'page_view') {
+      const country = request.headers.get('x-vercel-ip-country') || request.headers.get('cf-ipcountry') || '';
+      const city = safeDecodeCity(request.headers.get('x-vercel-ip-city'));
+      if (country && /^[a-zA-Z]{2}$/.test(country.trim())) {
+        await supabase.rpc('record_geo_visit', {
+          p_country_code: country.trim().toUpperCase(),
+          p_city: city,
+        }).then(() => undefined, () => undefined);
+      }
+    }
     if (eventName === 'video_vote') {
       revalidatePath(`/${locale}`);
       revalidatePath(`/${locale}/videos`);
@@ -247,6 +334,7 @@ function normalizeAnalyticsPath(path: string, locale: 'es' | 'en') {
     '/contacto',
     '/cookies',
     '/curileta',
+    '/descargables',
     '/destinos',
     '/eventos',
     '/fondos',

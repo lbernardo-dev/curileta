@@ -4,16 +4,23 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { cmsProvider } from '@/lib/cms';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
 import { CharacterFavoriteButton, CharacterFavoritesProvider } from '@/components/CharacterFavoritesProvider';
 import { getCharacterFavoriteRankings } from '@/lib/character-favorites.server';
 import { ArrowRight, BookOpen, Compass, Heart, Map } from 'lucide-react';
+import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Meet Curileta', description: 'Meet Curileta, the curious explorer who follows maps, makes friends, and sends letters home.' }
-    : { title: 'Conoce a Curileta', description: 'Conoce a Curileta, la exploradora curiosa que sigue mapas, hace amigos y envía cartas a casa.' };
+  return buildPageMetadata({
+    locale,
+    path: '/curileta',
+    titleEs: 'Conoce a Curileta',
+    titleEn: 'Meet Curileta',
+    descriptionEs: 'Conoce a Curileta, la exploradora curiosa que sigue mapas, hace amigos y envía cartas a casa.',
+    descriptionEn: 'Meet Curileta, the curious explorer who follows maps, makes friends, and sends letters home.',
+  });
 }
 
 export default async function CuriletaBioPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -37,8 +44,18 @@ export default async function CuriletaBioPage({ params }: { params: Promise<{ lo
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={rankings}>
-    <div className="min-h-screen bg-[var(--background-canvas)] py-12 text-[var(--text-primary)] sm:py-20">
+    <div className="min-h-screen bg-[var(--background-canvas)] pt-page pb-12 text-[var(--text-primary)] sm:pb-20">
       <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
+        <InteriorPageHero
+          icon={<Compass className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
+          eyebrow={character.passportRole?.[locale] || character.passportRole?.es || (isEn ? 'Explorer and mapmaker' : 'Exploradora y cartógrafa')}
+          eyebrowIcon={<Map className="h-3.5 w-3.5" />}
+          title={isEn ? 'Meet' : 'Conoce a'}
+          accentTitle="Curileta."
+          description={quote || (isEn ? 'Explorer, mapmaker and friend of every place on the map.' : 'Exploradora, cartógrafa y amiga de cada rincón del mapa.')}
+          className="mb-10 sm:mb-12"
+        />
+
         <section className="grid overflow-hidden rounded-[2rem] bg-white shadow-[0_24px_80px_rgba(25,57,42,0.12)] ring-1 ring-[#20352c]/10 dark:bg-slate-900 dark:ring-white/10 md:grid-cols-[0.88fr_1.12fr]">
           <div className="relative min-h-[28rem] overflow-hidden bg-transparent sm:min-h-[34rem]">
             <Image
@@ -60,7 +77,7 @@ export default async function CuriletaBioPage({ params }: { params: Promise<{ lo
               <Map className="h-4 w-4" />
               {character.passportRole?.[locale] || character.passportRole?.es}
             </p>
-            <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-6xl">Curileta</h1>
+            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-5xl">Curileta</h2>
             {quote && (
               <blockquote className="mt-5 flex max-w-xl items-center gap-3 text-xl font-medium leading-8 text-emerald-900 dark:text-emerald-200">
                 <CharacterAvatarImage

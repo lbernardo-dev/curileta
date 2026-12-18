@@ -3,6 +3,7 @@ import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
 import { CharacterFavoriteButton, CharacterFavoritesProvider } from '@/components/CharacterFavoritesProvider';
 import { CharacterPassportSpread } from '@/components/CharacterPassportSpread';
 import { ShareActions } from '@/components/ShareActions';
+import { getBookCoverImage } from '@/lib/book-art';
 import { CuriletaFieldJournal } from '@/components/CuriletaFieldJournal';
 import type { Locale } from '@curileta/i18n';
 import type { Book, Character, Location, NarrativeMilestone, Video } from '@curileta/cms';
@@ -76,7 +77,7 @@ export function CuriletaMainProfile({
 
   return (
     <CharacterFavoritesProvider locale={locale} initialRankings={initialRankings}>
-      <div className="min-h-screen bg-slate-50 pb-12 pt-8 text-slate-950 transition-colors duration-500 dark:bg-black dark:text-white sm:pb-16 sm:pt-12">
+      <div className="min-h-screen bg-slate-50 pt-page pb-12 text-slate-950 transition-colors duration-500 dark:bg-black dark:text-white sm:pb-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Link href={`/${locale}/personajes`} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-200 dark:hover:bg-[#181818]">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -195,10 +196,12 @@ export function CuriletaMainProfile({
               </Link>
             </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
-              {relatedBooks.map((book) => (
+              {relatedBooks.map((book) => {
+                const coverImage = getBookCoverImage(book);
+                return (
                 <Link key={book.slug} href={`/${locale}/libros/${book.slug}`} className="group grid overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-[#313131] dark:bg-[#181818]">
                   <div className="relative aspect-[16/7] overflow-hidden bg-slate-100 dark:bg-[#272727]">
-                    <ContentImage src={book.coverImage.url} alt={localized(book.coverImage.alt, locale)} className="h-full w-full object-contain p-3 transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.025]" />
+                    <ContentImage src={coverImage.url} alt={localized(coverImage.alt, locale)} className="h-full w-full object-contain p-3 transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.025]" />
                   </div>
                   <div className="p-5">
                     <span className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">{isEn ? 'The book' : 'El libro'}</span>
@@ -207,7 +210,8 @@ export function CuriletaMainProfile({
                     <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200">{isEn ? 'Open the book page' : 'Ver la ficha del libro'}<ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
                   </div>
                 </Link>
-              ))}
+                );
+              })}
               {relatedEpisodes.map((episode) => (
                 <a key={episode.slug} href={episode.youtubeId ? `https://www.youtube.com/watch?v=${episode.youtubeId}` : `/${locale}/videos`} target={episode.youtubeId ? '_blank' : undefined} rel={episode.youtubeId ? 'noopener noreferrer' : undefined} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 dark:border-[#313131] dark:bg-[#181818]">
                   <div className="relative aspect-video overflow-hidden bg-slate-100 dark:bg-[#272727]">
