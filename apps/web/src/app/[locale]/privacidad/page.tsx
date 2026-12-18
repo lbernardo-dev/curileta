@@ -30,9 +30,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
       <SitePageCard className="border-l-4 border-l-amber-500">
         <h2 className="font-display text-xl font-semibold">{isEn ? 'Responsible party' : 'Responsable del tratamiento'}</h2>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="font-semibold">{isEn ? 'Name' : 'Nombre'}</dt><dd className="mt-1 text-[var(--text-secondary)]">Lester Romero Bernardo</dd></div>
-          <div><dt className="font-semibold">{isEn ? 'Tax ID' : 'NIF'}</dt><dd className="mt-1 text-[var(--text-secondary)]">60679024X</dd></div>
-          <div className="sm:col-span-2"><dt className="font-semibold">{isEn ? 'Postal address' : 'Dirección postal'}</dt><dd className="mt-1 text-[var(--text-secondary)]">Calle Juana María Condesa Lluch 6, Valencia, España</dd></div>
+          <div><dt className="font-semibold">{isEn ? 'Controller' : 'Responsable'}</dt><dd className="mt-1 text-[var(--text-secondary)]">Las Aventuras de Curileta · Lester Romero</dd></div>
+          <div><dt className="font-semibold">{isEn ? 'Location' : 'Ubicación'}</dt><dd className="mt-1 text-[var(--text-secondary)]">{isEn ? 'Valencia, Spain' : 'Valencia, España'}</dd></div>
+          <div className="sm:col-span-2"><dt className="font-semibold">{isEn ? 'Identification notice' : 'Nota identificativa'}</dt><dd className="mt-1 text-[var(--text-secondary)]">{isEn ? 'Additional identification details are available upon legitimate request via email.' : 'Los datos identificativos completos del responsable se facilitan previa solicitud legítima a través del correo de privacidad.'}</dd></div>
           <div><dt className="font-semibold">{isEn ? 'Privacy contact' : 'Contacto de privacidad'}</dt><dd className="mt-1"><a href="mailto:lasaventurasdecurileta@gmail.com" className="text-[var(--seasonal-accent-strong)] underline underline-offset-4">lasaventurasdecurileta@gmail.com</a></dd></div>
         </dl>
       </SitePageCard>
