@@ -48,6 +48,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
   const isEn = locale === 'en';
   const [activeGame, setActiveGame] = useState<GameKey>('labyrinth');
   const [progress, setProgress] = useState<GamesProgressState>(() => createInitialProgress());
+  const [progressHydrated, setProgressHydrated] = useState(false);
   const [muted, setMuted] = useState(false);
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [savingScore, setSavingScore] = useState(false);
@@ -56,6 +57,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       setProgress(loadGamesProgress());
+      setProgressHydrated(true);
     });
     return () => window.cancelAnimationFrame(rafId);
   }, []);
@@ -232,7 +234,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
 
       {/* Active Game + Leaderboard */}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section className="rounded-3xl border border-[#313131] bg-[#12261d] p-5 shadow-2xl sm:p-7">
+        <section key={`${activeGame}-${progressHydrated ? 'hydrated' : 'init'}`} className="rounded-3xl border border-[#313131] bg-[#12261d] p-5 shadow-2xl sm:p-7">
           {activeGame === 'labyrinth' && (
             <LabyrinthGame
               locale={locale}

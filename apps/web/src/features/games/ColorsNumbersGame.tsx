@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { Sparkles } from 'lucide-react';
 import { playError, playLevelUp } from './gameAudio';
+import { GameGuidePanel } from './GameGuidePanel';
 
 interface ColorsNumbersGameProps {
   locale: Locale;
@@ -233,6 +234,23 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
           })}
         </div>
       </div>
+
+      <GameGuidePanel
+        locale={locale}
+        steps={[
+          { visual: '🎨', labelEs: 'Mira el dibujo o mezcla de colores en el centro.', labelEn: 'Look at the color mix or items in the center.' },
+          { visual: '🔢', labelEs: 'Cuenta con calma o piensa qué nuevo color aparece.', labelEn: 'Count carefully or think about the resulting color.' },
+          { visual: '👆1️⃣', labelEs: 'Toca la respuesta correcta o pulsa las teclas 1, 2 o 3.', labelEn: 'Tap the right answer or press keys 1, 2, or 3.' },
+        ]}
+        parentGuide={{
+          ageEs: '4 a 8 años.',
+          ageEn: 'Ages 4 to 8.',
+          skillEs: 'Teoría básica del color, conteo visual y sumas sencillas.',
+          skillEn: 'Basic color mixing, visual counting, and early addition.',
+          tipEs: 'Ideal para contar en voz alta con el dedo sobre la pantalla antes de elegir el número.',
+          tipEn: 'Great for counting aloud while pointing at each icon on the screen before picking an answer.',
+        }}
+      />
 
       <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 text-center shadow-xl">
         <div className="mx-auto mb-6 inline-flex min-h-28 items-center gap-4 rounded-2xl border border-white/10 bg-[#091913] px-8 py-5 text-3xl font-bold tracking-wider text-white sm:text-4xl">

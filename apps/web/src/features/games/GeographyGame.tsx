@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { Sparkles } from 'lucide-react';
 import { playError, playLevelUp } from './gameAudio';
+import { GameGuidePanel } from './GameGuidePanel';
 
 interface GeographyGameProps {
   locale: Locale;
@@ -235,6 +236,23 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
           })}
         </div>
       </div>
+
+      <GameGuidePanel
+        locale={locale}
+        steps={[
+          { visual: '🔍', labelEs: 'Lee la pista de viaje que te da el amigo de Curileta.', labelEn: 'Read the travel clue from Curileta’s friend.' },
+          { visual: '🌍', labelEs: 'Elige el país correcto tocándolo o pulsando 1, 2 o 3.', labelEn: 'Pick the matching country by tapping or pressing 1, 2, or 3.' },
+          { visual: '🧭', labelEs: 'Descubre un dato curioso real de cada parada del mundo.', labelEn: 'Unlock a fun real-world fact at every stop.' },
+        ]}
+        parentGuide={{
+          ageEs: '6 a 12 años.',
+          ageEn: 'Ages 6 to 12.',
+          skillEs: 'Comprensión lectora, cultura general y geografía del mundo.',
+          skillEn: 'Reading comprehension, world cultures, and geography.',
+          tipEs: 'Si el peque aún está empezando a leer, léanle la pista en voz alta y pregúntenle qué animal, comida o monumento le da la pista.',
+          tipEn: 'If your child is still learning to read, read the clue aloud and ask which animal, food, or landmark gives away the country.',
+        }}
+      />
 
       <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 shadow-xl">
         <div className="mx-auto max-w-2xl text-center">
