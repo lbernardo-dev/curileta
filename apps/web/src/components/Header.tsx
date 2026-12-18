@@ -22,6 +22,20 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
 
   const mobileMenuRef = React.useRef<HTMLDivElement>(null);
   const sentinelRef = React.useRef<HTMLDivElement>(null);
+  const headerRef = React.useRef<HTMLElement>(null);
+
+  // Publish the real height of the fixed header (seasonal banner + floating pill)
+  // so interior pages can offset their first section and never sit under the menu.
+  React.useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty('--site-header-h', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   React.useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -111,7 +125,7 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
     <>
       <SkipLink targetId="main-content" label={t.accessibility.skipToContent} />
       <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-6 w-full" />
-      <header className="fixed top-0 inset-x-0 z-50 pointer-events-none flex flex-col">
+      <header ref={headerRef} className="fixed top-0 inset-x-0 z-50 pointer-events-none flex flex-col">
         <div className="pointer-events-auto">
           <SeasonalBanner locale={locale} />
         </div>

@@ -145,7 +145,7 @@ export default async function VideosPage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-page sm:px-6 lg:px-8">
         <section
           className="overflow-hidden rounded-2xl bg-[#181818]"
           aria-label={isEn ? 'Channel banner' : 'Banner del canal'}

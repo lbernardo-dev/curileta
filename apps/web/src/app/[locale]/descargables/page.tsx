@@ -36,7 +36,7 @@ export default async function DescargablesPage({
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-slate-900 dark:bg-[#0c1d17] dark:text-white">
-      <section className="mx-auto max-w-7xl px-5 pb-24 pt-36 sm:px-8 sm:pt-44 lg:px-12">
+      <section className="mx-auto max-w-7xl px-5 pb-24 pt-page sm:px-8 lg:px-12">
         <header className="mb-10 max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
             {isEn ? 'Family & Classroom Resources' : 'Recursos para familias y aulas'}

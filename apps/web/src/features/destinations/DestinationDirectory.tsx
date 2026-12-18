@@ -29,7 +29,7 @@ export function DestinationDirectory({ locale, locations }: { locale: Locale; lo
     setSegment('all');
   }
 
-  return <main id="main-content" className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-28 text-[#20352c] sm:px-8 sm:pt-36 lg:px-12">
+  return <div className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-page text-[#20352c] sm:px-8 lg:px-12">
     <div className="mx-auto max-w-7xl">
       <Link href={`/${locale}`} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">← {isEn ? 'Back to the home page' : 'Volver a la portada'}</Link>
       <header className="mt-8 max-w-3xl">
@@ -59,5 +59,5 @@ export function DestinationDirectory({ locale, locations }: { locale: Locale; lo
         </li>)}
       </ul> : <section className="mt-8 rounded-2xl border border-dashed border-[#cbd6c8] bg-[#fffdf8] px-6 py-12 text-center" aria-live="polite"><Search className="mx-auto h-7 w-7 text-emerald-800" /><h2 className="mt-3 font-display text-xl font-semibold">{isEn ? 'No destinations match those filters' : 'No encontramos destinos con esos filtros'}</h2><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[#5c6b61]">{isEn ? 'Try another search or clear the filters to see the whole journey.' : 'Prueba otra búsqueda o limpia los filtros para recorrer todo el viaje.'}</p><button type="button" onClick={clearFilters} className="mt-4 min-h-10 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">{isEn ? 'Show every destination' : 'Mostrar todos los destinos'}</button></section>}
     </div>
-  </main>;
+  </div>;
 }

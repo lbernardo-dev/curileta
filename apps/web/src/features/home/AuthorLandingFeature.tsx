@@ -2,7 +2,7 @@ import { ContentImage } from '@/components/ContentImage';
 import Link from 'next/link';
 import type { Locale } from '@curileta/i18n';
 import { ArrowRight, Feather, ShieldCheck } from 'lucide-react';
-import type { AuthorPage } from '@/lib/author-pages';
+import { getBookAuthorPage, type AuthorPage } from '@/lib/author-pages';
 import type { Book } from '@curileta/cms';
 import { AuthorStackedBooksDeck } from './AuthorStackedBooksDeck';
 
@@ -126,11 +126,9 @@ export function AuthorLandingFeature({
             const authorName = author.name[locale] || author.name.es;
             const authorBio = author.biography[locale] || author.biography.es;
             const authorQuote = author.quote[locale] || author.quote.es;
-            const authoredBooksCount = books.filter(
-              (book) =>
-                book.author?.trim().toLocaleLowerCase() ===
-                author.author_name.trim().toLocaleLowerCase()
-            ).length;
+            const authoredBooks = books.filter((book) => getBookAuthorPage(book, [author]) !== null);
+            const authorDeckBooks = authoredBooks.length > 0 ? authoredBooks : books;
+            const authoredBooksCount = authoredBooks.length;
 
             return (
               <article className="w-full rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] dark:border-[#313131] dark:bg-[#1F1F1F] sm:p-10 lg:p-12">
@@ -217,7 +215,7 @@ export function AuthorLandingFeature({
                   <div className="lg:pl-4">
                     <AuthorStackedBooksDeck
                       locale={locale}
-                      books={books}
+                      books={authorDeckBooks}
                       authorSlug={author.slug}
                       authorName={authorName}
                     />

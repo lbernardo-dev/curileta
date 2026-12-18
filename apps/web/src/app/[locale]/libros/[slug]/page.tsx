@@ -46,7 +46,7 @@ export async function generateMetadata({
   const book = mergeBookCatalog(baseBooks, settings).find((item) => item.slug === slug) || null;
 
   if (!book) {
-    return { title: 'Libro no encontrado' };
+    return { title: locale === 'en' ? 'Book not found' : 'Libro no encontrado' };
   }
 
   const title = book.title[locale] || book.title.es;
@@ -110,7 +110,7 @@ export default async function BookDetailPage({
   }) : null;
 
   return (
-    <div className="min-h-screen bg-[#000000] pt-28 pb-16 text-white sm:pt-36 sm:pb-24">
+    <div className="min-h-screen bg-[#000000] pt-page pb-16 text-white sm:pb-24">
       {/* Schema.org JSON-LD Script */}
       {jsonLd && <script
         type="application/ld+json"

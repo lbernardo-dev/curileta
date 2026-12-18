@@ -258,8 +258,8 @@ export default function ContactPage({ params }: ContactPageProps) {
   const regularFields = config?.fields.filter((field) => field.type !== 'checkbox') || [];
 
   return (
-    <div className="min-h-screen bg-[#f7f8f3] px-4 pt-28 pb-16 text-slate-900 dark:bg-[#181818] dark:text-white sm:pt-36 sm:pb-24">
-      <main className="mx-auto w-full max-w-4xl">
+    <div className="min-h-screen bg-[#f7f8f3] px-4 pt-page pb-16 text-slate-900 dark:bg-[#181818] dark:text-white sm:pb-24">
+      <div className="mx-auto w-full max-w-4xl">
         <header className="mx-auto mb-12 max-w-2xl text-center">
           <p className="mb-4 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-900 dark:border-[#313131] dark:bg-[#272727] dark:text-emerald-200">
             {isEn ? 'Contact the team' : 'Contacto'}
@@ -363,7 +363,7 @@ export default function ContactPage({ params }: ContactPageProps) {
             )}
           </form>
         )}
-      </main>
+      </div>
     </div>
   );
 }
