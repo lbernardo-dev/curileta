@@ -20,18 +20,36 @@ export function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }:
     const element = ref.current;
     if (!element) return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const revealNow = () => {
       element.classList.add('is-visible');
+    };
+
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      revealNow();
+      return;
+    }
+
+    // If the element is already in or above the viewport (e.g. deep-link or tall mobile sections), reveal immediately
+    const rect = element.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 0.96) {
+      revealNow();
       return;
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        element.classList.add('is-visible');
-        observer.disconnect();
+        if (!entry) return;
+        // Reveal as soon as any pixel enters or has already scrolled past the viewport
+        if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight * 0.96) {
+          revealNow();
+          observer.disconnect();
+        }
       },
-      { rootMargin: '0px 0px -12% 0px', threshold: 0.12 }
+      // threshold: 0 ensures tall stacked mobile sections (>4000px) still trigger immediately
+      { rootMargin: '0px 0px -4% 0px', threshold: 0 },
     );
 
     observer.observe(element);
