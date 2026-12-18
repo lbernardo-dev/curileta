@@ -1230,4 +1230,15 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - Migración `20261218020000_analytics_geo_daily.sql` aplicada en Supabase Production mediante `npx supabase db push`.
-- Código de `WorldVisitsMapCard`, `AdminDashboardClient`, `/admin/estadisticas` y `/api/admin/analytics` verificado con `npx eslint` y `npx tsc --noEmit`. Pendiente de fusión en `main`.
+- Código de `WorldVisitsMapCard`, `AdminDashboardClient`, `/admin/estadisticas` y `/api/admin/analytics` verificado con `npx eslint` y `npx tsc --noEmit`. Integrado en `main` mediante PR #110 (`a0f606b`).
+
+
+## 55. Sincronización completa de identidad YouTube y filtros/agrupación en el gestor de vídeos
+
+### Alcance y funcionamiento
+- **Sincronización de identidad (`apps/web/src/lib/youtube-sync.server.ts`):** eliminada la regla `preserveCustomAvatar`/`preserveCustomHeader` que impedía sobreescribir el avatar y el banner del canal durante `syncYouTubeChannelAndCatalog` cuando existía una imagen previa en `curileta-youtube-media`. Ahora cada sincronización actualiza avatar, cabecera, título, descripción, etiquetas, estadísticas y listas directamente desde YouTube Data API v3.
+- **Panel de Identidad del Canal (`apps/web/src/app/admin/(panel)/youtube/YouTubeChannelEditor.tsx`):** la barra lateral muestra ahora las listas de reproducción sincronizadas (`youtubePlaylists`) con su nombre y recuento de vídeos.
+- **Gestor de Vídeos y Música (`apps/web/src/app/admin/(panel)/youtube/YouTubeContentManager.tsx`):** añadidos contadores por tipo, buscador instantáneo, filtro por lista de reproducción y selector de agrupación (`Lista cronológica`, `Tipo de contenido`, `Lista de reproducción`), mostrando la insignia de lista en cada tarjeta.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit` en `apps/web`. Pendiente de fusión en `main`.

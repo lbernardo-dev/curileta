@@ -15,7 +15,7 @@ interface ChannelConfig {
   youtubeSubscriberCount?: string;
   youtubeVideoCount?: string;
   youtubeViewCount?: string;
-  youtubePlaylists?: Array<{ id: string; title: string; itemCount: number }>;
+  youtubePlaylists?: Array<{ id: string; title: string; itemCount: number; thumbnailUrl?: string }>;
   lastSyncedAt?: string;
   lastSyncSummary?: string;
 }
@@ -267,6 +267,22 @@ export function YouTubeChannelEditor() {
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{config.lastSyncSummary}</p>
               )}
             </div>
+
+            {config.youtubePlaylists && config.youtubePlaylists.length > 0 && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm dark:border-[#313131] dark:bg-[#1f1f1f]">
+                <h2 className="font-bold">Listas de reproducción ({config.youtubePlaylists.length})</h2>
+                <ul className="mt-3 space-y-2.5">
+                  {config.youtubePlaylists.map((pl) => (
+                    <li key={pl.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-[#181818]">
+                      <span className="truncate font-medium text-slate-800 dark:text-slate-200">{pl.title}</span>
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        {pl.itemCount} vídeos
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </aside>
         </div>
       )}
