@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@curileta/i18n';
@@ -135,6 +136,32 @@ export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = 
             <Link href={`/${locale}/legal`} className={linkClass}>{isEn ? 'Legal notice' : 'Aviso legal'}</Link>
             <Link href={`/${locale}/accesibilidad`} className={linkClass}>{isEn ? 'Accessibility' : 'Accesibilidad'}</Link>
           </nav>
+        </div>
+
+        <div className={`mt-6 flex flex-col items-center justify-center border-t pt-6 text-center ${isHome ? 'border-white/10' : 'border-[#e2e7dd] dark:border-slate-800'}`}>
+          <a
+            href="https://romerodevstudio.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="RomeroDev Studio — https://romerodevstudio.com"
+            className={`group inline-flex min-h-11 items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 active:scale-95 focus-visible:outline-none focus-visible:ring-2 ${
+              isHome
+                ? 'text-[var(--landing-ink-muted)] hover:bg-white/5 hover:text-[var(--landing-ink)] focus-visible:ring-[var(--landing-focus)]'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-emerald-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+            }`}
+          >
+            <Image
+              src="/images/brand/romerodev-studio-logo.png"
+              alt="RomeroDev Studio"
+              width={28}
+              height={28}
+              className="h-7 w-7 rounded-lg object-cover shadow-sm transition-transform duration-300 group-hover:scale-105"
+            />
+            <span>
+              {isEn ? 'Built by ' : 'Desarrollado por '}
+              <strong className="font-bold">RomeroDev Studio</strong>
+            </span>
+          </a>
         </div>
       </div>
     </footer>

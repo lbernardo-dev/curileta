@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -233,6 +234,23 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
                 <LogOut className="h-4 w-4" />
               </button>
             </div>
+
+            <a
+              href="https://romerodevstudio.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="RomeroDev Studio — https://romerodevstudio.com"
+              className="mt-4 flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition active:scale-95 hover:border-emerald-400 hover:text-slate-900 dark:border-[#313131] dark:bg-[#181818] dark:text-slate-300 dark:hover:text-white"
+            >
+              <Image
+                src="/images/brand/romerodev-studio-logo.png"
+                alt="RomeroDev Studio"
+                width={24}
+                height={24}
+                className="h-6 w-6 rounded-md object-cover"
+              />
+              <span className="truncate">RomeroDev Studio</span>
+            </a>
           </div>
         </aside>
 
