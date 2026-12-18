@@ -410,3 +410,8 @@ Then build section by section per A6.
 - Distingue expresamente entre código presente localmente, cambios pendientes de aplicar, configuración solo declarada y servicios o despliegues verificados. No describas como activo en producción algo que no se haya comprobado allí.
 - No incluyas valores de secretos, tokens, contraseñas, claves privadas ni datos personales de clientes. Las variables se documentan solo por nombre; los datos personales del titular se mantienen únicamente donde sean necesarios para el aviso público aprobado.
 - Actualiza los enlaces de `README.md` si cambia la ubicación de la referencia. No añadas archivos temporales, basura del sistema ni ficheros `._*` a la documentación o al control de versiones.
+
+## Mantenimiento obligatorio del Instalador Web y Backups
+
+- Mantén `apps/web/src/lib/installer-manifest.ts`, `apps/web/src/lib/backup.server.ts`, `apps/web/src/features/installer/InstallerWizard.tsx` y `scripts/build-installer-package.mjs` 100% actualizados ante cada cambio del proyecto.
+- En el mismo cambio que añada o modifique variables de entorno (`process.env.*`), tablas de base de datos, migraciones SQL en `supabase/migrations/`, buckets de Storage o cron jobs en `vercel.json`, actualiza `SCHEMA_VERSION`, `INSTALLER_ENV_FIELDS`, `BACKUP_TABLES` y `REQUIRED_STORAGE_BUCKETS` en `apps/web/src/lib/installer-manifest.ts` (y `requiredTables` en `/admin/sistema/page.tsx`). No esperes a que el usuario lo solicite.

@@ -1241,4 +1241,25 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - **Gestor de Vídeos y Música (`apps/web/src/app/admin/(panel)/youtube/YouTubeContentManager.tsx`):** añadidos contadores por tipo, buscador instantáneo, filtro por lista de reproducción y selector de agrupación (`Lista cronológica`, `Tipo de contenido`, `Lista de reproducción`), mostrando la insignia de lista en cada tarjeta.
 
 ### Estado comprobado y limitaciones
-- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit` en `apps/web`. Pendiente de fusión en `main`.
+- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit` en `apps/web`. Integrado en `main` mediante PR #111 (`46a2d1e`).
+
+
+## 56. Instalador Web (`/install`), Empaquetador Portátil y Backups Manuales/Automáticos (24h Incremental)
+
+### Alcance y funcionamiento
+- **Base de datos y almacenamiento (`supabase/migrations/20261218030000_system_backups.sql`):**
+  - Crea `public.system_backups` (`id`, `kind`, `base_backup_id`, `since_at`, `schema_version`, `row_count`, `byte_size`, `tables_summary`, `storage_path`, `created_by`, `created_at`) con RLS habilitado y acceso exclusivo `service_role`.
+  - Crea el bucket privado `curileta-backups` para almacenar copias en formato `curileta-backup-v1` (JSON).
+- **Motor de Backups (`apps/web/src/lib/backup.server.ts`) y Cron 24h:**
+  - `createDatabaseBackup`: soporta modo `full` e `incremental` (exporta filas nuevas/modificadas desde el último backup y tablas de configuración completas; si no existe backup previo, promueve automáticamente a `full`).
+  - `GET /api/admin/backups`, `POST /api/admin/backups` y `GET /api/admin/backups/[id]/download` protegidos con `requireAdmin(['owner', 'admin'])`.
+  - `GET /api/cron/backup` programado cada 24h (`"0 3 * * *"`) en `apps/web/vercel.json`, protegido con `Authorization: Bearer ${CRON_SECRET}`.
+  - UI integrada en `/admin/sistema` mediante `BackupsManager.tsx`.
+- **Instalador Web (`/install`, `InstallerWizard.tsx`, `installer-manifest.ts`):**
+  - Protegido mediante `assertInstallerAccess()`: abierto únicamente si faltan las credenciales iniciales de Supabase (`isInitialInstallMode()`); si la instancia ya está instalada, exige rol `owner`.
+  - Endpoints: `POST /api/installer/test-connection`, `POST /api/installer/import-backup` (restaura backups `curileta-backup-v1` tabla por tabla vía `upsert`) y `GET /api/installer/schema` (descarga `curileta-schema-<version>.sql` consolidado).
+  - Empaquetador portátil: `scripts/build-installer-package.mjs` genera `dist/curileta-installer/` con código fuente, `apps/web/public`, `schema-bundle.sql` y guía de arranque.
+
+### Estado comprobado y limitaciones
+- Migración `20261218030000_system_backups.sql` aplicada en Supabase Production mediante `npx supabase db push`.
+- Regla obligatoria añadida en `AGENTS.md` para mantener `installer-manifest.ts`, `backup.server.ts` y el instalador actualizados ante cualquier cambio del proyecto.
