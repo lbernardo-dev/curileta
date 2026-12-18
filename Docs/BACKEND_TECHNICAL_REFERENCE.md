@@ -1314,6 +1314,6 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - Limpieza de lint: eliminados import/variables sin uso en `ClosingScene.tsx`, `homepage-sections.ts` y `riddles.server.ts`.
 
 ### Estado comprobado y limitaciones
-- Cambios verificados localmente en la rama `fix/security-seo-hardening`; la integración en `main` y el despliegue en Vercel deben confirmarse tras la fusión y no asumirse hasta comprobar el deployment.
+- Integrado en `main` mediante PR #119 (squash `df0d77f`). CI de `main` ("Lint, Typecheck, Test & Build") en verde y despliegue Vercel Production verificado con estado `success` el 2026-12-18.
 - Fuera de este bloque: rate limiting distribuido (login, MFA, contacto y recuperación siguen en memoria por instancia), CSP con nonce/hash sin `unsafe-inline`/`unsafe-eval`, `Cache-Control` explícito en `/api/v1/*`, throttling de `POST /api/downloadables` y suite de pruebas de la web.
 
