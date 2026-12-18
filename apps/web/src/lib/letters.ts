@@ -62,6 +62,7 @@ export function getLandingLetters(letters: LetterItem[]): LetterItem[] {
       ...letter,
       publicationStatus: 'public',
       episodeUrl: safeEpisodeUrl(letter.episodeUrl),
+      audioUrl: letter.audioUrl || undefined,
       photos: (letter.photos || [])
         .filter((photo) => (photo.visibility || 'public') === 'public' || photo.visibility === 'censored')
         .map((photo) => (photo.visibility === 'censored' ? censoredPhoto(photo) : publicPhoto(photo))),

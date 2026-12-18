@@ -86,7 +86,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'No tienes acceso al panel.' }, { status: 403 });
     }
 
-    return NextResponse.json({ success: true });
+    const { data: factorsData } = await auth.auth.mfa.listFactors();
+    const verifiedTotp = factorsData?.totp?.find((f) => f.status === 'verified');
+    if (verifiedTotp) {
+      return NextResponse.json({
+        success: true,
+        mfaRequired: true,
+        factorId: verifiedTotp.id,
+      });
+    }
+
+    return NextResponse.json({ success: true, mfaRequired: false });
   } catch {
     return NextResponse.json(
       { success: false, error: 'El acceso al panel todavía no está configurado.' },

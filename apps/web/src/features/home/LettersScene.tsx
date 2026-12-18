@@ -6,16 +6,17 @@ import { Locale } from '@curileta/i18n';
 import type { LetterItem } from '@curileta/cms';
 import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
 import { SectionEmblem } from '@/components/SectionEmblem';
+import { analytics } from '@curileta/analytics';
 import {
-  Mail,
+  Camera,
+  CaretLeft,
+  CaretRight,
+  EnvelopeSimple,
+  Heart,
+  LockKey,
   MapPin,
   Stamp,
-  Heart,
-  ChevronLeft,
-  ChevronRight,
-  Camera,
-  LockKeyhole,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 
 interface LettersSceneProps {
   locale: Locale;
@@ -69,6 +70,7 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
     const prev = (activeIndex - 1 + letters.length) % letters.length;
     setSelectedLetterId(letters[prev].id);
     setActivePhotoIndex(0);
+    analytics.track({ name: 'letter_open', properties: { letterId: letters[prev].id } });
   };
 
   const handleNext = () => {
@@ -76,6 +78,7 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
     const next = (activeIndex + 1) % letters.length;
     setSelectedLetterId(letters[next].id);
     setActivePhotoIndex(0);
+    analytics.track({ name: 'letter_open', properties: { letterId: letters[next].id } });
   };
 
   if (!letter) {
@@ -89,18 +92,18 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
   const activePhotoIsCensored = isCensored || activePhoto?.visibility === 'censored';
 
   return (
-    <section id="escena-cartas" className="relative z-10 overflow-hidden border-t border-[var(--border-subtle)] bg-[#FBF7EE] px-5 py-24 text-slate-900 transition-colors duration-500 dark:border-[#272727] dark:bg-[#1B1915] dark:text-white sm:px-8 sm:py-28 lg:px-12">
+    <section id="escena-cartas" className="landing-section relative overflow-hidden border-t border-white/10 px-5 py-24 text-[var(--landing-ink)] sm:px-8 sm:py-28 lg:px-12">
       <div className="mx-auto max-w-7xl">
         {/* Encabezado */}
         <div className="mx-auto mb-14 max-w-3xl text-center">
-          <SectionEmblem icon={Mail} tone="amber" label={isEn ? "Expedition's mail chest" : 'Baúl postal de la expedición'} />
+          <SectionEmblem icon={EnvelopeSimple} tone="amber" label={isEn ? "Expedition's mail chest" : 'Baúl postal de la expedición'} />
           <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-slate-950 dark:text-white sm:text-5xl lg:text-6xl">
             {isEn ? 'Letters to Pompón.' : 'Cartas a Pompón.'}{' '}
-            <span className="block text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-rose-500 to-sky-500 dark:from-amber-300 dark:via-rose-300 dark:to-sky-300">
+            <span className="block text-amber-300">
               {isEn ? 'Words that crossed oceans.' : 'Palabras que cruzaron océanos.'}
             </span>
           </h2>
-          <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg">
+          <p className="mt-4 text-base leading-7 text-[var(--landing-ink-muted)] sm:text-lg">
             {isEn
               ? '«Don’t be sad, Pompón: I will write to you whenever I reach a new land». Read all the genuine letters written by Curileta from across the globe.'
               : '«No estés triste, Pompón: te enviaré una carta siempre que llegue a un nuevo sitio». Lee las cartas auténticas escritas por Curileta desde cada rincón del planeta.'}
@@ -120,6 +123,7 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                 onClick={() => {
                   setSelectedLetterId(item.id);
                   setActivePhotoIndex(0);
+                  analytics.track({ name: 'letter_open', properties: { letterId: item.id } });
                 }}
                 className={`flex-shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition-all duration-300 flex items-center gap-2 border cursor-pointer ${
                   isSelected
@@ -127,7 +131,7 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                     : 'bg-white dark:bg-[#181818] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#313131] hover:border-amber-400/50 hover:bg-amber-50/50 dark:hover:bg-[#272727]'
                 }`}
               >
-                <span className="font-mono text-[10px] opacity-70">#{idx + 1}</span>
+                <span className="font-mono text-xs opacity-70">#{idx + 1}</span>
                 <span>{countryName}</span>
               </button>
             );
@@ -137,33 +141,33 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
         {/* Escaparate Central: la carta física y sus recuerdos */}
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
           {/* Columna Izquierda: Carta Postal estilo Parchment (7 cols) */}
-          <article className="relative flex flex-col overflow-hidden rounded-lg border border-[#dcc8a2] bg-[#fffaf0] p-6 shadow-[0_18px_52px_rgba(103,77,39,0.15)] before:pointer-events-none before:absolute before:inset-3 before:rounded-md before:border before:border-[#eadcc2] before:content-[''] sm:p-10 lg:col-span-7 lg:h-full lg:min-h-[50rem]">
+          <article key={letter.id} className="letter-page relative flex origin-left flex-col overflow-hidden rounded-lg border border-[#dcc8a2] bg-[#fffaf0] p-6 shadow-[0_18px_52px_rgba(103,77,39,0.15)] [transform-style:preserve-3d] before:pointer-events-none before:absolute before:inset-3 before:rounded-md before:border before:border-[#eadcc2] before:content-[''] sm:p-10 lg:col-span-7 lg:h-full lg:min-h-[50rem] lg:[transform:rotateY(2deg)]">
             <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-full w-2 bg-[#eadcc2]/70" />
             {/* Trama de matasellos vintage de fondo */}
             <div className="pointer-events-none absolute right-5 top-5 z-0 opacity-80 sm:right-7 sm:top-7">
               <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-dashed border-amber-700/40 flex flex-col items-center justify-center p-2 transform rotate-12">
-                <span className="text-[8px] sm:text-[9px] font-black uppercase text-amber-800 text-center leading-tight">
+                <span className="text-xs sm:text-xs font-bold uppercase text-amber-800 text-center leading-tight">
                   {postmark}
                 </span>
                 <Stamp className="w-5 h-5 sm:w-6 sm:h-6 text-amber-800 my-0.5" />
-                <span className="text-[8px] font-mono text-amber-800">CURILETA POST</span>
+                <span className="text-xs font-mono text-amber-800">CURILETA POST</span>
               </div>
             </div>
 
             {/* Sello Postal Oficial */}
             {isCensored && (
-              <div className="absolute left-6 top-6 z-20 inline-flex -rotate-3 items-center gap-2 rounded-md border-2 border-rose-800 bg-[#272727] px-3 py-2 text-xs font-black uppercase tracking-widest text-rose-200 shadow-lg sm:left-10 sm:top-8">
-                <LockKeyhole className="h-4 w-4" />
+              <div className="absolute left-6 top-6 z-20 inline-flex -rotate-3 items-center gap-2 rounded-md border-2 border-rose-800 bg-[#272727] px-3 py-2 text-xs font-bold uppercase tracking-widest text-rose-200 shadow-lg sm:left-10 sm:top-8">
+                <LockKey className="h-4 w-4" />
                 <span>{isEn ? 'Classified document' : 'Documento clasificado'}</span>
               </div>
             )}
             <div className={`relative z-10 mb-8 flex items-start justify-between pr-16 sm:pr-24 ${isCensored ? 'pt-12 sm:pt-16' : ''}`}>
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase bg-amber-100 text-amber-900 border border-amber-300">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-widest uppercase bg-amber-100 text-amber-900 border border-amber-300">
                   <MapPin className="w-3 h-3 text-amber-700" />
                   <span>{letter.city[locale] || letter.city.es}</span>
                 </div>
-                <h3 className="text-2xl sm:text-3xl font-black text-[#33291e]">
+                <h3 className="text-2xl sm:text-3xl font-bold text-[#33291e]">
                   {letter.country[locale] || letter.country.es}
                 </h3>
               </div>
@@ -173,9 +177,9 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                 className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg shadow-lg flex flex-col items-center justify-between p-2 border-2 border-dashed border-white transform rotate-3"
                 style={{ backgroundColor: letter.postageColor }}
               >
-                <span className="text-[8px] font-black text-white uppercase tracking-tighter">AIR MAIL</span>
+                <span className="text-xs font-bold text-white uppercase tracking-tighter">AIR MAIL</span>
                 <span className="text-xl sm:text-2xl">🦎</span>
-                <span className="text-[9px] font-mono font-bold text-white">0{letter.order}¢</span>
+                <span className="text-xs font-mono font-bold text-white">0{letter.order}¢</span>
               </div>
             </div>
 
@@ -190,29 +194,29 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
               {isCensored ? (
                 <div className="relative flex h-full min-h-72 flex-col justify-between gap-6 overflow-hidden rounded-lg border border-[#858477] bg-[#e7e3d8] p-6 text-[#252a27] shadow-inner sm:p-8" aria-label={isEn ? 'The letter text is classified' : 'El texto de la carta está clasificado'}>
                   <div aria-hidden="true" className="pointer-events-none absolute inset-2 border border-[#c2bdaf]" />
-                  <div className="relative flex items-center justify-between border-b border-[#a8a394] pb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#626358]">
+                  <div className="relative flex items-center justify-between border-b border-[#a8a394] pb-3 font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#626358]">
                     <span>{isEn ? 'Expedition archive' : 'Archivo de expedición'}</span>
                     <span>FOLIO {String(letter.order).padStart(2, '0')}</span>
                   </div>
                   <div className="relative flex flex-wrap items-center justify-between gap-5">
                     <div className="max-w-md">
-                      <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#9a3434]">{isEn ? 'Restricted access · sealed file' : 'Acceso restringido · archivo sellado'}</p>
-                      <h4 className="text-2xl font-black uppercase leading-tight tracking-wide text-[#252a27] sm:text-3xl">{isEn ? 'Classified letter' : 'Carta clasificada'}</h4>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#9a3434]">{isEn ? 'Restricted access · sealed file' : 'Acceso restringido · archivo sellado'}</p>
+                      <h4 className="text-2xl font-bold uppercase leading-tight tracking-wide text-[#252a27] sm:text-3xl">{isEn ? 'Classified letter' : 'Carta clasificada'}</h4>
                       <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#56574e]">{isEn ? 'The full message remains sealed until the expedition reveals its story.' : 'El mensaje completo permanece bajo sello hasta que la expedición revele su historia.'}</p>
                     </div>
-                    <div aria-hidden="true" className="flex h-24 w-24 rotate-[-9deg] flex-col items-center justify-center rounded-full border-[3px] border-[#a13c36]/75 text-center text-[9px] font-black uppercase leading-tight tracking-[0.15em] text-[#9a3434]">
-                      <LockKeyhole className="mb-1 h-5 w-5" />
+                    <div aria-hidden="true" className="flex h-24 w-24 rotate-[-9deg] flex-col items-center justify-center rounded-full border-[3px] border-[#a13c36]/75 text-center text-xs font-bold uppercase leading-tight tracking-[0.15em] text-[#9a3434]">
+                      <LockKey className="mb-1 h-5 w-5" />
                       <span>{isEn ? 'SEALED' : 'BAJO SELLO'}</span>
                       <span>{isEn ? 'DO NOT OPEN' : 'NO ABRIR'}</span>
                     </div>
                   </div>
                   <div className="relative space-y-3 border-y border-[#a8a394] py-5" aria-hidden="true">
-                    <div className="flex items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Message' : 'Mensaje'}</span><span className="h-3 flex-1 rounded-sm bg-[#252a27]" /></div>
-                    <div className="flex items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Coordinates' : 'Coordenadas'}</span><span className="h-3 w-4/5 rounded-sm bg-[#252a27]" /></div>
-                    <div className="flex items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Discovery' : 'Hallazgo'}</span><span className="h-3 w-11/12 rounded-sm bg-[#252a27]" /></div>
-                    <div className="flex items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Signature' : 'Firma'}</span><span className="h-3 w-2/3 rounded-sm bg-[#252a27]" /></div>
+                    <div className="flex items-center gap-3 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Message' : 'Mensaje'}</span><span className="h-3 flex-1 rounded-sm bg-[#252a27]" /></div>
+                    <div className="flex items-center gap-3 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Coordinates' : 'Coordenadas'}</span><span className="h-3 w-4/5 rounded-sm bg-[#252a27]" /></div>
+                    <div className="flex items-center gap-3 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Discovery' : 'Hallazgo'}</span><span className="h-3 w-11/12 rounded-sm bg-[#252a27]" /></div>
+                    <div className="flex items-center gap-3 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#626358]"><span className="w-20 shrink-0">{isEn ? 'Signature' : 'Firma'}</span><span className="h-3 w-2/3 rounded-sm bg-[#252a27]" /></div>
                   </div>
-                  <div className="relative flex items-center justify-between gap-3 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#626358]">
+                  <div className="relative flex items-center justify-between gap-3 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#626358]">
                     <span>{isEn ? 'Original held in the forest archive' : 'Original custodiado en el archivo del bosque'}</span>
                     <span className="shrink-0 text-[#9a3434]">{isEn ? 'CLASSIFIED' : 'CLASIFICADO'}</span>
                   </div>
@@ -229,6 +233,14 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                     <path d="M36 0V400" fill="none" stroke="#c77b68" strokeOpacity=".22" strokeWidth="1" />
                   </svg>
                   <div className="relative space-y-4 pl-3 sm:pl-6">
+                    {letter.audioUrl && (
+                      <div className="rounded-xl border border-amber-300/70 bg-amber-50/90 p-3 font-sans">
+                        <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+                          🎧 {isEn ? 'Listen to this letter' : 'Escuchar carta narrada'}
+                        </p>
+                        <audio key={letter.audioUrl} controls preload="none" src={letter.audioUrl} className="h-9 w-full" />
+                      </div>
+                    )}
                     <p className="font-sans text-lg font-bold text-amber-800">
                       {letter.greeting[locale] || letter.greeting.es}
                     </p>
@@ -249,20 +261,20 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                 onClick={handlePrev}
                 className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <CaretLeft className="w-4 h-4" />
                 <span>{isEn ? 'Previous Letter' : 'Carta Anterior'}</span>
               </button>
 
-              <span className="font-mono text-xs font-black text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                 {activeIndex + 1} / {letters.length}
               </span>
 
               <button
                 onClick={handleNext}
-                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
               >
                 <span>{isEn ? 'Next Letter' : 'Siguiente Carta'}</span>
-                <ChevronRight className="w-4 h-4" />
+                <CaretRight className="w-4 h-4" />
               </button>
             </div>
           </article>
@@ -271,7 +283,7 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
           <aside className="flex flex-col gap-6 lg:col-span-5 lg:h-full lg:min-h-[50rem]">
             <div className="flex flex-col rounded-[2rem] border border-slate-200 bg-white/80 p-6 shadow-xl backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-8 lg:flex-1">
               <div className="flex items-center justify-between mb-4">
-                <div className="inline-flex items-center gap-2 text-xs font-black uppercase text-amber-700 dark:text-amber-400 tracking-wider">
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase text-amber-700 dark:text-amber-400 tracking-wider">
                   <Camera className="w-4 h-4 text-amber-500" />
                   <span>{isEn ? 'Photos Attached in Envelope' : 'Fotos Adjuntas en el Sobre'}</span>
                 </div>
@@ -288,9 +300,9 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                     type="button"
                     aria-pressed={activePhotoIndex === pIdx}
                     onClick={() => setActivePhotoIndex(pIdx)}
-                    className={`flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       activePhotoIndex === pIdx
-                        ? 'bg-amber-400 text-slate-950 font-black'
+                        ? 'bg-amber-400 text-slate-950 font-bold'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -313,22 +325,22 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                         <div aria-hidden="true" className="absolute inset-0 bg-[#77766b]" />
                       )}
                       <div aria-hidden="true" className="absolute inset-0 bg-[#20251f]/65" />
-                      <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-white/90 sm:inset-x-5 sm:top-5">
+                      <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3 font-mono text-xs font-bold uppercase tracking-[0.16em] text-white/90 sm:inset-x-5 sm:top-5">
                         <span>{isEn ? 'Recovered field image' : 'Imagen de campo recuperada'}</span>
                         <span className="rounded-sm border border-white/40 px-2 py-1">{isEn ? 'File sealed' : 'Archivo sellado'}</span>
                       </div>
                       <div aria-hidden="true" className="absolute inset-x-[8%] top-[39%] h-3 -rotate-2 rounded-sm bg-[#161a17]/90 shadow-[0_8px_0_rgba(22,26,23,0.82),0_-8px_0_rgba(22,26,23,0.82)]" />
-                      <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 rotate-[-11deg] flex-col items-center justify-center rounded-full border-[3px] border-[#e0b39d]/90 text-center text-[9px] font-black uppercase leading-tight tracking-[0.16em] text-[#ffe3d5] shadow-lg sm:h-28 sm:w-28">
-                        <LockKeyhole className="mb-1 h-5 w-5" />
+                      <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 rotate-[-11deg] flex-col items-center justify-center rounded-full border-[3px] border-[#e0b39d]/90 text-center text-xs font-bold uppercase leading-tight tracking-[0.16em] text-[#ffe3d5] shadow-lg sm:h-28 sm:w-28">
+                        <LockKey className="mb-1 h-5 w-5" />
                         <span>{isEn ? 'Classified' : 'Clasificado'}</span>
                         <span>{isEn ? 'Do not disclose' : 'No revelar'}</span>
                       </div>
                       <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 sm:inset-x-5 sm:bottom-5">
                         <div>
-                          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">{isEn ? 'Expedition evidence' : 'Evidencia de expedición'}</p>
-                          <p className="mt-1 text-sm font-black uppercase tracking-[0.08em]">{isEn ? 'Contents withheld' : 'Contenido reservado'}</p>
+                          <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-white/75">{isEn ? 'Expedition evidence' : 'Evidencia de expedición'}</p>
+                          <p className="mt-1 text-sm font-bold uppercase tracking-[0.08em]">{isEn ? 'Contents withheld' : 'Contenido reservado'}</p>
                         </div>
-                        <span className="rounded-sm bg-[#a13c36] px-2 py-1 font-mono text-[9px] font-black uppercase tracking-wider text-white">{String(letter.order).padStart(2, '0')} / {String(activePhotoIndex + 1).padStart(2, '0')}</span>
+                        <span className="rounded-sm bg-[#a13c36] px-2 py-1 font-mono text-xs font-bold uppercase tracking-wider text-white">{String(letter.order).padStart(2, '0')} / {String(activePhotoIndex + 1).padStart(2, '0')}</span>
                       </div>
                     </div>
                     <p className="pt-3 text-xs leading-relaxed text-slate-700 sm:text-sm">
@@ -353,7 +365,7 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                       </>
                     )}
                     <div className="relative z-10 flex items-start justify-between gap-3">
-                      <span className="self-start rounded-full bg-[#fffaf0] px-2 py-1 text-[9px] font-mono font-bold uppercase text-[#4f4634] shadow-sm">
+                      <span className="self-start rounded-full bg-[#fffaf0] px-2 py-1 text-xs font-mono font-bold uppercase text-[#4f4634] shadow-sm">
                         {isEn ? activePhoto.tagEn || PHOTO_TAGS_EN[activePhoto.tag] || activePhoto.tag : activePhoto.tag}
                       </span>
                       {!activePhoto.imageUrl && <Camera aria-hidden="true" className="h-5 w-5 text-[#fffaf0] drop-shadow" />}
@@ -384,9 +396,9 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
             </div>
 
             {/* Cuadro de Amistad y Hogar con el avatar de Pompón */}
-            <div className="bg-gradient-to-br from-amber-50 via-sky-50/40 to-teal-50 dark:from-sky-950/70 dark:via-slate-900 dark:to-emerald-950/70 border-2 border-sky-300 dark:border-sky-500/40 rounded-[2rem] p-6 sm:p-8 backdrop-blur-xl shadow-xl dark:shadow-2xl relative overflow-hidden group">
+            <div className="border border-white/10 bg-[var(--landing-surface)] rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-xl dark:shadow-2xl relative overflow-hidden group">
               <div className="flex items-center gap-4 mb-4">
-                <div className="relative h-20 w-20 shrink-0 rounded-full bg-gradient-to-tr from-sky-400 via-amber-300 to-indigo-400 p-1 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105 sm:h-24 sm:w-24">
+                <div className="relative h-20 w-20 shrink-0 rounded-full bg-amber-400/80 p-1 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105 sm:h-24 sm:w-24">
                   <div className="h-full w-full overflow-hidden rounded-full bg-slate-950">
                     <CharacterAvatarImage
                       slug="pompon"
@@ -399,11 +411,11 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                 </div>
 
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-sky-200 dark:bg-sky-950 text-sky-800 dark:text-sky-300 mb-1 border border-sky-400/40">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-sky-200 dark:bg-sky-950 text-sky-800 dark:text-sky-300 mb-1 border border-sky-400/40">
                     <Heart className="w-3 h-3 fill-current text-rose-500" />
                     <span>{isEn ? "THE FOREST'S AIRMAIL CHEST" : 'EL BUZÓN POSTAL DEL BOSQUE'}</span>
                   </div>
-                  <h4 className="text-xl font-black text-slate-900 dark:text-white leading-tight">
+                  <h4 className="text-xl font-bold text-slate-900 dark:text-white leading-tight">
                     {isEn ? "Pompón's Treasure" : 'El Tesoro de Pompón'}
                   </h4>
                   <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">
@@ -412,7 +424,7 @@ export const LettersScene: React.FC<LettersSceneProps> = ({ locale, letters = []
                 </div>
               </div>
 
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--landing-ink-muted)] leading-relaxed">
                 {isEn
                   ? 'Pompón guards every envelope in his hand-carved oak chest under the great tree. Each stamp is a fulfilled promise: traveling five continents to return home and hug those you love.'
                   : 'Pompón custodia cada sobre en su buzón de roble tallado bajo el gran árbol. Cada sello es una promesa cumplida: explorar los cinco continentes para volver y abrazar a quien más quieres en el hogar.'}

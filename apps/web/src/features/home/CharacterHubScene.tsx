@@ -16,6 +16,7 @@ import {
   Shield,
   Briefcase,
   ChevronRight,
+  ArrowRight,
   X,
   Download,
   ZoomIn,
@@ -29,6 +30,8 @@ interface CharacterHubSceneProps {
   characters?: Character[];
   upcomingCharacters?: Character[];
   hideHeader?: boolean;
+  rankingOnly?: boolean;
+  hideLeaderboard?: boolean;
 }
 
 type CharacterFilterCategory = 'todos' | 'protagonistas' | 'america-africa' | 'europa' | 'asia-oceania';
@@ -375,6 +378,7 @@ const TiltCharacterCard: React.FC<{
   onOpenZoom: (c: Character) => void;
 }> = ({ character, locale, isUpcoming, isSelected, onSelect, onOpenZoom }) => {
   const theme = getCharacterTheme(character.id);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const roleText = character.passportRole
     ? character.passportRole[locale] || character.passportRole.es
@@ -383,6 +387,16 @@ const TiltCharacterCard: React.FC<{
   return (
     <div
       onClick={onSelect}
+      onMouseMove={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const ry = ((event.clientX - rect.left) / rect.width - 0.5) * 10;
+        const rx = ((event.clientY - rect.top) / rect.height - 0.5) * -10;
+        setTilt({ rx, ry });
+      }}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+      style={{
+        transform: `perspective(950px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+      }}
       role="group"
       aria-label={copy(locale, `Pasaporte de ${characterName(character, locale)}`, `${characterName(character, locale)} passport`)}
       className={`group relative rounded-[1.65rem] p-4 sm:p-5 cursor-pointer border transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col justify-between ${
@@ -524,6 +538,8 @@ export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
   characters: initialCharacters = [],
   upcomingCharacters = [],
   hideHeader = false,
+  rankingOnly = false,
+  hideLeaderboard = false,
 }) => {
   const characterSource =
     initialCharacters && initialCharacters.length > 0 ? initialCharacters : INITIAL_CHARACTERS;
@@ -609,26 +625,55 @@ export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
                 {copy(locale, '19 grandes exploradores.', '19 great explorers.')}
               </span>
             </h2>
-            <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg">
-              {copy(
-                locale,
-                'Explora el pasaporte de cada personaje y descubre las habilidades que ayudan a descifrar los enigmas del mundo. Pulsa la lupa para ampliar su diseño 3D en alta definición.',
-                'Explore each character’s passport and discover the skills they bring to the adventure. Select the magnifier to view a high-resolution 3D portrait.'
-              )}
+            <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg" style={{ textWrap: 'pretty' }}>
+              {rankingOnly
+                ? copy(
+                    locale,
+                    'Vota a tus personajes favoritos de la expedición y descubre quién lidera el podio de la comunidad.',
+                    'Vote for your favorite explorers and discover who leads the community podium.'
+                  )
+                : copy(
+                    locale,
+                    'Explora el pasaporte de cada personaje y descubre las habilidades que ayudan a descifrar los enigmas del mundo. Pulsa la lupa para ampliar su diseño 3D en alta definición.',
+                    'Explore each character’s passport and discover the skills they bring to the adventure. Select the magnifier to view a high-resolution 3D portrait.'
+                  )}
             </p>
           </div>
         )}
 
-        <FavoriteLeaderboard
-          locale={locale}
-          characters={charactersList.map((character) => ({
-            slug: character.slug,
-            name: characterName(character, locale),
-            image: character.mainImage?.url,
-          }))}
-        />
+        {!hideLeaderboard && (
+          <FavoriteLeaderboard
+            locale={locale}
+            characters={charactersList.map((character) => ({
+              slug: character.slug,
+              name: characterName(character, locale),
+              image: character.mainImage?.url,
+            }))}
+          />
+        )}
 
-        {/* Filtros por Región / Categoría */}
+        {rankingOnly ? (
+          <div className="mt-10 flex flex-col items-center justify-center gap-3 text-center">
+            <Link
+              href={`/${locale}/personajes`}
+              onClick={() => analytics.track({ name: 'character_open', properties: { characterId: 'all' } })}
+              className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-emerald-600 px-8 py-3.5 text-base font-semibold text-white shadow-[0_14px_35px_rgba(16,185,129,0.25)] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:bg-emerald-500 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#181818]"
+            >
+              <Users className="h-5 w-5" aria-hidden="true" />
+              <span>{copy(locale, 'Explorar los 19 personajes', 'Explore all 19 characters')}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <p className="max-w-md text-pretty text-xs text-slate-500 dark:text-slate-400">
+              {copy(
+                locale,
+                'Pasaportes de viaje, objetos de campo y fichas interactivas en alta resolución.',
+                'Travel passports, field equipment, and interactive high resolution profiles.'
+              )}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Filtros por Región / Categoría */}
         <div className="mb-10 flex flex-wrap items-center justify-center gap-2">
           {[
             { id: 'todos', label: copy(locale, `Todos los exploradores (${charactersList.length})`, `All explorers (${charactersList.length})`) },
@@ -925,6 +970,8 @@ export const CharacterHubScene: React.FC<CharacterHubSceneProps> = ({
             </div>
           </div>
         </div>
+        </>
+      )}
       </div>
 
       {/* Modal / Lightbox 3D a pantalla completa */}

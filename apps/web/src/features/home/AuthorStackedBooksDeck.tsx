@@ -29,7 +29,8 @@ interface AuthorStackedBooksDeckProps {
   authorName: string;
 }
 
-import { INITIAL_AUTHOR_COMPANION_BOOKS } from '@/lib/book-catalog';
+import { getBookCoverImage } from '@/lib/book-art';
+import { CURILETA_BOOK_SLUG } from '@/lib/amazon-marketplace';
 
 export function AuthorStackedBooksDeck({
   locale,
@@ -43,12 +44,12 @@ export function AuthorStackedBooksDeck({
     const list: AuthorDeckBook[] = [];
     const seenSlugs = new Set<string>();
 
-    // 1. Process books passed from page (includes canonical CMS books + admin book catalog settings)
+    // 1. Process real books passed from page (includes canonical CMS books + admin-managed published books)
     for (const b of books) {
       if (b.slug && !seenSlugs.has(b.slug)) {
         seenSlugs.add(b.slug);
-        const externalUrl = b.purchaseLinks?.[0]?.url;
-        const isExternal = Boolean(externalUrl && externalUrl.startsWith('http'));
+        const coverImage = getBookCoverImage(b);
+        const isOfficial = b.slug === CURILETA_BOOK_SLUG || b.id === CURILETA_BOOK_SLUG;
         list.push({
           id: b.id,
           slug: b.slug,
@@ -62,44 +63,19 @@ export function AuthorStackedBooksDeck({
             en: b.colorTheme || 'Children literature',
           },
           badge: {
-            es: b.badge?.es || (isExternal ? 'Edición en Amazon' : 'Libro oficial'),
-            en: b.badge?.en || (isExternal ? 'Amazon Edition' : 'Official book'),
+            es: b.badge?.es || (isOfficial ? 'Edición oficial' : 'Libro oficial'),
+            en: b.badge?.en || (isOfficial ? 'Official edition' : 'Official book'),
           },
           ageRange: b.ageRange || '5–12 años',
-          pageCount: b.pageCount || 64,
-          coverUrl: b.coverImage?.url || '/images/books/las-aventuras-de-curileta/portada.webp',
+          pageCount: b.pageCount || 80,
+          coverUrl: coverImage.url,
           description: {
             es: b.description.es,
             en: b.description.en || b.description.es,
           },
-          url: isExternal && externalUrl ? externalUrl : `/${locale}/libros/${b.slug}`,
-          isExternal,
+          url: `/${locale}/libros/${b.slug}`,
+          isExternal: false,
         });
-      }
-    }
-
-    // 2. If list has fewer than 2 items (e.g. fresh installation or no upcoming books set yet),
-    // provide the initial companion books so the interactive deck is rich and playable.
-    if (list.length < 2) {
-      for (const companion of INITIAL_AUTHOR_COMPANION_BOOKS) {
-        if (!seenSlugs.has(companion.slug)) {
-          seenSlugs.add(companion.slug);
-          const isExternal = Boolean(companion.externalUrl);
-          list.push({
-            id: companion.id,
-            slug: companion.slug,
-            title: companion.title,
-            subtitle: companion.subtitle || { es: '', en: '' },
-            theme: companion.theme || { es: 'Literatura infantil', en: 'Children literature' },
-            badge: companion.badge || { es: 'Novedad editorial', en: 'New release' },
-            ageRange: companion.ageRange || '5–12 años',
-            pageCount: companion.pageCount || 56,
-            coverUrl: companion.coverImageUrl || '/images/books/las-aventuras-de-curileta/portada.webp',
-            description: companion.description,
-            url: companion.externalUrl || `/${locale}/libros/${companion.slug}`,
-            isExternal,
-          });
-        }
       }
     }
 
@@ -117,6 +93,12 @@ export function AuthorStackedBooksDeck({
     setActiveIndex((prev) => (prev - 1 + deckBooks.length) % deckBooks.length);
   };
 
+  if (deckBooks.length === 0) {
+    return null;
+  }
+
+  const hasMultipleBooks = deckBooks.length > 1;
+
   return (
     <div className="flex flex-col gap-6">
       {/* Cabecera y solapas interactivas */}
@@ -127,58 +109,64 @@ export function AuthorStackedBooksDeck({
               <BookOpen className="h-4 w-4" />
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
-              {isEn ? `Books by ${authorName} & other series` : `Obras de ${authorName} y otras temáticas`}
+              {isEn
+                ? (hasMultipleBooks ? `Books by ${authorName}` : `Published book by ${authorName}`)
+                : (hasMultipleBooks ? `Obras de ${authorName}` : `Obra publicada de ${authorName}`)}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label={isEn ? 'Previous book' : 'Libro anterior'}
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#414141] dark:bg-[#272727] dark:text-slate-200 dark:hover:bg-[#313131]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label={isEn ? 'Next book' : 'Libro siguiente'}
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#414141] dark:bg-[#272727] dark:text-slate-200 dark:hover:bg-[#313131]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+          {hasMultipleBooks && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label={isEn ? 'Previous book' : 'Libro anterior'}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#414141] dark:bg-[#272727] dark:text-slate-200 dark:hover:bg-[#313131]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label={isEn ? 'Next book' : 'Libro siguiente'}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#414141] dark:bg-[#272727] dark:text-slate-200 dark:hover:bg-[#313131]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Barra de Solapas (Tabs) */}
-        <div className="flex flex-wrap gap-2 pt-1" role="tablist" aria-label={isEn ? 'Author books tabs' : 'Solapas de libros de la autora'}>
-          {deckBooks.map((book, idx) => {
-            const isSelected = activeIndex === idx;
-            return (
-              <button
-                key={book.id}
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setActiveIndex(idx)}
-                className={`group relative flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] cursor-pointer ${
-                  isSelected
-                    ? 'border-emerald-600 bg-emerald-800 text-white shadow-md dark:border-emerald-500 dark:bg-emerald-700'
-                    : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-400 hover:bg-white dark:border-[#383838] dark:bg-[#272727] dark:text-slate-300 dark:hover:bg-[#313131]'
-                }`}
-              >
-                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
-                  isSelected ? 'bg-amber-300 text-slate-950' : 'bg-slate-200 text-slate-700 dark:bg-[#383838] dark:text-slate-300'
-                }`}>
-                  {idx + 1}
-                </span>
-                <span className="truncate max-w-[130px] sm:max-w-[160px]">
-                  {book.title[locale] || book.title.es}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {hasMultipleBooks && (
+          <div className="flex flex-wrap gap-2 pt-1" role="tablist" aria-label={isEn ? 'Author books tabs' : 'Solapas de libros de la autora'}>
+            {deckBooks.map((book, idx) => {
+              const isSelected = activeIndex === idx;
+              return (
+                <button
+                  key={book.id}
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`group relative flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] cursor-pointer ${
+                    isSelected
+                      ? 'border-emerald-600 bg-emerald-800 text-white shadow-md dark:border-emerald-500 dark:bg-emerald-700'
+                      : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-400 hover:bg-white dark:border-[#383838] dark:bg-[#272727] dark:text-slate-300 dark:hover:bg-[#313131]'
+                  }`}
+                >
+                  <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
+                    isSelected ? 'bg-amber-300 text-slate-950' : 'bg-slate-200 text-slate-700 dark:bg-[#383838] dark:text-slate-300'
+                  }`}>
+                    {idx + 1}
+                  </span>
+                  <span className="truncate max-w-[130px] sm:max-w-[160px]">
+                    {book.title[locale] || book.title.es}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Escaparate visual con cartas solapadas una encima de otra */}

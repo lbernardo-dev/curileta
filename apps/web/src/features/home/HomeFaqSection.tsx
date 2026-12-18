@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import type { Locale } from '@curileta/i18n';
-import { ChevronDown, HelpCircle, Sparkles, Youtube } from 'lucide-react';
+import { CaretDown, Question, Sparkle, YoutubeLogo } from '@phosphor-icons/react';
+import { analytics } from '@curileta/analytics';
 import Link from 'next/link';
 import { generateFAQSchema } from '@curileta/seo';
 
@@ -165,14 +166,20 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
   );
 
   const toggleFaq = (index: number) => {
-    setOpenIndex((prev) => (prev === index ? null : index));
+    setOpenIndex((prev) => {
+      const next = prev === index ? null : index;
+      if (next !== null) {
+        analytics.track({ name: 'faq_open', properties: { questionId: faqs[index]?.id ?? String(index) } });
+      }
+      return next;
+    });
   };
 
   return (
     <section
       id="preguntas-frecuentes"
       aria-labelledby="faq-section-title"
-      className="relative isolate overflow-hidden border-t border-[var(--border-subtle)] bg-[#FAFDF7] px-5 py-24 text-[#20352c] transition-colors duration-500 dark:border-[#272727] dark:bg-[#181818] dark:text-white sm:px-8 sm:py-28 lg:px-12"
+      className="landing-section relative overflow-hidden border-t border-white/10 px-5 py-24 text-[var(--landing-ink)] sm:px-8 sm:py-28 lg:px-12"
     >
       <script
         type="application/ld+json"
@@ -182,7 +189,7 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
       <div className="mx-auto max-w-4xl">
         <div className="text-center">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-950/60 dark:text-emerald-300">
-            <HelpCircle className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <Question size={14} weight="bold" className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <span>{isEn ? 'Frequently Asked Questions' : 'Preguntas frecuentes'}</span>
           </div>
 
@@ -220,7 +227,7 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
                 >
                   <div className="flex flex-col gap-1 pr-2 sm:flex-row sm:items-center sm:gap-3">
                     {faq.badge && (
-                      <span className="inline-flex w-fit items-center rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
+                      <span className="inline-flex w-fit items-center rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
                         {faq.badge}
                       </span>
                     )}
@@ -234,7 +241,7 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
                     }`}
                     aria-hidden="true"
                   >
-                    <ChevronDown className="h-4 w-4" />
+                    <CaretDown size={16} weight="bold" aria-hidden="true" />
                   </span>
                 </button>
 
@@ -275,7 +282,7 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
 
         <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-emerald-900/10 bg-emerald-50/60 p-6 dark:border-[#313131] dark:bg-[#1F1F1F] sm:flex-row">
           <div className="flex items-center gap-3">
-            <Sparkles className="h-5 w-5 text-amber-500" aria-hidden="true" />
+            <Sparkle size={20} weight="fill" className="text-amber-500" aria-hidden="true" />
             <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
               {isEn
                 ? 'Looking for more details about the animated series or collaborations?'
@@ -287,7 +294,7 @@ export function HomeFaqSection({ locale }: HomeFaqSectionProps) {
               href={`/${locale}/videos`}
               className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-800 hover:underline dark:text-emerald-300"
             >
-              <Youtube className="h-4 w-4 text-red-600" aria-hidden="true" />
+              <YoutubeLogo size={16} weight="fill" className="text-red-600" aria-hidden="true" />
               <span>{isEn ? 'Watch Videos' : 'Ver vídeos'}</span>
             </Link>
             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">

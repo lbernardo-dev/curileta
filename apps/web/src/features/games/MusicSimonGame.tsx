@@ -1,0 +1,245 @@
+'use client';
+
+import Image from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Locale } from '@curileta/i18n';
+import { Play, Sparkles } from 'lucide-react';
+import { playError, playLevelUp, playNote } from './gameAudio';
+import { GameGuidePanel } from './GameGuidePanel';
+
+interface MusicSimonGameProps {
+  locale: Locale;
+  initialLevel: number;
+  unlockedLevel: number;
+  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+}
+
+const TOTAL_LEVELS = 18;
+
+const PADS = [
+  { id: 0, name: 'Curileta', src: '/images/characters/avatars/curileta.webp', freq: 523.25, color: 'border-emerald-400 bg-emerald-500/20', active: 'bg-emerald-400 scale-105 ring-4 ring-emerald-300' },
+  { id: 1, name: 'Pompón', src: '/images/characters/avatars/pompon.webp', freq: 659.25, color: 'border-amber-400 bg-amber-500/20', active: 'bg-amber-400 scale-105 ring-4 ring-amber-300' },
+  { id: 2, name: 'Quetzal', src: '/images/characters/avatars/quetzal.webp', freq: 783.99, color: 'border-sky-400 bg-sky-500/20', active: 'bg-sky-400 scale-105 ring-4 ring-sky-300' },
+  { id: 3, name: 'Lulú', src: '/images/characters/avatars/lulu.webp', freq: 1046.5, color: 'border-rose-400 bg-rose-500/20', active: 'bg-rose-400 scale-105 ring-4 ring-rose-300' },
+];
+
+function buildSequence(level: number): number[] {
+  const len = level >= TOTAL_LEVELS - 1 ? 8 + (level - 16) * 2 : Math.min(8, 2 + Math.floor((level - 1) / 2));
+  const seq: number[] = [];
+  let s = level * 73 + 17;
+  for (let i = 0; i < len; i++) {
+    s = (s * 48271) % 2147483647;
+    seq.push(s % 4);
+  }
+  return seq;
+}
+
+export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: MusicSimonGameProps) {
+  const isEn = locale === 'en';
+  const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
+  const [sequence, setSequence] = useState<number[]>(() => buildSequence(Math.min(initialLevel, TOTAL_LEVELS)));
+  const [phase, setPhase] = useState<'ready' | 'showing' | 'input' | 'won'>('ready');
+  const [activePad, setActivePad] = useState<number | null>(null);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current = [];
+  }, []);
+
+  useEffect(() => () => clearTimers(), [clearTimers]);
+
+  const playSequence = useCallback(
+    (seq: number[], lvl: number) => {
+      clearTimers();
+      setPhase('showing');
+      setStepIdx(0);
+      const stepMs = lvl >= TOTAL_LEVELS - 1 ? 360 : 580;
+
+      seq.forEach((padId, i) => {
+        const t1 = window.setTimeout(() => {
+          setActivePad(padId);
+          playNote(PADS[padId].freq, 0.25);
+        }, i * stepMs + 250);
+        const t2 = window.setTimeout(() => {
+          setActivePad(null);
+        }, i * stepMs + stepMs * 0.72 + 250);
+        timersRef.current.push(t1, t2);
+      });
+
+      const tEnd = window.setTimeout(() => {
+        setPhase('input');
+      }, seq.length * stepMs + 320);
+      timersRef.current.push(tEnd);
+    },
+    [clearTimers],
+  );
+
+  const startLevel = useCallback(
+    (lvl: number) => {
+      const seq = buildSequence(lvl);
+      setLevel(lvl);
+      setSequence(seq);
+      setMistakes(0);
+      playSequence(seq, lvl);
+    },
+    [playSequence],
+  );
+
+  const pressPad = useCallback(
+    (padId: number) => {
+      if (phase !== 'input') return;
+      setActivePad(padId);
+      window.setTimeout(() => setActivePad(null), 200);
+
+      if (padId === sequence[stepIdx]) {
+        playNote(PADS[padId].freq, 0.24);
+        const nextStep = stepIdx + 1;
+        setStepIdx(nextStep);
+        if (nextStep === sequence.length) {
+          setPhase('won');
+          playLevelUp();
+          const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
+          onLevelComplete(level, stars, level * 120 + sequence.length * 25);
+        }
+      } else {
+        playError();
+        setMistakes((m) => m + 1);
+        setStepIdx(0);
+        window.setTimeout(() => playSequence(sequence, level), 500);
+      }
+    },
+    [phase, sequence, stepIdx, mistakes, level, onLevelComplete, playSequence],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        pressPad(Number(e.key) - 1);
+      } else if (e.key === 'Enter') {
+        if (phase === 'ready') startLevel(level);
+        else if (phase === 'won' && level < TOTAL_LEVELS) startLevel(level + 1);
+      } else if (e.key.toLowerCase() === 'r') {
+        startLevel(level);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pressPad, phase, level, startLevel]);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
+            {isEn ? `Curileta’s Orchestra · Level ${level}` : `Orquesta de Curileta · Nivel ${level}`}
+          </h3>
+          <p className="text-sm text-slate-300">
+            {isEn
+              ? `Watch and listen to the ${sequence.length} notes, then repeat them in order!`
+              : `Escucha y mira las ${sequence.length} notas, ¡y repítelas en el mismo orden!`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {Array.from({ length: Math.min(unlockedLevel, TOTAL_LEVELS) }, (_, i) => i + 1).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => startLevel(lvl)}
+              className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                lvl === level ? 'bg-emerald-500 text-slate-950 shadow' : 'bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              {lvl}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <GameGuidePanel
+        locale={locale}
+        steps={[
+          { visual: '🎵', labelEs: 'Pulsa «Escuchar melodía» y mira qué amigos brillan.', labelEn: 'Press “Listen” and watch which friends light up.' },
+          { visual: '👆🎹', labelEs: 'Toca los mismos amigos (o teclas 1–4) en el mismo orden.', labelEn: 'Tap the same friends (or keys 1–4) in the exact order.' },
+          { visual: '🌟', labelEs: '¡Cada nivel añade notas más largas y rápidas!', labelEn: 'Each level adds longer and faster melodies!' },
+        ]}
+        parentGuide={{
+          ageEs: '4 a 12 años.',
+          ageEn: 'Ages 4 to 12.',
+          skillEs: 'Memoria auditiva y secuencial, ritmo musical y atención.',
+          skillEn: 'Auditory and sequential memory, rhythm, and concentration.',
+          tipEs: 'Si usan sonido activado, asociar el tono musical con el rostro de cada personaje hace el juego mucho más fácil.',
+          tipEn: 'With sound enabled, pairing each musical note with the character’s face makes patterns much easier to recall.',
+        }}
+      />
+
+      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 text-center shadow-xl">
+        <div className="mx-auto grid max-w-md grid-cols-2 gap-4">
+          {PADS.map((pad, idx) => {
+            const isLit = activePad === pad.id;
+            return (
+              <button
+                key={pad.id}
+                type="button"
+                onClick={() => pressPad(pad.id)}
+                className={`relative flex flex-col items-center justify-center gap-2 rounded-3xl border-2 p-5 transition-all duration-150 active:scale-95 ${
+                  isLit ? pad.active : pad.color
+                }`}
+              >
+                <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-white/40">
+                  <Image src={pad.src} alt={pad.name} fill sizes="80px" className="object-cover" />
+                </div>
+                <span className="text-sm font-bold text-white">{pad.name}</span>
+                <span className="rounded-full bg-black/30 px-2 py-0.5 font-mono text-[10px] text-white/80">{idx + 1}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {phase === 'ready' && (
+            <button
+              type="button"
+              onClick={() => startLevel(level)}
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg hover:bg-emerald-400"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              {isEn ? 'Listen to melody' : 'Escuchar melodía'}
+            </button>
+          )}
+          {phase === 'showing' && (
+            <p className="text-sm font-bold text-amber-300">
+              {isEn ? 'Listen carefully…' : 'Escucha con atención…'}
+            </p>
+          )}
+          {phase === 'input' && (
+            <p className="text-sm font-bold text-emerald-300">
+              {isEn ? `Your turn! (${stepIdx}/${sequence.length})` : `¡Tu turno! (${stepIdx}/${sequence.length})`}
+            </p>
+          )}
+          {phase === 'won' && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-300">
+                <Sparkles className="h-4 w-4" />
+                {isEn ? 'Perfect melody!' : '¡Melodía perfecta!'}
+              </span>
+              {level < TOTAL_LEVELS && (
+                <button
+                  type="button"
+                  onClick={() => startLevel(level + 1)}
+                  className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
+                >
+                  {isEn ? `Next level (${level + 1})` : `Siguiente nivel (${level + 1})`} →
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

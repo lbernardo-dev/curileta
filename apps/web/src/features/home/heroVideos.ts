@@ -25,6 +25,11 @@ export const HERO_EVENT_VIDEOS: Partial<Record<SeasonalEvent['themeKey'], HeroVi
     webmUrl: '/videos/hero/events/halloween/curileta-halloween.webm',
     poster: '/images/hero/video-posters/curileta-halloween.jpg',
   },
+  christmas: {
+    url: '/videos/hero/events/christmas/curileta-christmas.mp4',
+    webmUrl: '/videos/hero/events/christmas/curileta-christmas.webm',
+    poster: '/images/hero/video-posters/curileta-christmas.jpg',
+  },
 };
 
 export const HERO_BASE_VIDEO_INDEX_STORAGE_KEY = 'curileta-hero-base-video-index';

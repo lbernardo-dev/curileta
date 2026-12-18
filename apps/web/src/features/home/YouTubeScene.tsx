@@ -206,7 +206,7 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
   return (
     <section
       id="escena-youtube"
-      className={`relative z-10 overflow-hidden bg-[#f3f6f3] text-slate-900 transition-colors duration-300 dark:bg-[#131209] dark:text-white ${hideHeader ? 'py-6 sm:py-8' : 'py-20 sm:py-24'}`}
+      className={`relative z-10 overflow-hidden bg-[#f3f6f3] text-slate-900 transition-colors duration-300 dark:bg-[#131209] dark:text-white ${hideHeader ? 'py-6 sm:py-8' : 'pt-28 pb-20 sm:pt-36 sm:pb-24'}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Cabecera de la sección con Zipi-Bot 3D */}
@@ -614,9 +614,9 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
                               type="button"
                               onClick={() => openVideo(video)}
                               aria-label={`${isEn ? 'Play short' : 'Reproducir short'}: ${title}`}
-                              className="absolute inset-0 m-auto z-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-600/90 text-white shadow-lg transition-transform duration-300 group-hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                              className="absolute bottom-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-red-600/95 text-white shadow-lg ring-2 ring-white/25 transition-transform duration-300 group-hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                             >
-                              <Play className="w-4 h-4 fill-current ml-0.5" />
+                              <Play className="ml-0.5 h-4 w-4 fill-current" />
                             </button>
 
                             <button

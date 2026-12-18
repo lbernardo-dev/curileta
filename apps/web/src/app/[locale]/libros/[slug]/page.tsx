@@ -46,7 +46,7 @@ export async function generateMetadata({
   const book = mergeBookCatalog(baseBooks, settings).find((item) => item.slug === slug) || null;
 
   if (!book) {
-    return { title: 'Libro no encontrado' };
+    return { title: locale === 'en' ? 'Book not found' : 'Libro no encontrado' };
   }
 
   const title = book.title[locale] || book.title.es;
@@ -110,7 +110,7 @@ export default async function BookDetailPage({
   }) : null;
 
   return (
-    <div className="min-h-screen bg-[#000000] py-16 text-white sm:py-24">
+    <div className="min-h-screen bg-[#000000] pt-page pb-16 text-white sm:pb-24">
       {/* Schema.org JSON-LD Script */}
       {jsonLd && <script
         type="application/ld+json"
@@ -256,6 +256,43 @@ export default async function BookDetailPage({
             )}
           </div>
         </div>
+
+        {book.chapters && book.chapters.some((chapter) => Boolean(chapter.audioUrl)) && (
+          <section aria-labelledby="book-chapters-heading" className="mt-14 rounded-3xl border border-[#313131] bg-[#1F1F1F] p-6 sm:p-8">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+                  🎧 {locale === 'en' ? 'Audio narration' : 'Narración por capítulos'}
+                </p>
+                <h2 id="book-chapters-heading" className="mt-1 text-2xl font-bold text-white sm:text-3xl">
+                  {locale === 'en' ? 'Listen to the chapters' : 'Escucha los capítulos del libro'}
+                </h2>
+              </div>
+              <span className="rounded-full border border-[#313131] bg-[#181818] px-3 py-1 text-xs font-semibold text-slate-300">
+                {book.chapters.filter((c) => Boolean(c.audioUrl)).length} {locale === 'en' ? 'chapters' : 'capítulos'}
+              </span>
+            </div>
+            <ol className="grid gap-4 md:grid-cols-2">
+              {book.chapters
+                .filter((chapter) => Boolean(chapter.audioUrl))
+                .sort((a, b) => a.number - b.number)
+                .map((chapter) => (
+                  <li key={chapter.id} className="rounded-2xl border border-[#313131] bg-[#181818] p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                        {locale === 'en' ? `Chapter ${chapter.number}` : `Capítulo ${chapter.number}`}
+                      </span>
+                      {chapter.duration && <span className="font-mono text-xs text-slate-400">{chapter.duration}</span>}
+                    </div>
+                    <h3 className="mb-3 text-base font-semibold text-white">
+                      {chapter.title[locale] || chapter.title.es}
+                    </h3>
+                    <audio controls preload="none" src={chapter.audioUrl} className="h-9 w-full" />
+                  </li>
+                ))}
+            </ol>
+          </section>
+        )}
 
         {isCuriletaBook && (
           <section aria-labelledby="book-aplus-heading" className="mt-16 sm:mt-24">

@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/destinos',
     '/videos',
     '/canciones',
+    '/descargables',
     '/fondos',
     '/mundo',
     '/novedades',

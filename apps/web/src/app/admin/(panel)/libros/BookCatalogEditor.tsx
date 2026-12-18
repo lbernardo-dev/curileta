@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Check, ExternalLink, ImagePlus, Layers, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
 import { ContentImage } from '@/components/ContentImage';
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
+import { AudioUploadField } from '@/components/admin/AudioUploadField';
+import type { BookChapterAudio } from '@curileta/cms';
 import { INITIAL_AUTHOR_COMPANION_BOOKS, type UpcomingBookRecord } from '@/lib/book-catalog';
 
 interface CatalogBook {
@@ -34,6 +36,7 @@ interface EditorData {
   books: CatalogBook[];
   featuredBookSlugs: string[];
   upcomingBooks: UpcomingBook[];
+  bookChapters?: Record<string, BookChapterAudio[]>;
   storageAvailable: boolean;
 }
 
@@ -48,7 +51,7 @@ const emptyDraft = (): UpcomingBook => ({
   theme: { es: '', en: '' },
   badge: { es: '', en: '' },
   ageRange: '5–12 años',
-  pageCount: 64,
+  pageCount: 80,
   externalUrl: '',
   author: 'Sweety Taless',
   publicationDate: '',
@@ -61,6 +64,8 @@ export default function BookCatalogEditor() {
   const [data, setData] = useState<EditorData | null>(null);
   const [featured, setFeatured] = useState<string[]>([]);
   const [upcoming, setUpcoming] = useState<UpcomingBook[]>([]);
+  const [bookChapters, setBookChapters] = useState<Record<string, BookChapterAudio[]>>({});
+  const [chapterBookSlug, setChapterBookSlug] = useState<string>('');
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [draft, setDraft] = useState<UpcomingBook>(emptyDraft);
   const [draftDirty, setDraftDirty] = useState(false);
@@ -78,6 +83,8 @@ export default function BookCatalogEditor() {
         if (!response.ok) throw new Error(result.error || 'No se pudo cargar el catálogo.');
         setData(result as EditorData);
         setFeatured(result.featuredBookSlugs || []);
+        setBookChapters(result.bookChapters || {});
+        if (result.books?.[0]?.slug) setChapterBookSlug(result.books[0].slug);
         setUpcoming((result.upcomingBooks || []).map((book: UpcomingBook) => ({
           ...book,
           isPublished: book.isPublished !== false,
@@ -181,7 +188,7 @@ export default function BookCatalogEditor() {
       theme: book.theme ? { ...book.theme } : { es: '', en: '' },
       badge: book.badge ? { ...book.badge } : { es: '', en: '' },
       ageRange: book.ageRange || '5–12 años',
-      pageCount: book.pageCount || 64,
+      pageCount: book.pageCount || 80,
       externalUrl: book.externalUrl || '',
       author: book.author || 'Sweety Taless',
     });
@@ -214,7 +221,7 @@ export default function BookCatalogEditor() {
       const response = await fetch('/api/admin/book-catalog', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ featuredBookSlugs: featured, upcomingBooks: upcoming }),
+        body: JSON.stringify({ featuredBookSlugs: featured, upcomingBooks: upcoming, bookChapters }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No se pudo guardar el catálogo.');
@@ -690,6 +697,144 @@ export default function BookCatalogEditor() {
                 )}
               </div>
             </div>
+          </section>
+
+          <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#313131] dark:bg-[#1f1f1f]" aria-labelledby="book-chapters-audio-heading">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="book-chapters-audio-heading" className="text-xl font-bold">Capítulos narrados (Audio por capítulo)</h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Sube el audio narrado de cada capítulo. Solo los libros con al menos un capítulo con audio activarán el reproductor en su ficha.</p>
+              </div>
+              <select
+                value={chapterBookSlug}
+                onChange={(event) => setChapterBookSlug(event.target.value)}
+                aria-label="Seleccionar libro para gestionar capítulos"
+                className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-[#414141] dark:bg-[#272727] dark:text-white"
+              >
+                {choices.map((choice) => (
+                  <option key={choice.slug} value={choice.slug}>{choice.title}</option>
+                ))}
+              </select>
+            </div>
+
+            {chapterBookSlug && (
+              <div className="space-y-4">
+                {(bookChapters[chapterBookSlug] || []).map((chapter, idx) => (
+                  <div key={chapter.id} className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-[#313131]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-emerald-800 dark:text-emerald-300">Capítulo {chapter.number}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookChapters((prev) => ({
+                            ...prev,
+                            [chapterBookSlug]: (prev[chapterBookSlug] || []).filter((item) => item.id !== chapter.id),
+                          }));
+                          setHasChanges(true);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Eliminar capítulo
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-4">
+                      <input
+                        type="number"
+                        min={1}
+                        value={chapter.number}
+                        onChange={(event) => {
+                          const num = Math.max(1, Number(event.target.value) || 1);
+                          setBookChapters((prev) => ({
+                            ...prev,
+                            [chapterBookSlug]: (prev[chapterBookSlug] || []).map((item, i) => (i === idx ? { ...item, number: num } : item)),
+                          }));
+                          setHasChanges(true);
+                        }}
+                        placeholder="Nº"
+                        className={fieldClass}
+                      />
+                      <input
+                        value={chapter.title.es}
+                        onChange={(event) => {
+                          const val = event.target.value;
+                          setBookChapters((prev) => ({
+                            ...prev,
+                            [chapterBookSlug]: (prev[chapterBookSlug] || []).map((item, i) => (i === idx ? { ...item, title: { ...item.title, es: val } } : item)),
+                          }));
+                          setHasChanges(true);
+                        }}
+                        placeholder="Título capítulo (ES)"
+                        className={fieldClass}
+                      />
+                      <input
+                        value={chapter.title.en}
+                        onChange={(event) => {
+                          const val = event.target.value;
+                          setBookChapters((prev) => ({
+                            ...prev,
+                            [chapterBookSlug]: (prev[chapterBookSlug] || []).map((item, i) => (i === idx ? { ...item, title: { ...item.title, en: val } } : item)),
+                          }));
+                          setHasChanges(true);
+                        }}
+                        placeholder="Chapter title (EN)"
+                        className={fieldClass}
+                      />
+                      <input
+                        value={chapter.duration || ''}
+                        onChange={(event) => {
+                          const val = event.target.value;
+                          setBookChapters((prev) => ({
+                            ...prev,
+                            [chapterBookSlug]: (prev[chapterBookSlug] || []).map((item, i) => (i === idx ? { ...item, duration: val } : item)),
+                          }));
+                          setHasChanges(true);
+                        }}
+                        placeholder="Duración (ej. 4:30)"
+                        className={fieldClass}
+                      />
+                    </div>
+                    <AudioUploadField
+                      label={`Audio del capítulo ${chapter.number}`}
+                      scope="book-chapter"
+                      url={chapter.audioUrl}
+                      onChange={({ url, path }) => {
+                        setBookChapters((prev) => ({
+                          ...prev,
+                          [chapterBookSlug]: (prev[chapterBookSlug] || []).map((item, i) => (i === idx ? { ...item, audioUrl: url, audioPath: path } : item)),
+                        }));
+                        setHasChanges(true);
+                      }}
+                    />
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentList = bookChapters[chapterBookSlug] || [];
+                    const nextNum = currentList.length + 1;
+                    setBookChapters((prev) => ({
+                      ...prev,
+                      [chapterBookSlug]: [
+                        ...currentList,
+                        {
+                          id: `ch-${Date.now()}`,
+                          number: nextNum,
+                          title: { es: `Capítulo ${nextNum}`, en: `Chapter ${nextNum}` },
+                          audioUrl: '',
+                          audioPath: '',
+                          duration: '',
+                        },
+                      ],
+                    }));
+                    setHasChanges(true);
+                  }}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-emerald-700 px-5 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 dark:border-emerald-500 dark:text-emerald-200 dark:hover:bg-[#272727]"
+                >
+                  <Plus className="h-4 w-4" /> Añadir capítulo narrado
+                </button>
+              </div>
+            )}
           </section>
         </>
       )}

@@ -3,12 +3,18 @@ import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
 import { DestinationDirectory } from '@/features/destinations/DestinationDirectory';
 import { getPublicDestinations } from '@/lib/destinations.server';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Places in Curileta’s Journey', description: 'Browse every stop on Curileta’s journey and open destination photos and video scenes.' }
-    : { title: 'Destinos del viaje de Curileta', description: 'Explora todas las paradas de Curileta y abre las fotografías y escenas de vídeo de cada destino.' };
+  return buildPageMetadata({
+    locale,
+    path: '/destinos',
+    titleEs: 'Destinos del viaje de Curileta',
+    titleEn: 'Places in Curileta’s Journey',
+    descriptionEs: 'Explora todas las paradas de Curileta por los cinco continentes con fotos, coordenadas y capítulos.',
+    descriptionEn: 'Browse every stop on Curileta’s journey across the five continents with photos, coordinates, and episodes.',
+  });
 }
 
 export default async function DestinationsPage({ params }: { params: Promise<{ locale: string }> }) {

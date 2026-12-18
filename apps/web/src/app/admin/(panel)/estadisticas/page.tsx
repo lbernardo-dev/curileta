@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CharacterFavoriteStats } from './CharacterFavoriteStats';
 import { VisitsTrendChart, type VisitDay } from './VisitsTrendChart';
+import { InteractiveBarList, InteractiveDonutChart } from '@/components/admin/AdminCharts';
+import { WorldVisitsMapCard, type GeoCountryStat, type GeoLocationStat } from '@/components/admin/WorldVisitsMapCard';
 
 interface AnalyticsRow {
   event_name: string;
@@ -54,6 +56,8 @@ export default function AdminAnalyticsPage() {
   const [rows, setRows] = useState<AnalyticsRow[]>([]);
   const [pageViewsByDay, setPageViewsByDay] = useState<VisitDay[]>([]);
   const [eventCountsByDay, setEventCountsByDay] = useState<Array<VisitDay & { event_name: string }>>([]);
+  const [geoCountries, setGeoCountries] = useState<GeoCountryStat[]>([]);
+  const [geoLocations, setGeoLocations] = useState<GeoLocationStat[]>([]);
   const [range, setRange] = useState('30');
   const [grouping, setGrouping] = useState<Grouping>('day');
   const [selectedEvent, setSelectedEvent] = useState('page_view');
@@ -73,6 +77,8 @@ export default function AdminAnalyticsPage() {
         setRows(result.data as AnalyticsRow[]);
         setPageViewsByDay(result.pageViewsByDay as VisitDay[]);
         setEventCountsByDay(result.eventCountsByDay as Array<VisitDay & { event_name: string }>);
+        setGeoCountries(Array.isArray(result.geoCountries) ? (result.geoCountries as GeoCountryStat[]) : []);
+        setGeoLocations(Array.isArray(result.geoLocations) ? (result.geoLocations as GeoLocationStat[]) : []);
         setTotalVisits(Number(result.totalVisits) || 0);
         setChartStart(result.range === 'all' ? result.earliestPageView : result.since);
         setChartEnd(result.today);
@@ -245,6 +251,8 @@ export default function AdminAnalyticsPage() {
 
           <CharacterFavoriteStats days={favoriteDays} />
 
+          <WorldVisitsMapCard countries={geoCountries} locations={geoLocations} />
+
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[#313131] dark:bg-[#1f1f1f]" aria-labelledby="mask-downloads-heading">
             <div className="border-b border-slate-200 p-6 dark:border-[#313131]">
               <h2 id="mask-downloads-heading" className="text-xl font-bold">Descargas de máscaras por personaje</h2>
@@ -366,6 +374,45 @@ export default function AdminAnalyticsPage() {
               ) : (
                 <p className="px-6 py-8 text-sm text-slate-600 dark:text-slate-300">Todavía no hay visitas registradas.</p>
               )}
+            </section>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-[#313131] dark:bg-[#1f1f1f]">
+              <h2 className="mb-4 text-xl font-bold">Distribución por idioma</h2>
+              <InteractiveDonutChart
+                centerLabel="Visitas"
+                items={[
+                  {
+                    label: 'Español (ES)',
+                    value: rows.filter((r) => r.event_name === 'page_view' && r.locale !== 'en').reduce((s, r) => s + Number(r.event_count), 0),
+                    color: '#10b981',
+                  },
+                  {
+                    label: 'English (EN)',
+                    value: rows.filter((r) => r.event_name === 'page_view' && r.locale === 'en').reduce((s, r) => s + Number(r.event_count), 0),
+                    color: '#3b82f6',
+                  },
+                ].filter((i) => i.value > 0)}
+              />
+            </section>
+
+            <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-[#313131] dark:bg-[#1f1f1f]">
+              <h2 className="mb-4 text-xl font-bold">Eventos registrados</h2>
+              <InteractiveBarList
+                items={Object.entries(
+                  rows
+                    .filter((r) => r.event_name !== 'page_view')
+                    .reduce<Record<string, number>>((acc, r) => {
+                      const label = analyticsEventLabel(r.event_name);
+                      acc[label] = (acc[label] || 0) + Number(r.event_count);
+                      return acc;
+                    }, {}),
+                )
+                  .map(([label, value]) => ({ label, value, color: '#f59e0b' }))
+                  .sort((a, b) => b.value - a.value)
+                  .slice(0, 8)}
+              />
             </section>
           </div>
         </>

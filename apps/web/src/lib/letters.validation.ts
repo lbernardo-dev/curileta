@@ -94,10 +94,14 @@ export function normalizeLetter(value: unknown): LetterItem | null {
   const postageColor = readText(value.postageColor, 7);
   const envelopeColor = readText(value.envelopeColor, 120);
   const episodeUrl = readEpisodeUrl(value.episodeUrl);
+  const audioUrl = value.audioUrl === undefined ? '' : readText(value.audioUrl, 2048);
+  const audioPath = value.audioPath === undefined ? '' : readText(value.audioPath, 240);
   if (!id || !letterIdPattern.test(id) || typeof order !== 'number' || !Number.isInteger(order) || order < 1 || order > 10000
     || (publicationStatus !== 'public' && publicationStatus !== 'censored' && publicationStatus !== 'unpublished')
     || !country || !city || !greeting || !signOff || !body || postmark === null || postageColor === null
-    || !hexColorPattern.test(postageColor) || envelopeColor === null || episodeUrl === null) return null;
+    || !hexColorPattern.test(postageColor) || envelopeColor === null || episodeUrl === null
+    || audioUrl === null || audioPath === null
+    || (audioUrl && !isHttpsUrl(audioUrl))) return null;
   if (!Array.isArray(value.photos) || value.photos.length > 32) return null;
   const photos = value.photos.map(readPhoto);
   if (photos.some((photo) => !photo)) return null;
@@ -112,6 +116,8 @@ export function normalizeLetter(value: unknown): LetterItem | null {
     order,
     publicationStatus: publicationStatus as LetterStatus,
     episodeUrl,
+    audioUrl: audioUrl || undefined,
+    audioPath: audioPath || undefined,
     country,
     city,
     postmark,

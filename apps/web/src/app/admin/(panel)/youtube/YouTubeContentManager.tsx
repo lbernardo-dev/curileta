@@ -7,6 +7,15 @@ import type { ManagedYouTubeItem, YouTubeImportDraft, YouTubeManagedKind, YouTub
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
 
 type ContentFilter = 'all' | 'video' | 'short' | 'music';
+type GroupMode = 'none' | 'type' | 'playlist';
+
+function getItemPlaylistLabel(item: ManagedYouTubeItem): string {
+  const fromLocalized = item.playlistName?.es?.trim() || item.playlistName?.en?.trim();
+  if (fromLocalized) return fromLocalized;
+  const legacyPlaylist = (item as unknown as { playlist?: string }).playlist;
+  if (typeof legacyPlaylist === 'string' && legacyPlaylist.trim()) return legacyPlaylist.trim();
+  return '';
+}
 
 const inputClass = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#444] dark:bg-[#181818] dark:text-white';
 const textareaClass = `${inputClass} min-h-28 resize-y`;
@@ -116,6 +125,9 @@ export function YouTubeContentManager() {
   const [loading, setLoading] = useState(true);
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [filter, setFilter] = useState<ContentFilter>('all');
+  const [playlistFilter, setPlaylistFilter] = useState<string>('all');
+  const [groupMode, setGroupMode] = useState<GroupMode>('none');
+  const [searchQuery, setSearchQuery] = useState('');
   const [kind, setKind] = useState<YouTubeManagedKind>('video');
   const [videoType, setVideoType] = useState<YouTubeVideoType>('episode');
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -164,12 +176,76 @@ export function YouTubeContentManager() {
     return () => controller.abort();
   }, []);
 
-  const visibleItems = useMemo(() => sortByDate(items.filter((item) => {
-    if (filter === 'all') return true;
-    if (filter === 'video') return item.kind === 'video' && item.type !== 'short' && item.type !== 'song';
-    if (filter === 'short') return item.kind === 'video' && item.type === 'short';
-    return item.kind === 'song' || (item.kind === 'video' && item.type === 'song');
-  })), [filter, items]);
+  const countsByFilter = useMemo(() => {
+    let video = 0;
+    let short = 0;
+    let music = 0;
+    for (const item of items) {
+      if (item.kind === 'video' && item.type === 'short') short += 1;
+      else if (item.kind === 'song' || (item.kind === 'video' && item.type === 'song')) music += 1;
+      else video += 1;
+    }
+    return { all: items.length, video, short, music };
+  }, [items]);
+
+  const playlistsAvailable = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of items) {
+      const pl = getItemPlaylistLabel(item);
+      if (pl) map.set(pl, (map.get(pl) || 0) + 1);
+    }
+    return [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'));
+  }, [items]);
+
+  const visibleItems = useMemo(() => {
+    const q = searchQuery.trim().toLocaleLowerCase('es');
+    return sortByDate(items.filter((item) => {
+      if (filter === 'video' && !(item.kind === 'video' && item.type !== 'short' && item.type !== 'song')) return false;
+      if (filter === 'short' && !(item.kind === 'video' && item.type === 'short')) return false;
+      if (filter === 'music' && !(item.kind === 'song' || (item.kind === 'video' && item.type === 'song'))) return false;
+
+      const pl = getItemPlaylistLabel(item);
+      if (playlistFilter === '__none__' && pl) return false;
+      if (playlistFilter !== 'all' && playlistFilter !== '__none__' && pl !== playlistFilter) return false;
+
+      if (q) {
+        const haystack = [
+          localized(item.title, 'es'),
+          localized(item.title, 'en'),
+          localized(item.description, 'es'),
+          pl,
+          ...(item.tags || []),
+        ].join(' ').toLocaleLowerCase('es');
+        if (!haystack.includes(q)) return false;
+      }
+
+      return true;
+    }));
+  }, [filter, playlistFilter, searchQuery, items]);
+
+  const groupedSections = useMemo(() => {
+    if (groupMode === 'none') {
+      return [{ key: 'all', title: '', items: visibleItems }];
+    }
+    const groups = new Map<string, ManagedYouTubeItem[]>();
+    for (const item of visibleItems) {
+      const groupTitle = groupMode === 'playlist'
+        ? (getItemPlaylistLabel(item) || 'Sin lista de reproducción')
+        : (item.kind === 'song'
+          ? 'Fichas musicales'
+          : item.type === 'short'
+            ? 'Shorts'
+            : item.type === 'song'
+              ? 'Videoclips'
+              : item.type === 'trailer'
+                ? 'Tráileres'
+                : 'Episodios y vídeos');
+      const existing = groups.get(groupTitle) || [];
+      existing.push(item);
+      groups.set(groupTitle, existing);
+    }
+    return [...groups.entries()].map(([title, list]) => ({ key: title, title, items: list }));
+  }, [groupMode, visibleItems]);
 
   function updateDraft(field: string, value: unknown) {
     setDraft((current) => current ? ({ ...current, [field]: value } as ManagedYouTubeItem) : current);
@@ -486,11 +562,16 @@ export function YouTubeContentManager() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 id="youtube-content-list-heading" className="text-xl font-bold">Contenido del canal</h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{items.length} fichas · los cambios se reflejan en la web pública.</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              {visibleItems.length} de {items.length} fichas · los cambios se reflejan en la web pública.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2" aria-label="Filtrar contenido">
             {([
-              ['all', 'Todo'], ['video', 'Vídeos'], ['short', 'Shorts'], ['music', 'Música'],
+              ['all', `Todo (${countsByFilter.all})`],
+              ['video', `Vídeos (${countsByFilter.video})`],
+              ['short', `Shorts (${countsByFilter.short})`],
+              ['music', `Música (${countsByFilter.music})`],
             ] as const).map(([value, label]) => (
               <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${filter === value ? 'bg-emerald-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-100 dark:bg-[#1f1f1f] dark:text-slate-200 dark:hover:bg-[#272727]'}`}>
                 {label}
@@ -499,37 +580,98 @@ export function YouTubeContentManager() {
           </div>
         </div>
 
+        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#313131] dark:bg-[#1f1f1f] md:grid-cols-[minmax(0,1fr)_15rem_14rem]">
+          <label className="block space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span>Buscar en el catálogo</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Título, tema, etiqueta o lista…"
+              className={inputClass}
+            />
+          </label>
+
+          <label className="block space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span>Lista de reproducción</span>
+            <select
+              value={playlistFilter}
+              onChange={(e) => setPlaylistFilter(e.target.value)}
+              className={inputClass}
+            >
+              <option value="all">Todas las listas ({playlistsAvailable.length})</option>
+              {playlistsAvailable.map(([name, count]) => (
+                <option key={name} value={name}>{name} ({count})</option>
+              ))}
+              <option value="__none__">Sin lista asignada</option>
+            </select>
+          </label>
+
+          <label className="block space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span>Agrupar vista por</span>
+            <select
+              value={groupMode}
+              onChange={(e) => setGroupMode(e.target.value as GroupMode)}
+              className={inputClass}
+            >
+              <option value="none">Lista cronológica</option>
+              <option value="type">Tipo de contenido</option>
+              <option value="playlist">Lista de reproducción</option>
+            </select>
+          </label>
+        </div>
+
         {loading ? (
           <div role="status" aria-label="Cargando contenido" className="space-y-3">
             {[0, 1, 2].map((index) => <div key={index} className="h-24 animate-pulse rounded-2xl bg-slate-200 dark:bg-[#272727]" />)}
           </div>
         ) : visibleItems.length ? (
-          <div className="space-y-3">
-            {visibleItems.map((item) => (
-              <article key={item.itemKey} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#313131] dark:bg-[#1f1f1f] sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center">
-                <div className="aspect-video overflow-hidden rounded-lg bg-slate-100 dark:bg-[#272727]">
-                  {item.kind === 'video' ? <ContentImage src={item.thumbnail} alt="" className="h-full w-full object-cover" /> : item.coverImage ? <ContentImage src={item.coverImage} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-sm text-slate-500">Música</div>}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">{itemSummary(item)}</p>
-                    <span className={`rounded-md px-2 py-1 text-xs font-semibold ${item.isPublished ? 'bg-emerald-100 text-emerald-950 dark:bg-[#272727] dark:text-emerald-200' : 'bg-slate-100 text-slate-600 dark:bg-[#272727] dark:text-slate-300'}`}>{item.isPublished ? 'Visible' : 'Oculta'}</span>
-                    {!item.inherited && <span className="text-xs text-slate-500">Añadida en el panel</span>}
+          <div className="space-y-6">
+            {groupedSections.map((section) => (
+              <div key={section.key} className="space-y-3">
+                {section.title && (
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-[#313131]">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">{section.title}</h3>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-[#272727] dark:text-slate-200">
+                      {section.items.length}
+                    </span>
                   </div>
-                  <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">{itemLabel(item)}</h3>
-                  <p className="mt-1 truncate text-sm text-slate-600 dark:text-slate-300">{localized(item.description, 'es') || (item.kind === 'song' ? item.audioUrl || '' : '')}</p>
-                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{item.publishedAt?.slice(0, 10) || 'Sin fecha'}{item.duration ? ` · ${item.duration}` : ''}{item.youtubeMetadata?.viewCount ? ` · ${Number(item.youtubeMetadata.viewCount).toLocaleString('es-ES')} reproducciones al importar` : ''}</p>
-                </div>
-                <div className="flex flex-wrap gap-2 sm:justify-end">
-                  <button type="button" onClick={() => editItem(item)} className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#444] dark:hover:bg-[#272727]">Editar</button>
-                  {confirmingDelete === item.itemKey ? (
-                    <div className="flex items-center gap-2" role="group" aria-label={`Confirmar retirada de ${itemLabel(item)}`}>
-                      <button type="button" onClick={() => void deleteItem(item)} className="min-h-10 rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-red-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600">Retirar</button>
-                      <button type="button" onClick={() => setConfirmingDelete(null)} className="min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-slate-300">Cancelar</button>
-                    </div>
-                  ) : <button type="button" onClick={() => setConfirmingDelete(item.itemKey)} className="min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-red-700 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-red-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 dark:text-red-300 dark:hover:bg-[#272727]">Retirar</button>}
-                </div>
-              </article>
+                )}
+                {section.items.map((item) => {
+                  const playlistLabel = getItemPlaylistLabel(item);
+                  return (
+                    <article key={item.itemKey} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#313131] dark:bg-[#1f1f1f] sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center">
+                      <div className="aspect-video overflow-hidden rounded-lg bg-slate-100 dark:bg-[#272727]">
+                        {item.kind === 'video' ? <ContentImage src={item.thumbnail} alt="" className="h-full w-full object-cover" /> : item.coverImage ? <ContentImage src={item.coverImage} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-sm text-slate-500">Música</div>}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">{itemSummary(item)}</p>
+                          <span className={`rounded-md px-2 py-1 text-xs font-semibold ${item.isPublished ? 'bg-emerald-100 text-emerald-950 dark:bg-[#272727] dark:text-emerald-200' : 'bg-slate-100 text-slate-600 dark:bg-[#272727] dark:text-slate-300'}`}>{item.isPublished ? 'Visible' : 'Oculta'}</span>
+                          {playlistLabel && (
+                            <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                              {playlistLabel}
+                            </span>
+                          )}
+                          {!item.inherited && <span className="text-xs text-slate-500">Añadida en el panel</span>}
+                        </div>
+                        <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">{itemLabel(item)}</h3>
+                        <p className="mt-1 truncate text-sm text-slate-600 dark:text-slate-300">{localized(item.description, 'es') || (item.kind === 'song' ? item.audioUrl || '' : '')}</p>
+                        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{item.publishedAt?.slice(0, 10) || 'Sin fecha'}{item.duration ? ` · ${item.duration}` : ''}{item.youtubeMetadata?.viewCount ? ` · ${Number(item.youtubeMetadata.viewCount).toLocaleString('es-ES')} reproducciones al importar` : ''}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2 sm:justify-end">
+                        <button type="button" onClick={() => editItem(item)} className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#444] dark:hover:bg-[#272727]">Editar</button>
+                        {confirmingDelete === item.itemKey ? (
+                          <div className="flex items-center gap-2" role="group" aria-label={`Confirmar retirada de ${itemLabel(item)}`}>
+                            <button type="button" onClick={() => void deleteItem(item)} className="min-h-10 rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-red-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600">Retirar</button>
+                            <button type="button" onClick={() => setConfirmingDelete(null)} className="min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-slate-300">Cancelar</button>
+                          </div>
+                        ) : <button type="button" onClick={() => setConfirmingDelete(item.itemKey)} className="min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-red-700 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-red-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 dark:text-red-300 dark:hover:bg-[#272727]">Retirar</button>}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             ))}
           </div>
         ) : (

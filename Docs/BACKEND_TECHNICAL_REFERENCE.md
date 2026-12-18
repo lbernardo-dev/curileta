@@ -11,10 +11,10 @@ Fecha de revisión: 15 de octubre de 2026. Esta referencia describe la arquitect
   - **Cabeceras de seguridad HTTP:** Se añadieron cabeceras en `apps/web/next.config.ts` (`Strict-Transport-Security`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y `Permissions-Policy`).
   - **Protección de rastreo:** Se actualizó `apps/web/src/app/robots.ts` para desautorizar `/admin/` y `/admin`.
   - **Limitador de tasa (Rate Limiting) en formularios:** Se implementó una ventana deslizante de limitación por IP en `apps/web/src/app/api/contact/route.ts` (máximo 5 peticiones/minuto, código 429) para proteger la inserción en Supabase ante spam o abusos.
-  - **SEO y Schema.org:** Se inyectaron esquemas JSON-LD de `Organization` y `WebSite` en `apps/web/src/app/layout.tsx`, tarjetas Twitter Card (`summary_large_image`) y URLs absolutas para Open Graph en `page.tsx`.
+  - **SEO, Schema.org y Verificación de Buscadores:** Se inyectaron esquemas JSON-LD de `Organization` y `WebSite` en `apps/web/src/app/layout.tsx`, tarjetas Twitter Card (`summary_large_image`) y URLs absolutas para Open Graph en `page.tsx`. Se comprobó que el registro de verificación DNS TXT de Google Search Console está activo y propagado en `curileta.com`. Se configuró la variable `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` en `.env.example` y un valor de respaldo en `layout.tsx` para asegurar doble verificación (DNS y metaetiqueta HTML).
   - **Accesibilidad:** Se retiró `unoptimized` del póster Hero en `HeroScene.tsx`, se añadió control accesible de pausa/reproducción al vídeo de fondo (WCAG 2.2.2), captura de foco y cierre con `Escape` en el menú móvil de `Header.tsx`, y se corrigió la advertencia de ESLint en `YouTubeTrackedPlayer.tsx`.
   - **Atribución comercial y analítica de Amazon:** En `apps/web/src/lib/amazon-marketplace.ts` se añadió soporte para la variable pública opcional `NEXT_PUBLIC_AMAZON_AFFILIATE_TAG` para adjuntar etiquetas de afiliación (`?tag=...`) en las URLs salientes. Se actualizó `packages/analytics` y `apps/web/src/app/api/admin/analytics/route.ts` para registrar el evento `book_purchase_click` con país de compra y vincularlo al slug del libro en `analytics_daily`, habilitando la atribución de conversión en Google Analytics 4 y en el panel interno `/admin/estadisticas`.
-  - *Distinción de estado:* Código compilado (`next build` 155/155 páginas estáticas) y verificado localmente (`npm test`, `npm run typecheck`, `npm run lint` en verde). Pendiente de despliegue y comprobación en Vercel Production.
+  - *Distinción de estado:* Registro DNS TXT de Search Console verificado directamente en producción. Propiedad confirmada y sitemap (`sitemap.xml`) enviado en Google Search Console el 19 de octubre de 2026. Código de metaetiqueta y variable local compilados y verificados localmente (`npm test`, `npm run typecheck`, `npm run lint`). Pendiente de despliegue en Vercel Production.
 - El reproductor y la analítica se integraron mediante el PR #15 y se desplegaron primero en Production con 605314d. La corrección de duplicados del catálogo se integró mediante el PR #16 y se desplegó con be6bd94; Vercel confirmó Ready y www.curileta.com sirvió esa versión el 12 de octubre de 2026.
 - Las migraciones 20261012020000_managed_editorial_content.sql y 20261012030000_seed_public_youtube_videos.sql se aplicaron y verificaron en Supabase Production el 12 de octubre de 2026. La segunda deja disponibles los dos vídeos que ya estaban publicados en el canal.
 - La migración de vídeo es idempotente y no reemplaza fichas que ya se hayan editado desde el panel.
@@ -1002,6 +1002,297 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 - La comprobación de seguridad consulta el registro npm. No requiere credenciales ni añade configuración de servicio.
 
 ### Estado comprobado y limitaciones
-- **Rama local / pendiente de CI y despliegue:** se actualizaron las versiones del lockfile a `js-yaml` 3.15.2, `argparse` 2.0.1 y `uuid` 11.1.1. `npm audit` devuelve 15 entradas agregadas (13 altas y 2 moderadas); `npm audit --omit=dev` devuelve 10 entradas altas. Las entradas remanentes se propagan por las cadenas de `braces` en Sanity CLI y herramientas relacionadas, más `postcss-selector-parser` en la cadena de Tailwind. Estos conteos incluyen dependencias superiores marcadas como vulnerables por transitividad.
+- **Integrado y validado:** el PR #80 se integró en `main` como el commit `153345604c197684485232c92fee1569c3b1f3c6`. CI #39169558077 y el despliegue del Studio #39169558086 finalizaron correctamente. Con el lockfile actualizado, `npm audit` devuelve 15 entradas agregadas (13 altas y 2 moderadas); `npm audit --omit=dev` devuelve 10 entradas altas. Las entradas remanentes se propagan por las cadenas de `braces` en Sanity CLI y herramientas relacionadas, más `postcss-selector-parser` en la cadena de Tailwind. Estos conteos incluyen dependencias superiores marcadas como vulnerables por transitividad.
 - **Avisos que siguen abiertos en el árbol:** el aviso de `braces` afecta hasta 3.0.3 y no declara una versión corregida. `postcss-selector-parser` 6.1.4 tiene corrección desde 7.1.6, pero Tailwind 3.4.19 y `postcss-nested` 6.2.0 piden la línea 6.x. No se hizo una migración mayor de Tailwind. El informe inicial de producción también incluye Sanity CLI como dependencia del workspace Studio, aunque el hallazgo primario restante de esa cadena es `braces`.
-- **Producción:** estas actualizaciones aún no se han desplegado ni verificado en Production. No describirlas como aplicadas allí hasta integrar el cambio y comprobar el despliegue.
+- **Producción verificada:** Vercel marcó `Ready` el despliegue `5nacW3fMtZGm8sXHvyhgb8swzqAv` para el entorno Production, desde `main` en el commit `153345604c197684485232c92fee1569c3b1f3c6`, con el dominio `www.curileta.com`. El 18 de octubre de 2026 se abrió `https://www.curileta.com/es` y el sitio cargó correctamente. Esto confirma el despliegue; las cifras de auditoría documentan el lockfile publicado.
+
+## 40. Evolución 3D de la Landing, Higiene de Accesibilidad y Telemetría de Conversión
+
+### Alcance y funcionamiento
+- **Higiene y seguridad:** Actualización de Next.js de 16.4.0 a 16.4.5 y `eslint-config-next` a 16.4.5 en `apps/web/package.json`, eliminando el aviso de seguridad reportado en la build. Retirada de dependencias no referenciadas (`@fontsource-variable/geist` y `@curileta/motion`). Adición de `@phosphor-icons/react` para unificar iconografía según el sistema de diseño.
+- **Internacionalización y SSR de `lang`:** En `apps/web/src/proxy.ts` se inyecta la cabecera `x-locale` hacia los componentes de servidor. En `apps/web/src/app/layout.tsx`, `RootLayout` resuelve dicha cabecera de forma asíncrona y emite `<html lang="es">` o `<html lang="en">` directamente en la respuesta del servidor (resolviendo el desfase en `/en`).
+- **Arquitectura de la Landing y Sistema Visual 3D:**
+  - Cabecera flotante en isla global (`fixed top-0 inset-x-0 z-50 pointer-events-none`): se extiende el comportamiento flotante a todo el sitio web (portada e interiores como `/mundo`, `/destinos`, `/personajes`, `/libros`, etc.). La píldora interior interactiva (`pointer-events-auto`, `backdrop-blur-2xl`) flota directamente sobre el lienzo de cada página sin bandas ni franjas de fondo. En páginas oscuras (`/` y `/mundo`) adopta cristal ahumado oscuro (`bg-slate-950/70` o `bg-slate-950/45`), y en páginas estándar adapta su tonalidad clara u oscura según el tema activo. Las vistas interiores reciben espaciado superior armónico (`pt-28 sm:pt-36`) para garantizar separación visual confortable.
+  - Hero cinematográfico inmersivo: el fondo visual/vídeo abarca la pantalla completa (`min-h-screen`) desde `y = 0` con degradado cinematográfico. Se eliminó el cartel/tarjeta inclinada superpuesta sobre el hero para mantener la escena despejada, legible y natural.
+  - Sección de personajes en portada (Ranking y CTA de acceso): en la landing de inicio (`apps/web/src/app/[locale]/page.tsx`), `CharacterHubScene` se configura en modo `rankingOnly={true}`, presentando la cabecera temática, el podio comunitario de exploradores más votados (`FavoriteLeaderboard`) y un botón principal de llamada a la acción hacia la página completa (`/personajes`), evitando la sobrecarga de 19 tarjetas con filtros y modales en la portada. La página dedicada `/personajes` conserva el catálogo exhaustivo interactivo con filtrado regional, pasaportes y visor 3D sin duplicación de componentes.
+  - Optimización del atlas 3D (`Globe3DScene` y `Globe3DSceneDynamic`): ratio de píxeles limitado a 1.5, textura reducida a 1024×512, carga diferida mediante `IntersectionObserver` con margen de anticipación (600px), y fallback bilingüe sin salto de layout.
+  - Portada con paleta cinematográfica oscura unificada (`landing-dark`), tokens semánticos en `globals.css` y animación fluida con `cubic-bezier(0.32, 0.72, 0, 1)`.
+- **Telemetría y KPIs de Conversión:**
+  - En `packages/analytics/src/index.ts` se declaran y tipan los eventos: `hero_cta_click`, `character_open`, `book_cta_click`, `letter_open`, `faq_open` y `scroll_depth`.
+  - En `apps/web/src/features/home/ScrollDepthTracker.tsx` se miden los hitos de scroll (25%, 50%, 75%, 90%) sincronizados mediante `requestAnimationFrame` pasivo sin sobrecargar el hilo principal.
+  - En `apps/web/src/app/api/admin/analytics/route.ts` se da soporte y validación a los nuevos tipos de eventos.
+  - Migración SQL declarada en `supabase/migrations/20261105090000_landing_analytics_events.sql` para soportar las métricas de conversión en la tabla agregada.
+
+### Estado comprobado y limitaciones
+- **Código presente localmente:** Rama `feat/landing-3d-v2`. Todos los paquetes pasan `typecheck` (`tsc --noEmit`), la suite de 32 pruebas automatizadas (`npm test`) pasa al 100%, y la compilación completa de Next.js (`npm run build`) genera las 183 rutas estáticas y dinámicas sin errores.
+- **Configuración declarada:** La migración SQL está preparada en el repositorio local para aplicarse en Supabase cuando se despliegue a producción. No se han alterado secretos ni variables de entorno.
+
+
+## 41. Fase 1: Ciclo de vida editorial, historial, descargables unificados y libro único
+
+### Alcance y funcionamiento
+- **Ciclo de vida y papelera (`20261217010000_content_lifecycle_revisions_and_trash.sql`):**
+  - `managed_content_entries` incorpora `status` (`draft`, `published`, `archived`), `deleted_at` (papelera recuperable), `published_at` y `scheduled_publish_at`. El trigger `sync_managed_content_lifecycle()` mantiene sincronizados los booleanos heredados (`is_published`, `is_deleted`) para no romper ninguna consulta existente.
+  - `site_events`, `event_printables` y `character_masks` incorporan `status` y `deleted_at`.
+  - Se crea `public.content_revisions` (RLS activo, acceso exclusivo `service_role`) con el trigger `record_managed_content_revision()` para guardar instantáneas de versiones (`version_number`, `action`, `status`, `slug`, `payload`, `actor_user_id`) y habilitar la reversión desde `/admin`.
+  - `admin_audit_log` amplía las acciones permitidas con `archive`, `revert` y `purge`.
+- **Descargables unificados y acertijos (`20261217020000_unified_downloadables_and_riddles.sql`):**
+  - Se crea `public.downloadable_resources` (RLS activo, `service_role`) para unificar láminas para colorear, cartas a Papá Noel/Reyes, sobres, máscaras y fondos de pantalla (`1080x1920`, `1920x1080`, tablet), con filtros por temporada, edad e idioma ES/EN, programación por fechas y contador anónimo (`increment_downloadable_count`, cero PII). Incluye backfill idempotente desde `character_masks` y `event_printables`.
+  - Se crea `public.seasonal_riddles` (RLS activo, `service_role`) con dificultad, pista, respuesta oculta y programación.
+- **Promoción del libro único y borradores de Navidad (`20261217030000_book_promotion_80pages_and_christmas_drafts.sql`):**
+  - Fija `pageCount: 80` y los dos formatos oficiales en Amazon (`B0H2CT8S14` tapa blanda y `B0H1ZR6RV7` tapa dura) en `las-aventuras-de-curileta`, archivando cualquier otra entrada de libro. Se actualiza el valor por defecto de `64` a `80` páginas en `apps/web/src/lib/book-catalog.ts`, `apps/web/src/features/home/AuthorStackedBooksDeck.tsx` y `apps/web/src/app/admin/(panel)/libros/BookCatalogEditor.tsx`.
+  - Inserta en estado **`draft`** (deshabilitado públicamente hasta aprobación de Lester) el evento `navidad-reyes` (`Europe/Madrid`, prioridad `90`) y los vídeos `QxI_o25oFE8` y `a-h6oGa1My4` (`spoilerFree: true`).
+- **Reversibilidad:** Cada migración cuenta con su script de reversión en `supabase/rollbacks/*.down.sql`.
+
+### Estado comprobado y limitaciones
+- **Base de datos verificada:** Las 4 migraciones nuevas (`20261105090000`, `20261217010000`, `20261217020000`, `20261217030000`) se aplicaron mediante `supabase db push` en Supabase Production el 17 de diciembre de 2026. Ningún contenido de Navidad está publicado (permanece en `draft` hasta aprobación de Lester).
+
+
+## 42. Fase 2: Vídeo Hero de Navidad, Vista Previa Firmada (HMAC), Historial y Bloques Reordenables
+
+### Alcance y funcionamiento
+- **Vídeo Hero de Navidad (`apps/web/src/features/home/heroVideos.ts`):**
+  - Se registran `apps/web/public/videos/hero/events/christmas/curileta-christmas.mp4`, su variante optimizada `curileta-christmas.webm` y el póster `apps/web/public/images/hero/video-posters/curileta-christmas.jpg` bajo `HERO_EVENT_VIDEOS.christmas`.
+- **Vista previa firmada (HMAC-SHA256 + Next.js `draftMode`):**
+  - `apps/web/src/lib/preview-token.server.ts` firma y verifica tokens HMAC con caducidad usando `PREVIEW_SIGNING_SECRET` (o respaldo `CRON_SECRET` / clave de servidor).
+  - `POST /api/admin/preview` (roles `owner`, `admin`, `editor`) genera URLs firmadas hacia `GET /api/preview?token=...`, que habilita `draftMode()` y redirige a la ruta indicada. `GET /api/preview/exit` desactiva `draftMode()`.
+  - `apps/web/src/app/[locale]/layout.tsx` muestra `PreviewModeBanner` cuando `draftMode().isEnabled` está activo.
+- **Historial de revisiones y reversión (`apps/web/src/app/api/admin/revisions/route.ts`):**
+  - Consulta `content_revisions` y permite revertir una ficha de `managed_content_entries` a una versión previa registrando la acción `revert` en `admin_audit_log` y revalidando caché.
+  - Integrado en `/admin/contenidos` mediante `apps/web/src/components/admin/ContentLifecycleBar.tsx`.
+- **Bloques reordenables de portada (`apps/web/src/lib/homepage-sections.ts` y `HomepageBlocksEditor.tsx`):**
+  - Soporta bloques configurables (mostrar/ocultar, orden, títulos ES/EN y CTA/destino opcional) en `siteSettings.homepageSections`, validados en `apps/web/src/lib/managed-content.server.ts`.
+- **API de descargables unificados (`apps/web/src/lib/downloadables.server.ts`, `/api/admin/downloadables`, `/api/downloadables`):**
+  - CRUD administrativo y lectura pública filtrada con incremento anónimo de contador (`increment_downloadable_count`, sin PII).
+
+### Estado comprobado y limitaciones
+- **Base de datos y rama principal:** Rama `main` actualizada tras merge de `feat/curileta-v3` con las migraciones SQL aplicadas en Supabase Production. Pendiente únicamente de despliegue automático/manual en Vercel Production.
+
+
+## 43. Fase 3: Experiencia interactiva, sección de vídeos dinámica, descargables y efectos de Navidad
+
+### Alcance y funcionamiento
+- **Sección de vídeos dinámica (`apps/web/src/features/home/HomeVideoShowcase.tsx`):**
+  - Ordena los vídeos priorizando `featured`, fecha de publicación (`youtubeMetadata.publishedAt` / `publishedAt` descendente) y `sortOrder`.
+  - Añade pestañas de filtrado (`Todos y destacados`, `Episodios`, `Shorts`, `Canciones`), tira adicional de vídeos recientes y soporte para títulos/CTA configurados por bloque en `/admin`.
+- **Acompañante interactivo (`apps/web/src/components/CuriletaCompanion.tsx`):**
+  - Integrado en `apps/web/src/app/[locale]/layout.tsx`. Detecta la sección activa mediante `IntersectionObserver`, reacciona al puntero y permite minimizar/ocultar con estado en `localStorage` (cero PII).
+- **Profundidad 3D y libro único (`CharacterHubScene.tsx`, `BooksScene.tsx`):**
+  - `TiltCharacterCard` aplica inclinación 3D CSS al puntero (`perspective(950px)`).
+  - `BooksScene` muestra los dos formatos oficiales en Amazon (*Tapa blanda* `B0H2CT8S14` y *Tapa dura* `B0H1ZR6RV7`) con encuadre explícito para familias y docentes.
+- **Descargables públicos, acertijos y próximo episodio:**
+  - Ruta pública `apps/web/src/app/[locale]/descargables/page.tsx` con filtros por tipo, temporada, edad e idioma sin registro ni datos personales.
+  - Bloques dinámicos `HomeDownloadablesSection`, `HomeRiddlesSection` y `HomeUpcomingEpisodeSection` conectados a `apps/web/src/app/[locale]/page.tsx` mediante `resolveHomepageSections`.
+- **Hero y efectos de Navidad (`HeroScene.tsx`, `ChristmasSnowOverlay.tsx`, `SeasonalThemeProvider.tsx`, `globals.css`):**
+  - Reducción del scrim del Hero para mayor nitidez del vídeo.
+  - Sustitución de emojis flotantes en Navidad por canvas ligero de nevada con ráfagas de ventisca y acumulación de nieve en secciones y tarjetas.
+
+### Estado comprobado y limitaciones
+- **Código presente localmente en `main`:** Rama `main` con build (`189/189` rutas), `typecheck`, `lint` y 32 tests pasando; migraciones SQL aplicadas en Supabase Production. Pendiente de despliegue en Vercel Production.
+
+
+## 44. Fase 4: Pruebas automatizadas, Sitemap de descargables y Guía de administración
+
+### Alcance y funcionamiento
+- **Sitemap (`apps/web/src/app/sitemap.ts`):** incluye `/es/descargables` y `/en/descargables` con `hreflang` (`es`, `en`, `x-default`).
+- **Suite de pruebas (`tooling/tests/curileta-v3.test.mjs`):** verifica firma/expiración/anti-manipulación de tokens HMAC de vista previa, rechazo de open-redirect, catálogo oficial de 80 páginas con ASINs `B0H2CT8S14` y `B0H1ZR6RV7`, reglas de `sitemap.ts`/`robots.ts` y existencia de migraciones reversibles y guía.
+- **Guía de operación (`Docs/GUIA_ADMIN_CURILETA.md`):** guía rápida de 1 página para gestionar la web desde `/admin` sin código.
+
+### Estado comprobado y limitaciones
+- **Verificado en `feat/curileta-v3`:** `npm run typecheck`, `npm run lint` y `npm test` (36 tests pasando) ejecutados tras el último cambio. Las migraciones SQL están aplicadas en Supabase Production. La fusión a `main` requiere Pull Request por protección de rama (`GH013`) con el check `"Lint, Typecheck, Test & Build"`.
+
+
+## 45. Correcciones de auditoría en producción (`/es` y `/es/descargables`)
+
+### Alcance y funcionamiento
+- **Solape cabecera / aviso estacional (`Header.tsx`):** `SeasonalBanner` se integra dentro del contenedor fijo superior para que no quede oculto tras la píldora flotante; sus 3 controles quedan visibles y clicables.
+- **Navegación en tablet (`Header.tsx`):** unificado el punto de corte (`lg:flex` / `lg:hidden`) para mostrar el menú hamburguesa por debajo de `1024 px` (resolviendo la ausencia de navegación a `910 px`).
+- **Redes en pie de página (`Footer.tsx`):** añadido el enlace oficial de Instagram `@aventurasdecurileta` junto a YouTube `@AventurasdeCurileta`.
+- **Contraste en pestaña activa de vídeos (`HomeVideoShowcase.tsx`):** forzados `!bg-white !text-slate-950` sobre el tema estacional.
+- **Acompañante Curileta (`CuriletaCompanion.tsx`):** inicia minimizado por defecto (`h-14 w-14`) para evitar solapar texto en hero/pie/móvil.
+- **`/es/descargables` (`descargables/page.tsx`, `DownloadablesCatalog.tsx`, `/api/admin/analytics/route.ts`):** añadida ruta `/descargables` a `normalizeAnalyticsPath` (corrigiendo HTTP 400), contraste alto en filtros `<select>` e imagen de respaldo ilustrada para fichas sin miniatura WebP.
+
+### Estado comprobado y limitaciones
+- Verificado localmente con `npm run typecheck`, `npm run lint` y `npm test` antes de abrir el PR hacia `main`.
+
+
+## 46. Rendimiento SSG/ISR, Scroll Animado, Guía Curileta y Auditoría SEO Completa
+
+### Alcance y funcionamiento
+- **Restauración de caché CDN (`● (SSG)` / `revalidate = 3600`):** se retiró `draftMode()` de `apps/web/src/app/[locale]/layout.tsx` para evitar que todas las rutas públicas pasaran a SSR dinámico (`ƒ`). `PreviewModeBanner` pasa a comprobar la cookie no sensible `curileta-preview-ui=1` en el cliente, emitida por `/api/preview` y eliminada en `/api/preview/exit`.
+- **Scroll animado y progreso:** `apps/web/src/app/[locale]/page.tsx` envuelve las secciones bajo el Hero con `<Reveal>` (`IntersectionObserver` + `cubic-bezier(0.32, 0.72, 0, 1)`) y añade `<ScrollProgressBar />` (`requestAnimationFrame`).
+- **Guía interactiva de Curileta (`CuriletaExplorerGuide.tsx`):** reemplaza la burbuja de esquina por una tarjeta integrada y accesible con inclinación 3D, curiosidades del mundo y accesos directos a secciones.
+- **SEO integral (`apps/web/src/lib/seo-metadata.ts`):** helper unificado `buildPageMetadata` con `canonical`, `alternates.languages` (`es`, `en`, `x-default`), `openGraph` y `twitter`, aplicado a `contacto/layout.tsx`, `curileta`, `mundo`, `descargables`, `libros`, `personajes`, `destinos`, `canciones` y `eventos`.
+
+### Estado comprobado y limitaciones
+- Pendiente de fusión mediante PR hacia `main` y verificación de producción en Vercel.
+
+
+## 47. Restauración de caché CDN (`SSG`), coreografía Hero y Pasaporte de Explorador
+
+### Alcance y funcionamiento
+- **Eliminación de `headers()` en el layout raíz (`apps/web/src/app/layout.tsx`):** se retira la lectura síncrona de `x-locale` en servidor; `document.documentElement.lang` se ajusta en el script inicial del `<head>` según `/en` o `/es`. Esto restaura la generación estática (`● (SSG)` / `revalidate = 3600`) y la caché en Edge CDN de Vercel.
+- **Coreografía Hero y respiración orgánica (`HeroScene.tsx`, `globals.css`):** entrada escalonada (`hero-stagger-1..4`), parallax suave de texto al hacer scroll y animación `animate-curileta-breathe` respetando `prefers-reduced-motion`.
+- **Pasaporte de Explorador (`CuriletaExplorerGuide.tsx`):** colección interactiva de 5 sellos de destino guardada únicamente en `localStorage` (`curileta-passport-stamps-v1`, cero PII).
+
+
+## 49. Limpieza de portada bajo el Hero (`CuriletaExplorerGuide`)
+
+### Alcance y funcionamiento
+- Se retira `CuriletaExplorerGuide` de `apps/web/src/app/[locale]/page.tsx` para evitar bloques fijos adicionales bajo el Hero; toda la visibilidad y ordenación de secciones de portada se controla exclusivamente desde `/admin/contenidos` (`siteSettings.homepageSections`).
+
+### Estado comprobado y limitaciones
+- Verificado con `typecheck`, `lint` y `npm test` antes de abrir el PR hacia `main`.
+
+
+## 50. Corrección de páginas interiores: margen bajo cabecera flotante, portadas reales y traducciones
+
+### Alcance y funcionamiento
+- **Separación dinámica bajo la cabecera fija (`Header.tsx`, `globals.css`, páginas interiores):** `Header` mide su altura real (píldora flotante + `SeasonalBanner` cuando está activo) mediante `ResizeObserver` y publica la variable CSS `--site-header-h`. La utilidad `.pt-page` (`calc(var(--site-header-h) + 32px)` / `+ 48px` en `sm:`) y `scroll-padding-top` evitan que el inicio del contenido o los anclajes queden pegados o tapados por el menú superior en todas las páginas interiores (`/curileta`, `/mundo`, `/destinos`, `/destinos/[slug]`, `/personajes`, `/personajes/[slug]`, `/libros`, `/libros/[slug]`, `/autora`, `/autora/[slug]`, `/videos`, `/galeria`, `/fondos`, `/descargables`, `/canciones`, `/eventos`, `/novedades`, `/colaboraciones`, `/prensa`, `/contacto`, `/privacidad`, `/cookies`, `/legal`, `/accesibilidad`).
+- **Eliminación de libros ficticios y portadas rotas (`AuthorStackedBooksDeck.tsx`, `AuthorLandingFeature.tsx`, `autora/[slug]/page.tsx`, `CuriletaMainProfile.tsx`):**
+  - Se retira el respaldo de `INITIAL_AUTHOR_COMPANION_BOOKS` en `AuthorStackedBooksDeck` para no mostrar títulos inexistentes en la sección de autora ni en `/libros`.
+  - `AuthorStackedBooksDeck`, `autora/[slug]/page.tsx` y `CuriletaMainProfile.tsx` resuelven la portada mediante `getBookCoverImage(book)` (evitando el enlace roto `/images/hero/curileta-world-expedition-clean-v1.png` que figuraba en `managed_content_entries`).
+  - Se enlaza cada libro del mazo de autora a su ficha interna `/${locale}/libros/${slug}` en lugar de tomar `purchaseLinks[0]`.
+- **Páginas de autora (`/autora` y `/autora/[slug]`):** retrato circular adaptado a su resolución real (`135×135`), eliminación de comillas duplicadas en citas y metadatos `canonical` + `hreflang` (`es`, `en`, `x-default`).
+- **Traducciones y HTML semántico:** traducidas al inglés las etiquetas de `personajes/[slug]/page.tsx` y títulos 404 de `libros/[slug]` y `personajes/[slug]`; eliminados `<main>` anidados en `destinos/[slug]`, `DestinationDirectory.tsx` y `contacto/page.tsx`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente; pendiente de verificación de `typecheck`, `lint`, `test` y `build` tras los últimos cambios.
+
+
+## 51. Sincronización automática de YouTube (Data API v3 + Cron diario), Hero en móvil, cabeceras interiores unificadas y mejoras navideñas
+
+### Alcance y funcionamiento
+- **Sincronización con YouTube Data API v3 (`apps/web/src/lib/youtube-sync.server.ts`, `youtube-channel-settings.server.ts`):**
+  - `syncYouTubeChannelAndCatalog()` consulta `channels` (`snippet,brandingSettings,statistics,contentDetails`), `playlists`, `playlistItems` (hasta 200 vídeos del canal) y `videos` (`snippet,contentDetails,statistics,status,localizations`) usando `YOUTUBE_API_KEY`.
+  - Actualiza `youtube_channel_settings` (`setting_key = 'primary'`) con título, descripción, etiquetas, avatar, banner (`brandingSettings.image.bannerExternalUrl`, preservando imágenes personalizadas subidas a `youtube/avatar/` o `youtube/header/`), `youtubeChannelId`, `youtubeSubscriberCount`, `youtubeVideoCount`, `youtubeViewCount`, `youtubePlaylists`, `lastSyncedAt` y `lastSyncSummary`.
+  - Actualiza/inserta fichas en `youtube_content_overrides` deduplicando por `youtubeId`, respetando elementos marcados con `is_deleted = true`, y revalida `/es`, `/en`, `/es/videos`, `/en/videos`, `/es/canciones`, `/en/canciones` y `/admin/youtube`.
+  - CSP `img-src` en `apps/web/next.config.ts` ampliada con `https://yt3.googleusercontent.com` y `https://*.ggpht.com`, y validación de `/api/admin/youtube-channel` actualizada para conservar estadísticas y aceptar URLs seguras de YouTube.
+- **Endpoints y programación diaria:**
+  - `POST /api/admin/youtube-sync`: protegido con `requireAdmin(['owner', 'admin', 'editor'])`, conectado al botón «Sincronizar ahora» en `apps/web/src/app/admin/(panel)/youtube/YouTubeChannelEditor.tsx`.
+  - `GET /api/cron/youtube-sync`: protegido con `Authorization: Bearer ${CRON_SECRET}` y programado diariamente en `apps/web/vercel.json` (`"0 5 * * *"`).
+  - `/[locale]/videos` muestra el contador de suscriptores cuando `youtubeSubscriberCount` está disponible.
+- **Vídeo del Hero (`apps/web/src/features/home/HeroScene.tsx`):** habilitada la reproducción en móvil (retirada la restricción `window.innerWidth < 768`), `preload="auto"`, asignación explícita de `muted`/`defaultMuted` en DOM y reanudación automática al recuperar foco/visibilidad/viewport salvo pausa explícita del usuario (`userPausedRef`).
+- **Cabecera unificada en páginas interiores (`InteriorPageHero.tsx`, `SitePageLayout.tsx` y páginas bajo `[locale]`):** emblema circular centrado, píldora de categoría, título principal centrado y subtítulo en todas las páginas interiores; retirado el enlace redundante «Volver a la portada» y rediseñado el buscador/filtros de `/destinos` (`DestinationDirectory.tsx`).
+- **Eventos estacionales (`ManagedSeasonalEventSection.tsx`, `EventPrintableDownloads.tsx`, `ChristmasAmbientEvents.tsx`, `/api/event-printables/[slug]/download`):**
+  - Añadido soporte `?preview=1` (`Content-Disposition: inline`, sin sumar descarga en analítica) para previsualización interactiva de PDFs en modal antes de descargar.
+  - Ilustración navideña `apps/web/public/images/events/christmas/curileta-winter-lights.jpg`, tarjetas animadas con descarga/compartición y apariciones aleatorias del trineo de Papá Noel (con saludo opcional tras interacción del usuario) y muñeco de nieve en el marco inferior durante el tema `christmas`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx tsc --noEmit` y `npx eslint` sobre los archivos modificados en `apps/web` (0 errores, 0 advertencias).
+- Requiere `YOUTUBE_API_KEY` y `CRON_SECRET` configurados en Vercel Production para que la sincronización automática diaria y el botón «Sincronizar ahora» consulten YouTube Data API v3 en producción. Pendiente de despliegue y comprobación en producción.
+
+
+## 52. Audios gestionables en Cartas y Capítulos de Libros + Zona de Juegos (`/juegos`)
+
+### Alcance y funcionamiento
+- **Subida de audio en `/admin` (`apps/web/src/app/api/admin/audio-upload/route.ts`, `AudioUploadField.tsx`):**
+  - Endpoint `POST /api/admin/audio-upload` protegido con `requireAdmin(['owner', 'admin', 'editor'])` para subir `.mp3`, `.m4a`, `.ogg` o `.wav` (máx. 30 MB) al bucket `curileta-site-media` bajo `letters/audio/` y `books/chapters-audio/`.
+  - **Cartas (`/admin/cartas`, `LettersManager.tsx`, `letters.validation.ts`, `LettersScene.tsx`):** `LetterItem` incorpora `audioUrl` y `audioPath`; solo las cartas con audio subido muestran el reproductor «Escuchar carta narrada».
+  - **Capítulos de libros (`/admin/libros`, `BookCatalogEditor.tsx`, `book-catalog.server.ts`, `/api/admin/book-catalog`, `libros/[slug]/page.tsx`):** `book_catalog_settings` añade la columna `book_chapters` (`jsonb`) con lectura segura ante entornos sin migrar; solo los libros con capítulos narrados activan la sección «Escucha los capítulos del libro».
+- **Zona de Juegos Infantiles (`/[locale]/juegos`, `GamesHub.tsx`, `apps/web/src/app/api/games/scores/route.ts`):**
+  - 6 juegos multi-nivel con Web Audio API, Canvas 2D y guardado de progreso local (`curileta-games-progress-v1`): Laberintos (6 niveles), Trazos Mágicos (10 niveles), Palabras y Oraciones (8 niveles), Colores y Números (8 niveles), Atlas Secreto (8 niveles) y Vuelo de Curileta (6 niveles).
+  - Migración `supabase/migrations/20261218010000_book_chapters_and_game_scores.sql`: añade `book_chapters` a `book_catalog_settings` y crea `public.game_scores` con RLS habilitado y lectura/escritura controlada vía `/api/games/scores` (sin registro ni PII).
+- **Espaciado en `/libros` (`apps/web/src/app/[locale]/libros/page.tsx`):** añadido `pb-16 sm:pb-24` al contenedor del catálogo antes de `AuthorLandingFeature`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit`.
+- La migración `20261218010000_book_chapters_and_game_scores.sql` aplicada en Supabase Production (`supabase db push --linked`).
+
+
+## 53. Reestructuración del Panel Admin, Dashboard configurable, Gráficas interactivas y Blindaje de Seguridad
+
+### Alcance y funcionamiento
+- **Panel Admin y Navegación (`AdminShell.tsx`):** menú lateral reorganizado en 5 bloques funcionales (*Centro de Mando*, *Editorial & Mundo*, *Vídeos & Estrenos*, *Campañas & Imprimibles*, *Comunidad & Seguridad*) con buscador instantáneo de secciones y acceso directo a la web pública.
+- **Dashboard configurable y Analítica (`AdminDashboardClient.tsx`, `AdminCharts.tsx`, `admin/(panel)/page.tsx`, `estadisticas/page.tsx`):**
+  - Gráficas SVG interactivas (`InteractiveAreaChart`, `InteractiveDonutChart`, `InteractiveBarList`) con tooltips al pasar el cursor, selector de ventana temporal (`7d`, `30d`, `90d`, `Todo`) y personalización de widgets visibles guardada en `localStorage` (`curileta-admin-dashboard-prefs-v1`).
+  - Agrupación de eventos reales (`Navegación y lectura`, `Vídeos y música`, `Libros y cartas`, `Mundo y personajes`, `Descargas e imprimibles`, `Compartidos`, `Zona de Juegos`) y desglose por idioma y rutas más visitadas.
+- **Auditoría y blindaje de seguridad (`next.config.ts`, `proxy.ts`, `api/admin/analytics/route.ts`):**
+  - `poweredByHeader: false`, `frame-ancestors 'self'` en CSP, `Cross-Origin-Opener-Policy: same-origin` y `X-Permitted-Cross-Domain-Policies: none`.
+  - Cabeceras `X-Robots-Tag: noindex, nofollow` y `Cache-Control: private, no-store` en todas las respuestas `/admin/**` desde `proxy.ts`.
+  - Rate limiting por IP en `POST /api/admin/analytics` (120 eventos/min/IP) además de los límites ya existentes en `/api/admin/auth/login` (5 intentos/15 min), `/api/contact`, `/api/games/scores` y descargas de PDF.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit` en `apps/web`. Pendiente de fusión mediante PR en `main`.
+
+
+## 54. Zona de Juegos ampliada (12 juegos, 3x niveles, confeti) y Mapa Mundial de Visitas en `/admin`
+
+### Alcance y funcionamiento
+- **Zona de Juegos (`/[locale]/juegos`, `apps/web/src/features/games/`, `apps/web/src/app/api/games/scores/route.ts`):**
+  - Ampliado de 6 a 12 juegos (`labyrinth`, `tracing`, `words`, `colors-numbers`, `geography`, `arcade`, `memory`, `music`, `pattern`, `shadows`, `catch`, `math-visual`) registrados en `gameProgress.ts` y `VALID_GAMES` de `/api/games/scores`.
+  - Niveles triplicados (18, 24 o 30 según el juego) sin mostrar el total en interfaz; los 2 últimos niveles de cada juego incrementan la dificultad y al superar el nivel final se activa `ConfettiCelebration` con fanfarria Web Audio (`playGrandVictory`).
+  - Selector visual con 12 portadas ilustradas (`apps/web/public/images/games/*.jpg`), controles completos por teclado/ratón/táctil y `GameGuidePanel` (mini tutorial visual para niños + guía pedagógica para padres).
+- **Mapa mundial de visitas y países destacados (`/admin`, `/admin/estadisticas`, `/api/admin/analytics`):**
+  - Migración `supabase/migrations/20261218020000_analytics_geo_daily.sql`: crea la tabla agregada `public.analytics_geo_daily` (`day`, `country_code`, `city`, `visit_count`) con RLS habilitado, acceso revocado a `anon`/`authenticated` y RPC `public.record_geo_visit(text, text)` accesible únicamente para `service_role`.
+  - `POST /api/admin/analytics`: al recibir `page_view`, lee de forma anónima `x-vercel-ip-country` / `cf-ipcountry` y `x-vercel-ip-city` (sin guardar IPs ni identificadores personales) y ejecuta `record_geo_visit`.
+  - `GET /api/admin/analytics`: devuelve `geoCountries` y `geoLocations` agregados para el rango seleccionado, representados en `apps/web/src/components/admin/WorldVisitsMapCard.tsx` con cartografía real de Natural Earth (`world-atlas/countries-110m.json`, `topojson-client` y `d3-geo` proyección `geoNaturalEarth1`) dentro de `AdminDashboardClient.tsx` y `/admin/estadisticas/page.tsx`.
+
+### Estado comprobado y limitaciones
+- Migración `20261218020000_analytics_geo_daily.sql` aplicada en Supabase Production mediante `npx supabase db push`.
+- Código de `WorldVisitsMapCard`, `AdminDashboardClient`, `/admin/estadisticas` y `/api/admin/analytics` verificado con `npx eslint` y `npx tsc --noEmit`. Integrado en `main` mediante PR #110 (`a0f606b`).
+
+
+## 55. Sincronización completa de identidad YouTube y filtros/agrupación en el gestor de vídeos
+
+### Alcance y funcionamiento
+- **Sincronización de identidad (`apps/web/src/lib/youtube-sync.server.ts`):** eliminada la regla `preserveCustomAvatar`/`preserveCustomHeader` que impedía sobreescribir el avatar y el banner del canal durante `syncYouTubeChannelAndCatalog` cuando existía una imagen previa en `curileta-youtube-media`. Ahora cada sincronización actualiza avatar, cabecera, título, descripción, etiquetas, estadísticas y listas directamente desde YouTube Data API v3.
+- **Panel de Identidad del Canal (`apps/web/src/app/admin/(panel)/youtube/YouTubeChannelEditor.tsx`):** la barra lateral muestra ahora las listas de reproducción sincronizadas (`youtubePlaylists`) con su nombre y recuento de vídeos.
+- **Gestor de Vídeos y Música (`apps/web/src/app/admin/(panel)/youtube/YouTubeContentManager.tsx`):** añadidos contadores por tipo, buscador instantáneo, filtro por lista de reproducción y selector de agrupación (`Lista cronológica`, `Tipo de contenido`, `Lista de reproducción`), mostrando la insignia de lista en cada tarjeta.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit` en `apps/web`. Integrado en `main` mediante PR #111 (`46a2d1e`).
+
+
+## 56. Instalador Web (`/install`), Empaquetador Portátil y Backups Manuales/Automáticos (24h Incremental)
+
+### Alcance y funcionamiento
+- **Base de datos y almacenamiento (`supabase/migrations/20261218030000_system_backups.sql`):**
+  - Crea `public.system_backups` (`id`, `kind`, `base_backup_id`, `since_at`, `schema_version`, `row_count`, `byte_size`, `tables_summary`, `storage_path`, `created_by`, `created_at`) con RLS habilitado y acceso exclusivo `service_role`.
+  - Crea el bucket privado `curileta-backups` para almacenar copias en formato `curileta-backup-v1` (JSON).
+- **Motor de Backups (`apps/web/src/lib/backup.server.ts`) y Cron 24h:**
+  - `createDatabaseBackup`: soporta modo `full` e `incremental` (exporta filas nuevas/modificadas desde el último backup y tablas de configuración completas; si no existe backup previo, promueve automáticamente a `full`).
+  - `GET /api/admin/backups`, `POST /api/admin/backups` y `GET /api/admin/backups/[id]/download` protegidos con `requireAdmin(['owner', 'admin'])`.
+  - `GET /api/cron/backup` programado cada 24h (`"0 3 * * *"`) en `apps/web/vercel.json`, protegido con `Authorization: Bearer ${CRON_SECRET}`.
+  - UI integrada en `/admin/sistema` mediante `BackupsManager.tsx`.
+- **Instalador Web (`/install`, `InstallerWizard.tsx`, `installer-manifest.ts`):**
+  - Protegido mediante `assertInstallerAccess()`: abierto únicamente si faltan las credenciales iniciales de Supabase (`isInitialInstallMode()`); si la instancia ya está instalada, exige rol `owner`.
+  - Endpoints: `POST /api/installer/test-connection`, `POST /api/installer/import-backup` (restaura backups `curileta-backup-v1` tabla por tabla vía `upsert`) y `GET /api/installer/schema` (descarga `curileta-schema-<version>.sql` consolidado).
+  - Empaquetador portátil: `scripts/build-installer-package.mjs` genera `dist/curileta-installer/` con código fuente, `apps/web/public`, `schema-bundle.sql` y guía de arranque.
+
+### Estado comprobado y limitaciones
+- Migración `20261218030000_system_backups.sql` aplicada en Supabase Production mediante `npx supabase db push`.
+- Regla obligatoria añadida en `AGENTS.md` para mantener `installer-manifest.ts`, `backup.server.ts` y el instalador actualizados ante cualquier cambio del proyecto.
+
+
+## 57. Enmascaramiento de `/admin` (Puerta Secreta `/puerta/[code]`)
+
+### Alcance y funcionamiento
+- **Base de datos (`supabase/migrations/20261218040000_admin_gate_settings.sql`):** crea `public.admin_security_settings` (`setting_key`, `gate_enabled`, `code_hash`, `code_encrypted`, `updated_by`, `updated_at`) con RLS habilitado y acceso exclusivo `service_role`.
+- **Validación, firma HMAC y cifrado (`admin-gate-token.ts`, `admin-gate.server.ts`):**
+  - El código secreto se guarda hasheado (SHA-256) para verificación en tiempo constante y cifrado (AES-256-GCM) para que el `owner` pueda recuperarlo o regenerarlo desde `/admin/sistema`.
+  - Al acceder a `GET /puerta/[code]`, se valida el código (o `ADMIN_GATE_CODE` de respaldo), se emite la cookie `HttpOnly`/`Secure` firmada con HMAC-SHA256 (`curileta-admin-gate`, 12 horas) y se redirige a `/admin/login`. Si el código es inválido, devuelve `404`.
+  - En `apps/web/src/proxy.ts`, si `gate_enabled = true` (o `ADMIN_GATE_ENABLED=true`) y la petición a `/admin` o `/admin/**` carece de cookie válida, responde con `404` (`NextResponse.rewrite('/not-found', { status: 404 })`).
+- **Gestión y recuperación (`/admin/sistema`, `/api/admin/gate`, `/puerta/recuperar`, `/api/admin/gate/recover`):**
+  - Solo `owner` puede activar/desactivar, regenerar, definir código personalizado o revelar el código actual mediante `AdminGateManager.tsx`.
+  - `/puerta/recuperar` permite solicitar el envío del enlace secreto al correo del propietario (rate-limited a 3 envíos/hora por IP, requiere `RESEND_API_KEY`).
+
+### Estado comprobado y limitaciones
+- Migración `20261218040000_admin_gate_settings.sql` aplicada en Supabase Production mediante `npx supabase db push`.
+- Actualizado `installer-manifest.ts` (`SCHEMA_VERSION = 20261218040000`, `ADMIN_GATE_SECRET`, `ADMIN_GATE_CODE`, `admin_security_settings`) y `/admin/sistema`. Integrado en `main` mediante PR #114 (`72fc174`).
+
+
+## 58. Doble factor de autenticación (2FA · TOTP AAL2) en Backend e Instalador
+
+### Alcance y funcionamiento
+- **Login y validación AAL2 (`apps/web/src/lib/supabase/admin.ts`, `api/admin/auth/login/route.ts`, `AdminLoginForm.tsx`):**
+  - Tras validar correo y contraseña, `POST /api/admin/auth/login` detecta si el usuario tiene un factor `totp` verificado en Supabase Auth MFA y solicita el código de 6 dígitos (`mfaRequired: true`).
+  - `getAdminIdentity()` y `requireAdmin()` verifican `auth.auth.mfa.getAuthenticatorAssuranceLevel()`: si el usuario tiene 2FA activo (`nextLevel === 'aal2'`) y su sesión no está en `aal2`, deniegan el acceso y redirigen a `/admin/login`.
+- **Gestión de 2FA en `/admin/sistema` (`AdminMfaManager.tsx`, `api/admin/auth/mfa/**`):**
+  - `GET /api/admin/auth/mfa`, `POST /api/admin/auth/mfa/enroll`, `POST /api/admin/auth/mfa/verify` (rate-limited a 8 intentos/5 min) y `DELETE /api/admin/auth/mfa`. Permite escanear QR o copiar clave secreta en Google Authenticator, 1Password o Apple Passwords.
+- **Protección en `/install` (`installer-auth.server.ts`, `/api/installer/unlock`, `InstallerUnlockGate.tsx`):**
+  - Cuando la instancia ya está instalada, `/install` exige sesión `owner` con 2FA (AAL2) si está configurado.
+  - En instalaciones vírgenes (`isInitialInstallMode()`), si existe `INSTALLER_SETUP_TOKEN`, exige validarlo mediante `/api/installer/unlock` (cookie `HttpOnly` firmada con HMAC-SHA256).
+
+### Estado comprobado y limitaciones
+- No requiere migración SQL adicional (usa Supabase Auth MFA nativo). Actualizado `installer-manifest.ts` con `INSTALLER_SETUP_TOKEN`. Pendiente de fusión en `main`.

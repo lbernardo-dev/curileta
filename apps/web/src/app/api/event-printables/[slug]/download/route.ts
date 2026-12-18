@@ -49,9 +49,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const { data, error } = await createSupabaseAdminClient().storage.from(EVENT_PRINTABLES_BUCKET).download(printable.filePath);
   if (error || !data) return NextResponse.json({ error: 'El PDF no está disponible.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
 
-  const locale = new URL(request.url).searchParams.get('locale') === 'en' ? 'en' : 'es';
+  const requestUrl = new URL(request.url);
+  const locale = requestUrl.searchParams.get('locale') === 'en' ? 'en' : 'es';
+  const isPreview = requestUrl.searchParams.get('preview') === '1';
   const privacyOptOut = request.headers.get('dnt') === '1' || request.headers.get('sec-gpc') === '1';
-  if (!privacyOptOut) {
+  if (!isPreview && !privacyOptOut) {
     try {
       await createSupabaseAdminClient().rpc('record_public_analytics', {
         p_event_name: 'event_printable_download',
@@ -66,7 +68,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   return new NextResponse(data, {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${printable.slug}.pdf"; filename*=UTF-8''${encodeURIComponent(printable.slug)}.pdf`,
+      'Content-Disposition': `${isPreview ? 'inline' : 'attachment'}; filename="${printable.slug}.pdf"; filename*=UTF-8''${encodeURIComponent(printable.slug)}.pdf`,
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     },
