@@ -1,6 +1,7 @@
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/supabase/admin';
 import { BackupsManager } from '@/components/admin/BackupsManager';
+import { AdminGateManager } from '@/components/admin/AdminGateManager';
 
 const requiredTables = [
   ['admin_profiles', 'Accesos administrativos'],
@@ -24,6 +25,7 @@ const requiredTables = [
   ['analytics_geo_daily', 'Analítica geográfica'],
   ['game_scores', 'Puntuaciones de juegos'],
   ['system_backups', 'Copias de seguridad'],
+  ['admin_security_settings', 'Puerta secreta de administración'],
 ] as const;
 
 function StatusPill({ ok }: { ok: boolean }) {
@@ -66,6 +68,8 @@ export default async function AdminSystemPage() {
       </section>
 
       <BackupsManager />
+
+      {identity.role === 'owner' && <AdminGateManager />}
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-[#313131] dark:bg-[#1f1f1f] sm:p-6" aria-labelledby="module-status-heading">
         <h2 id="module-status-heading" className="text-xl font-bold">Conexiones de los módulos</h2>
