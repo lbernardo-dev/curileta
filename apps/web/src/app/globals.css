@@ -93,6 +93,9 @@ html.dark {
 
 @layer base {
   html {
+    /* Real fixed header height is published by Header.tsx; fallback covers the pill without banner. */
+    --site-header-h: 88px;
+    scroll-padding-top: calc(var(--site-header-h) + 16px);
     scroll-behavior: smooth;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -1031,5 +1034,17 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
   .hero-stagger-4,
   .animate-curileta-breathe {
     animation: none !important;
+  }
+}
+
+/* Interior pages: first section always clears the fixed header (seasonal banner included). */
+@layer utilities {
+  .pt-page {
+    padding-top: calc(var(--site-header-h) + 32px);
+  }
+  @media (min-width: 640px) {
+    .pt-page {
+      padding-top: calc(var(--site-header-h) + 48px);
+    }
   }
 }

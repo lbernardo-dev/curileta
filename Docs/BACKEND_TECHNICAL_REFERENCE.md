@@ -1143,3 +1143,18 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - Verificado con `typecheck`, `lint` y `npm test` antes de abrir el PR hacia `main`.
+
+
+## 50. Corrección de páginas interiores: margen bajo cabecera flotante, portadas reales y traducciones
+
+### Alcance y funcionamiento
+- **Separación dinámica bajo la cabecera fija (`Header.tsx`, `globals.css`, páginas interiores):** `Header` mide su altura real (píldora flotante + `SeasonalBanner` cuando está activo) mediante `ResizeObserver` y publica la variable CSS `--site-header-h`. La utilidad `.pt-page` (`calc(var(--site-header-h) + 32px)` / `+ 48px` en `sm:`) y `scroll-padding-top` evitan que el inicio del contenido o los anclajes queden pegados o tapados por el menú superior en todas las páginas interiores (`/curileta`, `/mundo`, `/destinos`, `/destinos/[slug]`, `/personajes`, `/personajes/[slug]`, `/libros`, `/libros/[slug]`, `/autora`, `/autora/[slug]`, `/videos`, `/galeria`, `/fondos`, `/descargables`, `/canciones`, `/eventos`, `/novedades`, `/colaboraciones`, `/prensa`, `/contacto`, `/privacidad`, `/cookies`, `/legal`, `/accesibilidad`).
+- **Eliminación de libros ficticios y portadas rotas (`AuthorStackedBooksDeck.tsx`, `AuthorLandingFeature.tsx`, `autora/[slug]/page.tsx`, `CuriletaMainProfile.tsx`):**
+  - Se retira el respaldo de `INITIAL_AUTHOR_COMPANION_BOOKS` en `AuthorStackedBooksDeck` para no mostrar títulos inexistentes en la sección de autora ni en `/libros`.
+  - `AuthorStackedBooksDeck`, `autora/[slug]/page.tsx` y `CuriletaMainProfile.tsx` resuelven la portada mediante `getBookCoverImage(book)` (evitando el enlace roto `/images/hero/curileta-world-expedition-clean-v1.png` que figuraba en `managed_content_entries`).
+  - Se enlaza cada libro del mazo de autora a su ficha interna `/${locale}/libros/${slug}` en lugar de tomar `purchaseLinks[0]`.
+- **Páginas de autora (`/autora` y `/autora/[slug]`):** retrato circular adaptado a su resolución real (`135×135`), eliminación de comillas duplicadas en citas y metadatos `canonical` + `hreflang` (`es`, `en`, `x-default`).
+- **Traducciones y HTML semántico:** traducidas al inglés las etiquetas de `personajes/[slug]/page.tsx` y títulos 404 de `libros/[slug]` y `personajes/[slug]`; eliminados `<main>` anidados en `destinos/[slug]`, `DestinationDirectory.tsx` y `contacto/page.tsx`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente; pendiente de verificación de `typecheck`, `lint`, `test` y `build` tras los últimos cambios.

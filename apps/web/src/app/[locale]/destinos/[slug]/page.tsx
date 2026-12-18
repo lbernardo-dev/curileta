@@ -59,7 +59,7 @@ export default async function DestinationDetailPage({ params }: { params: Promis
     .map((id) => characters.find((character) => character.slug === id || character.id === id))
     .filter((character): character is (typeof characters)[number] => Boolean(character));
 
-  return <main id="main-content" className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-28 text-[#20352c] sm:px-8 sm:pt-36 lg:px-12">
+  return <div className="min-h-screen bg-[#faf9f4] px-5 pb-24 pt-page text-[#20352c] sm:px-8 lg:px-12">
     <div className="mx-auto max-w-7xl">
       <Link href={`/${locale}/destinos`} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"><ArrowLeft className="h-4 w-4" />{isEn ? 'All destinations' : 'Todos los destinos'}</Link>
 
@@ -84,5 +84,5 @@ export default async function DestinationDetailPage({ params }: { params: Promis
 
       <section className="mt-14 rounded-2xl border border-[#dbe1d4] bg-[#e9efe4] p-6 sm:p-8"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">{isEn ? 'Keep exploring' : 'Sigue explorando'}</p><h2 className="mt-2 font-display text-2xl font-semibold">{isEn ? 'There is another story nearby.' : 'Hay otra historia a la vuelta del mapa.'}</h2></div><Link href={`/${locale}/destinos`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#1c493b] px-5 py-3 text-sm font-semibold text-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-[#27634e] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">{isEn ? 'Browse every destination' : 'Ver todos los destinos'}<span aria-hidden="true">→</span></Link></div></section>
     </div>
-  </main>;
+  </div>;
 }

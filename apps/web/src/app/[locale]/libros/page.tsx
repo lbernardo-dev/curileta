@@ -47,7 +47,7 @@ export default async function BooksPage({ params }: { params: Promise<{ locale: 
   const now = getRequestTimestamp();
 
   return (
-    <div className="min-h-screen bg-[#faf9f4] pt-28 pb-16 text-[#20352c] sm:pt-36 sm:pb-24">
+    <div className="min-h-screen bg-[#faf9f4] pt-page pb-16 text-[#20352c] sm:pb-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
         <header className="mx-auto mb-14 max-w-3xl text-center sm:mb-16">
           <p className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">
