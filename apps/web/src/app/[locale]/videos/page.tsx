@@ -1,6 +1,7 @@
 import { ContentImage } from '@/components/ContentImage';
 import React from 'react';
 import type { Metadata } from 'next';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { locales, isValidLocale, type Locale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
 import { YouTubeScene } from '@/features/home/YouTubeScene';
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     ? 'Watch published episodes and videos from Curileta’s official channel.'
     : 'Mira los episodios y vídeos publicados en el canal oficial de Curileta.';
   const pageUrl = `${siteUrl}/${locale}/videos`;
-  const ogImageUrl = `${siteUrl}/images/hero/curileta-world-expedition-clean-v1.jpg`;
+  const ogImageUrl = `${siteUrl}/images/hero/curileta-og-1200x630.jpg`;
 
   return {
     title,
@@ -144,7 +145,7 @@ export default async function VideosPage({
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonForScript(jsonLd) }}
         />
       )}
       <div className="mx-auto max-w-7xl px-4 pt-page sm:px-6 lg:px-8">

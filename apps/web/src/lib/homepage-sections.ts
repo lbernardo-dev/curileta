@@ -79,5 +79,8 @@ export function resolveHomepageSections(
       };
     })
     .sort((left, right) => left.order - right.order || left.fallbackOrder - right.fallbackOrder)
-    .map(({ fallbackOrder: _fallbackOrder, ...rest }) => rest);
+    .map(({ fallbackOrder: _fallbackOrder, ...rest }) => {
+      void _fallbackOrder;
+      return rest;
+    });
 }

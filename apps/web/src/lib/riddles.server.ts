@@ -23,7 +23,11 @@ export async function listPublicSeasonalRiddles(): Promise<PublicRiddleItem[]> {
         if (item.ends_at && item.ends_at < nowIso) return false;
         return true;
       })
-      .map(({ starts_at: _s, ends_at: _e, ...rest }) => rest);
+      .map(({ starts_at: _s, ends_at: _e, ...rest }) => {
+        void _s;
+        void _e;
+        return rest;
+      });
   } catch {
     return [];
   }
