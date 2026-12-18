@@ -13,7 +13,7 @@ interface ArcadeFlightGameProps {
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
 }
 
-const TOTAL_LEVELS = 6;
+const TOTAL_LEVELS = 18;
 const PLAYER_X = 96;
 const PLAYER_RADIUS = 24;
 
@@ -23,7 +23,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
   const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
   const [collected, setCollected] = useState(0);
   const [lives, setLives] = useState(3);
-  const targetCount = 4 + level * 2;
+  const targetCount = level >= TOTAL_LEVELS - 1 ? 8 + level : 4 + level;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const avatarImgRef = useRef<HTMLImageElement | null>(null);
@@ -116,9 +116,10 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
 
     let rafId = 0;
     let lastTime = performance.now();
-    const speed = 2.6 + level * 0.4;
-    const spawnInterval = Math.max(30, 52 - level * 4);
-    const goal = 4 + level * 2;
+    const isFinalHard = level >= TOTAL_LEVELS - 1;
+    const speed = isFinalHard ? 4.8 + (level - 16) * 0.6 : 2.3 + level * 0.16;
+    const spawnInterval = isFinalHard ? 24 : Math.max(28, 52 - level * 1.4);
+    const goal = isFinalHard ? 8 + level : 4 + level;
 
     const tick = (now: number) => {
       const s = stateRef.current;
@@ -146,7 +147,8 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
         s.spawnClock = 0;
         // First 90 frames (~1.5s) spawn only helpful letters so the child gets oriented
         const allowCloud = s.elapsedFrames > 90;
-        const isCloud = allowCloud && Math.random() < Math.min(0.4, 0.2 + level * 0.035);
+        const cloudChance = level >= TOTAL_LEVELS - 1 ? 0.48 : Math.min(0.4, 0.18 + level * 0.015);
+        const isCloud = allowCloud && Math.random() < cloudChance;
         s.items.push({
           x: canvas.width + 28,
           y: 44 + Math.random() * (canvas.height - 88),
@@ -253,7 +255,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            {isEn ? `Curileta’s Flight · Level ${level}/${TOTAL_LEVELS}` : `Vuelo de Curileta · Nivel ${level}/${TOTAL_LEVELS}`}
+            {isEn ? `Curileta’s Flight · Level ${level}` : `Vuelo de Curileta · Nivel ${level}`}
           </h3>
           <p className="text-sm text-slate-300">
             {isEn
@@ -263,26 +265,20 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).map((lvl) => {
-            const locked = lvl > unlockedLevel;
-            return (
-              <button
-                key={lvl}
-                type="button"
-                disabled={locked}
-                onClick={() => startLevel(lvl)}
-                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
-                  lvl === level
-                    ? 'bg-emerald-500 text-slate-950 shadow'
-                    : locked
-                      ? 'cursor-not-allowed bg-white/5 text-slate-500'
-                      : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                {lvl}
-              </button>
-            );
-          })}
+          {Array.from({ length: Math.min(unlockedLevel, TOTAL_LEVELS) }, (_, i) => i + 1).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => startLevel(lvl)}
+              className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                lvl === level
+                  ? 'bg-emerald-500 text-slate-950 shadow'
+                  : 'bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              {lvl}
+            </button>
+          ))}
         </div>
       </div>
 

@@ -3,7 +3,20 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
-const VALID_GAMES = new Set(['labyrinth', 'tracing', 'words', 'colors-numbers', 'geography', 'arcade']);
+const VALID_GAMES = new Set([
+  'labyrinth',
+  'tracing',
+  'words',
+  'colors-numbers',
+  'geography',
+  'arcade',
+  'memory',
+  'music',
+  'pattern',
+  'shadows',
+  'catch',
+  'math-visual',
+]);
 const ipRateMap = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(ip: string) {

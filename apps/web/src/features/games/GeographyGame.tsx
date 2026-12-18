@@ -147,6 +147,231 @@ const LEVELS: GeoStop[] = [
     ],
     correctId: 'france',
   },
+  {
+    badge: '🇨🇳',
+    avatar: '/images/characters/avatars/bao.webp',
+    avatarName: 'Bao',
+    clueEs: 'Osos panda comen bambú cerca de una muralla larguísima sobre montañas.',
+    clueEn: 'Giant pandas eat bamboo near an enormous wall over the mountains.',
+    factEs: 'La Gran Muralla China mide más de 21.000 kilómetros.',
+    factEn: 'The Great Wall of China stretches over 21,000 kilometers.',
+    options: [
+      { id: 'china', labelEs: 'China', labelEn: 'China' },
+      { id: 'japan', labelEs: 'Japón', labelEn: 'Japan' },
+      { id: 'india', labelEs: 'India', labelEn: 'India' },
+    ],
+    correctId: 'china',
+  },
+  {
+    badge: '🇪🇸',
+    avatar: '/images/characters/avatars/curileta.webp',
+    avatarName: 'Curileta',
+    clueEs: 'Naranjos en flor, paella deliciosa y la Alhambra mirando a Sierra Nevada.',
+    clueEn: 'Orange blossoms, delicious paella, and the Alhambra facing Sierra Nevada.',
+    factEs: 'España es famosa por su historia, costas y huertas de cítricos.',
+    factEn: 'Spain is famous for its history, sunny coasts, and citrus orchards.',
+    options: [
+      { id: 'italy', labelEs: 'Italia', labelEn: 'Italy' },
+      { id: 'spain', labelEs: 'España', labelEn: 'Spain' },
+      { id: 'greece', labelEs: 'Grecia', labelEn: 'Greece' },
+    ],
+    correctId: 'spain',
+  },
+  {
+    badge: '🇧🇷',
+    avatar: '/images/characters/avatars/quetzal.webp',
+    avatarName: 'Quetzal',
+    clueEs: 'El río Amazonas cruza la selva tropical más grande de la Tierra.',
+    clueEn: 'The Amazon River winds through the largest rainforest on Earth.',
+    factEs: 'En Brasil viven miles de aves coloridas como tucanes y guacamayos.',
+    factEn: 'Brazil is home to thousands of colorful birds like toucans and macaws.',
+    options: [
+      { id: 'brazil', labelEs: 'Brasil', labelEn: 'Brazil' },
+      { id: 'peru', labelEs: 'Perú', labelEn: 'Peru' },
+      { id: 'kenya', labelEs: 'Kenia', labelEn: 'Kenya' },
+    ],
+    correctId: 'brazil',
+  },
+  {
+    badge: '🇰🇪',
+    avatar: '/images/characters/avatars/gino.webp',
+    avatarName: 'Gino',
+    clueEs: 'Jirafas y elefantes caminan por la sabana al amanecer bajo acacias.',
+    clueEn: 'Giraffes and elephants walk across the savannah at sunrise under acacia trees.',
+    factEs: 'En Kenia se cuidan grandes reservas naturales para animales salvajes.',
+    factEn: 'Kenya protects vast wildlife reserves across the East African savannah.',
+    options: [
+      { id: 'australia', labelEs: 'Australia', labelEn: 'Australia' },
+      { id: 'kenya', labelEs: 'Kenia', labelEn: 'Kenya' },
+      { id: 'egypt', labelEs: 'Egipto', labelEn: 'Egypt' },
+    ],
+    correctId: 'kenya',
+  },
+  {
+    badge: '🇬🇷',
+    avatar: '/images/characters/avatars/emi.webp',
+    avatarName: 'Emi',
+    clueEs: 'Casitas blancas con tejados azules frente al mar Egeo y templos antiguos.',
+    clueEn: 'Whitewashed houses with blue domes beside the Aegean Sea and ancient temples.',
+    factEs: 'En Grecia nacieron los Juegos Olímpicos hace casi 3.000 años.',
+    factEn: 'The Olympic Games began in Greece nearly 3,000 years ago.',
+    options: [
+      { id: 'greece', labelEs: 'Grecia', labelEn: 'Greece' },
+      { id: 'spain', labelEs: 'España', labelEn: 'Spain' },
+      { id: 'norway', labelEs: 'Noruega', labelEn: 'Norway' },
+    ],
+    correctId: 'greece',
+  },
+  {
+    badge: '🇨🇦',
+    avatar: '/images/characters/avatars/pompon.webp',
+    avatarName: 'Pompón',
+    clueEs: 'Bosques de arce rojo, osos polares en el norte y lagos azul turquesa.',
+    clueEn: 'Red maple forests, polar bears up north, and turquoise mountain lakes.',
+    factEs: 'La hoja de arce es el símbolo de la bandera de Canadá.',
+    factEn: 'The maple leaf sits right in the center of Canada’s flag.',
+    options: [
+      { id: 'canada', labelEs: 'Canadá', labelEn: 'Canada' },
+      { id: 'iceland', labelEs: 'Islandia', labelEn: 'Iceland' },
+      { id: 'chile', labelEs: 'Chile', labelEn: 'Chile' },
+    ],
+    correctId: 'canada',
+  },
+  {
+    badge: '🇮🇳',
+    avatar: '/images/characters/avatars/lola.webp',
+    avatarName: 'Lola',
+    clueEs: 'Un palacio de mármol blanco llamado Taj Mahal y especias aromáticas.',
+    clueEn: 'A white marble palace called the Taj Mahal and fragrant spices.',
+    factEs: 'En India se celebra Diwali, el colorido festival de las luces.',
+    factEn: 'India celebrates Diwali, the colorful festival of lights.',
+    options: [
+      { id: 'india', labelEs: 'India', labelEn: 'India' },
+      { id: 'china', labelEs: 'China', labelEn: 'China' },
+      { id: 'morocco', labelEs: 'Marruecos', labelEn: 'Morocco' },
+    ],
+    correctId: 'india',
+  },
+  {
+    badge: '🇳🇴',
+    avatar: '/images/characters/avatars/lulu.webp',
+    avatarName: 'Lulú',
+    clueEs: 'Fiordos profundos entre montañas nevadas y el sol de medianoche en verano.',
+    clueEn: 'Deep fjords between snowy cliffs and the midnight sun in summer.',
+    factEs: 'En el norte de Noruega el sol no se oculta durante semanas en verano.',
+    factEn: 'In northern Norway the sun stays above the horizon for weeks in summer.',
+    options: [
+      { id: 'norway', labelEs: 'Noruega', labelEn: 'Norway' },
+      { id: 'canada', labelEs: 'Canadá', labelEn: 'Canada' },
+      { id: 'peru', labelEs: 'Perú', labelEn: 'Peru' },
+    ],
+    correctId: 'norway',
+  },
+  {
+    badge: '🇲🇦',
+    avatar: '/images/characters/avatars/basset.webp',
+    avatarName: 'Basset',
+    clueEs: 'Zocos llenos de alfombras de colores, té a la menta y dunas del Sáhara.',
+    clueEn: 'Colorful markets, mint tea, and golden dunes of the Sahara.',
+    factEs: 'Marruecos está al norte de África, muy cerca del estrecho de Gibraltar.',
+    factEn: 'Morocco sits in North Africa right across from Spain.',
+    options: [
+      { id: 'morocco', labelEs: 'Marruecos', labelEn: 'Morocco' },
+      { id: 'egypt', labelEs: 'Egipto', labelEn: 'Egypt' },
+      { id: 'brazil', labelEs: 'Brasil', labelEn: 'Brazil' },
+    ],
+    correctId: 'morocco',
+  },
+  {
+    badge: '🇳🇿',
+    avatar: '/images/characters/avatars/joey.webp',
+    avatarName: 'Joey',
+    clueEs: 'Dos islas verdes con aves kiwi que no vuelan y montañas nevadas.',
+    clueEn: 'Two green islands with flightless kiwi birds and snowy peaks.',
+    factEs: 'En Nueva Zelanda el kiwi es un ave pequeña y nocturna muy querida.',
+    factEn: 'New Zealand’s kiwi is a beloved small nocturnal bird.',
+    options: [
+      { id: 'nz', labelEs: 'Nueva Zelanda', labelEn: 'New Zealand' },
+      { id: 'australia', labelEs: 'Australia', labelEn: 'Australia' },
+      { id: 'chile', labelEs: 'Chile', labelEn: 'Chile' },
+    ],
+    correctId: 'nz',
+  },
+  {
+    badge: '🇨🇱',
+    avatar: '/images/characters/avatars/cobaya.webp',
+    avatarName: 'Cobaya',
+    clueEs: 'Un país largo y delgado entre el océano Pacífico y la cordillera de los Andes.',
+    clueEn: 'A long, narrow country between the Pacific Ocean and the Andes.',
+    factEs: 'En el norte de Chile está Atacama, uno de los cielos más claros para ver estrellas.',
+    factEn: 'Northern Chile’s Atacama Desert has some of the clearest stargazing skies.',
+    options: [
+      { id: 'chile', labelEs: 'Chile', labelEn: 'Chile' },
+      { id: 'peru', labelEs: 'Perú', labelEn: 'Peru' },
+      { id: 'brazil', labelEs: 'Brasil', labelEn: 'Brazil' },
+    ],
+    correctId: 'chile',
+  },
+  {
+    badge: '🇲🇬',
+    avatar: '/images/characters/avatars/ornitorrinco.webp',
+    avatarName: 'Orni',
+    clueEs: 'Una gran isla africana famosa por sus lémures de cola anillada y enormes baobabs.',
+    clueEn: 'A large African island famous for ring-tailed lemurs and giant baobab trees.',
+    factEs: 'Muchos animales de Madagascar no existen en ningún otro lugar del planeta.',
+    factEn: 'Many species in Madagascar live nowhere else on Earth.',
+    options: [
+      { id: 'madagascar', labelEs: 'Madagascar', labelEn: 'Madagascar' },
+      { id: 'kenya', labelEs: 'Kenia', labelEn: 'Kenya' },
+      { id: 'india', labelEs: 'India', labelEn: 'India' },
+    ],
+    correctId: 'madagascar',
+  },
+  {
+    badge: '🇹🇭',
+    avatar: '/images/characters/avatars/kiki.webp',
+    avatarName: 'Kiki',
+    clueEs: 'Templos dorados en Bangkok, barcas flotantes con frutas y playas tropicales.',
+    clueEn: 'Golden temples in Bangkok, floating fruit markets, and tropical bays.',
+    factEs: 'En Tailandia llaman a su país "la tierra de las sonrisas".',
+    factEn: 'Thailand is affectionately known as the Land of Smiles.',
+    options: [
+      { id: 'thailand', labelEs: 'Tailandia', labelEn: 'Thailand' },
+      { id: 'japan', labelEs: 'Japón', labelEn: 'Japan' },
+      { id: 'china', labelEs: 'China', labelEn: 'China' },
+    ],
+    correctId: 'thailand',
+  },
+  {
+    badge: '🇧🇹',
+    avatar: '/images/characters/avatars/zipi-bot.webp',
+    avatarName: 'Zipi-Bot',
+    clueEs: 'Reto difícil: pequeño reino en el Himalaya que mide su éxito en Felicidad Nacional Bruta.',
+    clueEn: 'Hard challenge: small Himalayan kingdom that measures Gross National Happiness.',
+    factEs: 'Bután protege más del 70% de su territorio con bosques.',
+    factEn: 'Bhutan protects over 70% of its land as natural forest.',
+    options: [
+      { id: 'bhutan', labelEs: 'Bután', labelEn: 'Bhutan' },
+      { id: 'nepal', labelEs: 'Nepal', labelEn: 'Nepal' },
+      { id: 'thailand', labelEs: 'Tailandia', labelEn: 'Thailand' },
+    ],
+    correctId: 'bhutan',
+  },
+  {
+    badge: '🇦🇶',
+    avatar: '/images/characters/avatars/curileta.webp',
+    avatarName: 'Curileta',
+    clueEs: 'Desafío final: continente helado sin países donde viven pingüinos emperador y científicos.',
+    clueEn: 'Final challenge: icy continent with no countries, home to emperor penguins and scientists.',
+    factEs: 'La Antártida contiene la mayor reserva de agua dulce congelada del planeta.',
+    factEn: 'Antarctica holds most of Earth’s frozen fresh water.',
+    options: [
+      { id: 'antarctica', labelEs: 'Antártida', labelEn: 'Antarctica' },
+      { id: 'iceland', labelEs: 'Islandia', labelEn: 'Iceland' },
+      { id: 'norway', labelEs: 'Noruega', labelEn: 'Norway' },
+    ],
+    correctId: 'antarctica',
+  },
 ];
 
 export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: GeographyGameProps) {
@@ -206,28 +431,24 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            {isEn ? `Secret Atlas · Stop ${level}/${totalLevels}` : `Atlas Secreto · Parada ${level}/${totalLevels}`}
+            {isEn ? `Secret Atlas · Stop ${level}` : `Atlas Secreto · Parada ${level}`}
           </h3>
           <p className="text-sm text-slate-300">
             {isEn ? 'Read the clue and guess which country Curileta is visiting!' : 'Lee la pista y adivina qué país está visitando Curileta.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {LEVELS.map((_, idx) => {
+          {LEVELS.slice(0, Math.min(unlockedLevel, totalLevels)).map((_, idx) => {
             const lvl = idx + 1;
-            const locked = lvl > unlockedLevel;
             return (
               <button
                 key={lvl}
                 type="button"
-                disabled={locked}
                 onClick={() => selectLevel(lvl)}
-                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
+                className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
                   lvl === level
                     ? 'bg-emerald-500 text-slate-950 shadow'
-                    : locked
-                      ? 'cursor-not-allowed bg-white/5 text-slate-500'
-                      : 'bg-white/10 text-white hover:bg-white/20'
+                    : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
                 {lvl}

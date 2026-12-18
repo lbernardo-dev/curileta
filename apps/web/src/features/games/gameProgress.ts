@@ -1,4 +1,16 @@
-export type GameKey = 'labyrinth' | 'tracing' | 'words' | 'colors-numbers' | 'geography' | 'arcade';
+export type GameKey =
+  | 'labyrinth'
+  | 'tracing'
+  | 'words'
+  | 'colors-numbers'
+  | 'geography'
+  | 'arcade'
+  | 'memory'
+  | 'music'
+  | 'pattern'
+  | 'shadows'
+  | 'catch'
+  | 'math-visual';
 
 export interface GameProgressEntry {
   unlockedLevel: number;
@@ -29,6 +41,12 @@ export function createInitialProgress(): GamesProgressState {
       'colors-numbers': defaultEntry(),
       geography: defaultEntry(),
       arcade: defaultEntry(),
+      memory: defaultEntry(),
+      music: defaultEntry(),
+      pattern: defaultEntry(),
+      shadows: defaultEntry(),
+      catch: defaultEntry(),
+      'math-visual': defaultEntry(),
     },
   };
 }
@@ -49,6 +67,12 @@ export function loadGamesProgress(): GamesProgressState {
         'colors-numbers': { ...defaultEntry(), ...parsed.games?.['colors-numbers'] },
         geography: { ...defaultEntry(), ...parsed.games?.geography },
         arcade: { ...defaultEntry(), ...parsed.games?.arcade },
+        memory: { ...defaultEntry(), ...parsed.games?.memory },
+        music: { ...defaultEntry(), ...parsed.games?.music },
+        pattern: { ...defaultEntry(), ...parsed.games?.pattern },
+        shadows: { ...defaultEntry(), ...parsed.games?.shadows },
+        catch: { ...defaultEntry(), ...parsed.games?.catch },
+        'math-visual': { ...defaultEntry(), ...parsed.games?.['math-visual'] },
       },
     };
   } catch {
