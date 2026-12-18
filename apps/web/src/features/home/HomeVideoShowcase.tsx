@@ -317,9 +317,9 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
                     sizes="120px"
                     className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-black/20" />
-                  <div className="absolute inset-0 m-auto flex h-9 w-9 items-center justify-center rounded-full bg-red-600/90 text-white shadow-md transition-transform group-hover:scale-110">
-                    <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  <div className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-red-600/95 text-white shadow-lg ring-2 ring-white/25 transition-transform duration-300 group-hover:scale-110">
+                    <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   </div>
                 </div>
 
@@ -354,9 +354,9 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
                     sizes="160px"
                     className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-black/20" />
-                  <div className="absolute inset-0 m-auto flex h-9 w-9 items-center justify-center rounded-full bg-red-600/90 text-white shadow-md transition-transform group-hover:scale-110">
-                    <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  <div className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-red-600/95 text-white shadow-lg ring-2 ring-white/25 transition-transform duration-300 group-hover:scale-110">
+                    <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   </div>
                 </div>
 
@@ -431,11 +431,10 @@ export const HomeVideoShowcase: React.FC<HomeVideoShowcaseProps> = ({
                       sizes="160px"
                       className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/25">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600/90 text-white shadow">
-                        <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                      </span>
-                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                    <span className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-red-600/95 text-white shadow-md ring-2 ring-white/25 transition-transform duration-300 group-hover:scale-110">
+                      <Play className="ml-0.5 h-3 w-3 fill-current" aria-hidden="true" />
+                    </span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 font-display text-sm font-semibold text-white group-hover:text-amber-300">

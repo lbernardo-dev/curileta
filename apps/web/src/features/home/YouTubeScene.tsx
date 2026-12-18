@@ -614,9 +614,9 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
                               type="button"
                               onClick={() => openVideo(video)}
                               aria-label={`${isEn ? 'Play short' : 'Reproducir short'}: ${title}`}
-                              className="absolute inset-0 m-auto z-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-600/90 text-white shadow-lg transition-transform duration-300 group-hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                              className="absolute bottom-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-red-600/95 text-white shadow-lg ring-2 ring-white/25 transition-transform duration-300 group-hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                             >
-                              <Play className="w-4 h-4 fill-current ml-0.5" />
+                              <Play className="ml-0.5 h-4 w-4 fill-current" />
                             </button>
 
                             <button
