@@ -107,8 +107,8 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
     { href: `/${locale}/personajes`, label: t.navigation.characters },
     { href: `/${locale}/libros`, label: t.navigation.books },
     { href: `/${locale}/videos`, label: t.navigation.videos },
-    { href: `/${locale}/galeria`, label: isEn ? 'Gallery' : 'Galería' },
-    { href: `/${locale}/juegos`, label: isEn ? 'Games' : 'Juegos' },
+    { href: `/${locale}/galeria`, label: t.navigation.gallery },
+    { href: `/${locale}/juegos`, label: t.navigation.games },
   ];
 
   const isDarkPage = isHome || pathname.includes('/mundo');
