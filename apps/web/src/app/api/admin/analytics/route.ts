@@ -95,7 +95,31 @@ function dateDaysAgo(isoDate: string, count: number) {
   return date.toISOString().slice(0, 10);
 }
 
+const analyticsIpBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkAnalyticsRateLimit(ip: string): boolean {
+  const now = Date.now();
+  if (analyticsIpBuckets.size > 2000) {
+    for (const [k, v] of analyticsIpBuckets.entries()) {
+      if (v.resetAt < now) analyticsIpBuckets.delete(k);
+    }
+  }
+  const bucket = analyticsIpBuckets.get(ip);
+  if (!bucket || bucket.resetAt < now) {
+    analyticsIpBuckets.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (bucket.count >= 120) return false;
+  bucket.count += 1;
+  return true;
+}
+
 export async function POST(request: NextRequest) {
+  const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'anonymous';
+  if (!checkAnalyticsRateLimit(clientIp)) {
+    return NextResponse.json({ success: false }, { status: 429 });
+  }
+
   let body: { eventName?: unknown; path?: unknown; locale?: unknown; contentType?: unknown; contentSlug?: unknown; turnstileToken?: unknown };
   try {
     const rawBody = await request.text();
@@ -113,7 +137,7 @@ export async function POST(request: NextRequest) {
   const locale = body.locale === 'en' || body.locale === 'es' ? body.locale : '';
   const shareChannels = ['native', 'copy', 'whatsapp', 'telegram', 'email', 'sms', 'facebook', 'linkedin', 'x'];
   const shareEvents = shareChannels.map((channel) => `content_share_${channel}`);
-  const allowedEvents = ['page_view', 'contact_submit', 'book_view', 'book_purchase_click', 'video_play', 'character_view', 'map_destination_open', 'song_play', 'wallpaper_download', 'gallery_download', 'video_vote', 'hero_cta_click', 'character_open', 'book_cta_click', 'letter_open', 'faq_open', 'scroll_depth', ...shareEvents];
+  const allowedEvents = ['page_view', 'contact_submit', 'book_view', 'book_purchase_click', 'video_play', 'character_view', 'map_destination_open', 'song_play', 'wallpaper_download', 'gallery_download', 'video_vote', 'hero_cta_click', 'character_open', 'book_cta_click', 'letter_open', 'faq_open', 'scroll_depth', 'event_printable_download', 'mask_download', 'juegos_play', 'juegos_level_complete', ...shareEvents];
   if (!allowedEvents.includes(eventName) || !locale || !/^\/[a-zA-Z0-9/_-]{0,239}$/.test(rawPath)) {
     return NextResponse.json({ success: false }, { status: 400 });
   }
