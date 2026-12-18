@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { Eraser, Sparkles } from 'lucide-react';
@@ -124,6 +125,17 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
     drawCanvas();
   }, [drawCanvas, level]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (e.key.toLowerCase() === 'r') resetTrace(level);
+      else if (e.key === 'Enter' && completed && level < totalLevels) resetTrace(level + 1);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [level, completed, totalLevels, resetTrace]);
+
   const handlePointer = (clientX: number, clientY: number, isStart = false) => {
     const canvas = canvasRef.current;
     if (!canvas || completed) return;
@@ -199,12 +211,12 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
         </div>
       </div>
 
-      <div className="grid items-center gap-6 lg:grid-cols-[1fr_14rem]">
-        <div className="mx-auto w-full max-w-[380px] overflow-hidden rounded-2xl border border-amber-400/30 bg-[#0d2219] p-3 shadow-xl">
+      <div className="grid items-center gap-6 lg:grid-cols-[1fr_15rem]">
+        <div className="mx-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-amber-400/30 bg-[#0d2219] p-3.5 shadow-xl">
           <canvas
             ref={canvasRef}
-            width={360}
-            height={360}
+            width={440}
+            height={440}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               isDrawingRef.current = true;
@@ -221,7 +233,19 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
           />
         </div>
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="flex items-center gap-3 rounded-xl bg-white/5 p-2.5">
+            <Image
+              src="/images/characters/avatars/curileta.webp"
+              alt="Curileta"
+              width={44}
+              height={44}
+              className="h-11 w-11 rounded-full object-cover ring-2 ring-amber-300/60"
+            />
+            <span className="text-xs font-semibold text-slate-200">
+              {isEn ? 'Trace cleanly! Press R to clear.' : '¡Traza despacio! Pulsa R para borrar.'}
+            </span>
+          </div>
           <div>
             <div className="mb-1 flex justify-between text-xs font-semibold text-slate-300">
               <span>{isEn ? 'Trace progress' : 'Progreso del trazo'}</span>

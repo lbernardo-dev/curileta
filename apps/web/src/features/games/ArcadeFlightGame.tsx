@@ -22,8 +22,9 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
   const targetCount = 4 + level * 2;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const avatarImgRef = useRef<HTMLImageElement | null>(null);
   const stateRef = useRef({
-    playerY: 140,
+    playerY: 170,
     velocityY: 0,
     items: [] as Array<{ x: number; y: number; kind: 'star' | 'cloud'; taken?: boolean }>,
     frame: 0,
@@ -31,12 +32,18 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
     running: false,
   });
 
+  useEffect(() => {
+    const img = new window.Image();
+    img.src = '/images/characters/avatars/curileta.webp';
+    avatarImgRef.current = img;
+  }, []);
+
   const startLevel = useCallback((lvl: number) => {
     setLevel(lvl);
     setCollected(0);
     setStatus('playing');
     stateRef.current = {
-      playerY: 140,
+      playerY: 170,
       velocityY: 0,
       items: [],
       frame: 0,
@@ -47,22 +54,31 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
 
   const flap = useCallback(() => {
     if (!stateRef.current.running) return;
-    stateRef.current.velocityY = -5.6;
+    stateRef.current.velocityY = -5.8;
     playJump();
   }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.code === 'ArrowUp') {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.key.toLowerCase() === 'w') {
         if (stateRef.current.running) {
           e.preventDefault();
           flap();
+        } else if (status === 'ready' || status === 'lost') {
+          e.preventDefault();
+          startLevel(level);
         }
+      } else if (e.key === 'Enter') {
+        if (status === 'ready' || status === 'lost') startLevel(level);
+        else if (status === 'won' && level < TOTAL_LEVELS) startLevel(level + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [flap]);
+  }, [flap, startLevel, status, level]);
 
   useEffect(() => {
     if (status !== 'playing') return;
@@ -72,7 +88,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
     if (!ctx) return;
 
     let rafId = 0;
-    const speed = 2.4 + level * 0.45;
+    const speed = 2.8 + level * 0.45;
     const goal = 4 + level * 2;
 
     const tick = () => {
@@ -81,38 +97,36 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
 
       s.frame += 1;
       s.velocityY += 0.24;
-      s.playerY = Math.max(22, Math.min(canvas.height - 26, s.playerY + s.velocityY));
+      s.playerY = Math.max(28, Math.min(canvas.height - 28, s.playerY + s.velocityY));
 
-      if (s.frame % Math.max(28, 52 - level * 4) === 0) {
+      if (s.frame % Math.max(26, 48 - level * 4) === 0) {
         const isCloud = Math.random() < Math.min(0.45, 0.22 + level * 0.04);
         s.items.push({
-          x: canvas.width + 24,
-          y: 34 + Math.random() * (canvas.height - 68),
+          x: canvas.width + 28,
+          y: 40 + Math.random() * (canvas.height - 80),
           kind: isCloud ? 'cloud' : 'star',
         });
       }
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Sky gradient
       const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
       grad.addColorStop(0, '#0c271d');
       grad.addColorStop(1, '#153e2e');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Draw & update items
       for (const item of s.items) {
         item.x -= speed;
         if (item.taken) continue;
 
-        ctx.font = item.kind === 'star' ? '24px sans-serif' : '28px sans-serif';
+        ctx.font = item.kind === 'star' ? '28px sans-serif' : '34px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(item.kind === 'star' ? '✉️' : '⛈️', item.x, item.y);
 
-        const dist = Math.hypot(68 - item.x, s.playerY - item.y);
-        if (dist < 26) {
+        const dist = Math.hypot(86 - item.x, s.playerY - item.y);
+        if (dist < 32) {
           item.taken = true;
           if (item.kind === 'star') {
             s.score += 1;
@@ -134,13 +148,28 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
         }
       }
 
-      s.items = s.items.filter((i) => i.x > -30 && !i.taken);
+      s.items = s.items.filter((i) => i.x > -34 && !i.taken);
 
-      // Draw Curileta player
-      ctx.font = '32px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🦎', 68, s.playerY);
+      // Draw real Curileta face avatar inside circular golden ring
+      const avatar = avatarImgRef.current;
+      const px = 86;
+      const py = s.playerY;
+      const radius = 24;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, radius + 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#FCD34D';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.clip();
+      if (avatar && avatar.complete && avatar.naturalWidth > 0) {
+        ctx.drawImage(avatar, px - radius, py - radius, radius * 2, radius * 2);
+      } else {
+        ctx.fillStyle = '#22C55E';
+        ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
+      }
+      ctx.restore();
 
       rafId = window.requestAnimationFrame(tick);
     };
@@ -153,13 +182,13 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-white sm:text-2xl">
+          <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
             {isEn ? `Curileta’s Flight · Level ${level}/${TOTAL_LEVELS}` : `Vuelo de Curileta · Nivel ${level}/${TOTAL_LEVELS}`}
           </h3>
           <p className="text-sm text-slate-300">
             {isEn
-              ? `Tap or press Space to fly. Collect ${targetCount} letters (✉️) and avoid storm clouds (⛈️)!`
-              : `Toca la pantalla o pulsa Espacio para volar. ¡Recoge ${targetCount} cartas (✉️) y esquiva las nubes (⛈️)!`}
+              ? `Tap or press Space / Up / W to fly. Collect ${targetCount} letters (✉️) and avoid storm clouds (⛈️)!`
+              : `Toca la pantalla o pulsa Espacio / Flecha arriba / W para volar. ¡Recoge ${targetCount} cartas (✉️) y esquiva nubes (⛈️)!`}
           </p>
         </div>
 
@@ -172,7 +201,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
                 type="button"
                 disabled={locked}
                 onClick={() => startLevel(lvl)}
-                className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
                   lvl === level
                     ? 'bg-emerald-500 text-slate-950 shadow'
                     : locked
@@ -187,7 +216,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
         </div>
       </div>
 
-      <div className="relative mx-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-emerald-500/30 bg-[#0d2219] shadow-xl">
+      <div className="relative mx-auto w-full overflow-hidden rounded-2xl border border-emerald-500/30 bg-[#0d2219] shadow-xl">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-xs font-bold text-slate-200">
           <span>✉️ {collected} / {targetCount}</span>
           <span>{isEn ? 'Speed' : 'Velocidad'}: {level}x</span>
@@ -195,8 +224,8 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
 
         <canvas
           ref={canvasRef}
-          width={640}
-          height={280}
+          width={760}
+          height={360}
           onPointerDown={flap}
           className="h-auto w-full touch-none cursor-pointer"
         />
@@ -214,7 +243,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
                   className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg hover:bg-emerald-400"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  {isEn ? 'Start flying' : '¡A volar!'}
+                  {isEn ? 'Start flying (Space / Enter)' : '¡A volar! (Espacio / Enter)'}
                 </button>
               </>
             )}
@@ -229,7 +258,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
                   className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300"
                 >
                   <RotateCcw className="h-4 w-4" />
-                  {isEn ? 'Retry level' : 'Reintentar nivel'}
+                  {isEn ? 'Retry level (Enter)' : 'Reintentar nivel (Enter)'}
                 </button>
               </>
             )}

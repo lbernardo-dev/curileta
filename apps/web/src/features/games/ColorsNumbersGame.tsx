@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import Image from 'next/image';
+import { useCallback, useEffect, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { Sparkles } from 'lucide-react';
 import { playError, playLevelUp } from './gameAudio';
@@ -14,6 +15,8 @@ interface ColorsNumbersGameProps {
 
 interface Challenge {
   kind: 'color' | 'number';
+  avatar: string;
+  avatarName: string;
   promptEs: string;
   promptEn: string;
   visual: string;
@@ -24,9 +27,11 @@ interface Challenge {
 const LEVELS: Challenge[] = [
   {
     kind: 'color',
+    avatar: '/images/characters/avatars/curileta.webp',
+    avatarName: 'Curileta',
     promptEs: '¿De qué color es nuestra exploradora Curileta?',
     promptEn: 'What color is our explorer Curileta?',
-    visual: '🦎',
+    visual: '🎨 Curileta',
     options: [
       { id: 'green', labelEs: 'Verde', labelEn: 'Green', swatch: '#22C55E' },
       { id: 'purple', labelEs: 'Morado', labelEn: 'Purple', swatch: '#A855F7' },
@@ -36,6 +41,8 @@ const LEVELS: Challenge[] = [
   },
   {
     kind: 'color',
+    avatar: '/images/characters/avatars/pompon.webp',
+    avatarName: 'Pompón',
     promptEs: 'Si mezclamos Rojo + Amarillo, ¿qué color sale?',
     promptEn: 'If we mix Red + Yellow, what color do we get?',
     visual: '🔴 + 🟡 = ?',
@@ -48,6 +55,8 @@ const LEVELS: Challenge[] = [
   },
   {
     kind: 'color',
+    avatar: '/images/characters/avatars/pez-volador.webp',
+    avatarName: 'Glub',
     promptEs: 'Si mezclamos Azul + Amarillo, ¿qué color aparece?',
     promptEn: 'If we mix Blue + Yellow, what color appears?',
     visual: '🔵 + 🟡 = ?',
@@ -60,6 +69,8 @@ const LEVELS: Challenge[] = [
   },
   {
     kind: 'color',
+    avatar: '/images/characters/avatars/lola.webp',
+    avatarName: 'Lola',
     promptEs: '¿Qué color sale al mezclar Rojo + Blanco?',
     promptEn: 'What color comes from mixing Red + White?',
     visual: '🔴 + ⚪ = ?',
@@ -72,6 +83,8 @@ const LEVELS: Challenge[] = [
   },
   {
     kind: 'number',
+    avatar: '/images/characters/avatars/curileta.webp',
+    avatarName: 'Curileta',
     promptEs: '¿Cuántas brújulas lleva Curileta en su mesa?',
     promptEn: 'How many compasses does Curileta have?',
     visual: '🧭 🧭 🧭 🧭',
@@ -84,6 +97,8 @@ const LEVELS: Challenge[] = [
   },
   {
     kind: 'number',
+    avatar: '/images/characters/avatars/quetzal.webp',
+    avatarName: 'Quetzal',
     promptEs: 'Cuenta todas las estrellas del cielo de hoy',
     promptEn: 'Count all the stars in tonight’s sky',
     visual: '⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐',
@@ -96,6 +111,8 @@ const LEVELS: Challenge[] = [
   },
   {
     kind: 'number',
+    avatar: '/images/characters/avatars/pompon.webp',
+    avatarName: 'Pompón',
     promptEs: 'Pompón tiene 3 cartas y llegan 2 más. ¿Cuántas tiene?',
     promptEn: 'Pompón has 3 letters and 2 more arrive. How many now?',
     visual: '✉️✉️✉️ + ✉️✉️',
@@ -108,6 +125,8 @@ const LEVELS: Challenge[] = [
   },
   {
     kind: 'number',
+    avatar: '/images/characters/avatars/zipi-bot.webp',
+    avatarName: 'Zipi-Bot',
     promptEs: 'En la mochila hay 4 libros y 4 sellos. ¿Cuántas cosas hay?',
     promptEn: 'In the backpack there are 4 books and 4 stamps. Total?',
     visual: '🎒 4 + 4 = ?',
@@ -130,37 +149,65 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
 
   const item = LEVELS[level - 1];
 
-  function selectLevel(target: number) {
+  const selectLevel = useCallback((target: number) => {
     setLevel(target);
     setMistakes(0);
     setWon(false);
     setWrongId('');
-  }
+  }, []);
 
-  function choose(optionId: string) {
-    if (won) return;
-    if (optionId !== item.correctId) {
-      playError();
-      setWrongId(optionId);
-      setMistakes((m) => m + 1);
-      return;
-    }
+  const choose = useCallback(
+    (optionId: string) => {
+      if (won) return;
+      if (optionId !== item.correctId) {
+        playError();
+        setWrongId(optionId);
+        setMistakes((m) => m + 1);
+        return;
+      }
 
-    setWon(true);
-    setWrongId('');
-    playLevelUp();
-    const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-    onLevelComplete(level, stars, level * 90 + Math.max(20, 80 - mistakes * 25));
-  }
+      setWon(true);
+      setWrongId('');
+      playLevelUp();
+      const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
+      onLevelComplete(level, stars, level * 90 + Math.max(20, 80 - mistakes * 25));
+    },
+    [won, item.correctId, mistakes, level, onLevelComplete],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (['1', '2', '3'].includes(e.key)) {
+        const opt = item.options[Number(e.key) - 1];
+        if (opt) choose(opt.id);
+      } else if ((e.key === 'Enter' || e.key === ' ') && won && level < totalLevels) {
+        e.preventDefault();
+        selectLevel(level + 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [item.options, choose, won, level, totalLevels, selectLevel]);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="font-display text-xl font-bold text-white sm:text-2xl">
-            {isEn ? `Colors & Numbers · Level ${level}/${totalLevels}` : `Colores y Números · Nivel ${level}/${totalLevels}`}
-          </h3>
-          <p className="text-sm text-slate-300">{isEn ? item.promptEn : item.promptEs}</p>
+        <div className="flex items-center gap-3.5">
+          <Image
+            src={item.avatar}
+            alt={item.avatarName}
+            width={56}
+            height={56}
+            className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-amber-300/60"
+          />
+          <div>
+            <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
+              {isEn ? `Colors & Numbers · Level ${level}/${totalLevels}` : `Colores y Números · Nivel ${level}/${totalLevels}`}
+            </h3>
+            <p className="text-sm text-slate-300">{isEn ? item.promptEn : item.promptEs}</p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {LEVELS.map((_, idx) => {
@@ -172,7 +219,7 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
                 type="button"
                 disabled={locked}
                 onClick={() => selectLevel(lvl)}
-                className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
                   lvl === level
                     ? 'bg-emerald-500 text-slate-950 shadow'
                     : locked
@@ -187,13 +234,14 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 text-center shadow-xl">
-        <div className="mx-auto mb-6 inline-flex min-h-24 items-center justify-center rounded-2xl border border-white/10 bg-[#091913] px-8 py-4 text-3xl font-bold tracking-wider text-white sm:text-4xl">
-          {item.visual}
+      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 text-center shadow-xl">
+        <div className="mx-auto mb-6 inline-flex min-h-28 items-center gap-4 rounded-2xl border border-white/10 bg-[#091913] px-8 py-5 text-3xl font-bold tracking-wider text-white sm:text-4xl">
+          <Image src={item.avatar} alt={item.avatarName} width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
+          <span>{item.visual}</span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          {item.options.map((opt) => {
+        <div className="grid gap-3.5 sm:grid-cols-3">
+          {item.options.map((opt, idx) => {
             const isCorrect = won && opt.id === item.correctId;
             const isWrong = wrongId === opt.id;
             return (
@@ -213,13 +261,18 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
                   <span className="h-6 w-6 shrink-0 rounded-full border border-white/40 shadow" style={{ backgroundColor: opt.swatch }} />
                 )}
                 <span>{isEn ? opt.labelEn : opt.labelEs}</span>
+                <span className="ml-1 text-[11px] font-mono opacity-60">[{idx + 1}]</span>
               </button>
             );
           })}
         </div>
 
+        <p className="mt-4 text-xs text-slate-400">
+          {isEn ? 'Keyboard: press 1, 2 or 3 · Enter: next level' : 'Teclado: pulsa 1, 2 o 3 · Enter: siguiente nivel'}
+        </p>
+
         {won && (
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-300">
               <Sparkles className="h-4 w-4" />
               {isEn ? 'Spot on!' : '¡Acertaste!'}

@@ -160,7 +160,8 @@ export function ChristmasAmbientEvents({
             </g>
 
             {/* Reindeer 3 (Rudolph - Lead) */}
-            <g transform="translate(244, 24)" className="animate-reindeer-gallop">
+            <g transform="translate(244, 24)">
+              <g className="animate-reindeer-gallop">
               {/* Back & front legs */}
               <path d="M16 32 L10 46" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
               <path d="M20 32 L24 46" stroke="#92400E" strokeWidth="3.5" strokeLinecap="round" />
@@ -182,10 +183,12 @@ export function ChristmasAmbientEvents({
               <circle cx="54.5" cy="14.5" r="2.6" fill="#EF4444" />
               {/* Antlers */}
               <path d="M43 9 L40 1 M42 5 L46 2 M46 9 L49 1 M47 5 L52 3" stroke="#E7C89E" strokeWidth="2" strokeLinecap="round" />
+              </g>
             </g>
 
             {/* Reindeer 2 (Middle) */}
-            <g transform="translate(184, 28)" className="animate-reindeer-gallop-alt">
+            <g transform="translate(184, 28)">
+              <g className="animate-reindeer-gallop-alt">
               <path d="M16 30 L11 43" stroke="#78350F" strokeWidth="3.2" strokeLinecap="round" />
               <path d="M20 30 L24 44" stroke="#92400E" strokeWidth="3.2" strokeLinecap="round" />
               <path d="M33 30 L40 42" stroke="#78350F" strokeWidth="3.2" strokeLinecap="round" />
@@ -198,10 +201,12 @@ export function ChristmasAmbientEvents({
               <circle cx="45.5" cy="11.5" r="1.2" fill="#1E293B" />
               <circle cx="50.5" cy="13.5" r="1.8" fill="#1E293B" />
               <path d="M41 8 L38 1 M44 8 L47 1" stroke="#E7C89E" strokeWidth="1.8" strokeLinecap="round" />
+              </g>
             </g>
 
             {/* Reindeer 1 (Back) */}
-            <g transform="translate(128, 30)" className="animate-reindeer-gallop">
+            <g transform="translate(128, 30)">
+              <g className="animate-reindeer-gallop">
               <path d="M15 28 L10 41" stroke="#78350F" strokeWidth="3" strokeLinecap="round" />
               <path d="M19 28 L23 42" stroke="#92400E" strokeWidth="3" strokeLinecap="round" />
               <path d="M31 28 L38 40" stroke="#78350F" strokeWidth="3" strokeLinecap="round" />
@@ -212,6 +217,7 @@ export function ChristmasAmbientEvents({
               <circle cx="43.5" cy="11.5" r="1.1" fill="#1E293B" />
               <circle cx="48" cy="13.5" r="1.6" fill="#1E293B" />
               <path d="M39 8 L37 2 M42 8 L45 2" stroke="#E7C89E" strokeWidth="1.7" strokeLinecap="round" />
+              </g>
             </g>
 
             {/* Golden reins */}

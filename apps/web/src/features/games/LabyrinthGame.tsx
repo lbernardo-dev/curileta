@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, Sparkles, Star } from 'lucide-react';
@@ -14,7 +15,7 @@ interface LabyrinthGameProps {
 
 interface MazeLevelData {
   size: number;
-  grid: number[][]; // 1 = wall, 0 = path
+  grid: number[][];
   stars: Array<{ r: number; c: number }>;
 }
 
@@ -33,13 +34,7 @@ function generateMaze(level: number): MazeLevelData {
   const size = LEVEL_SIZES[Math.min(level - 1, LEVEL_SIZES.length - 1)];
   const rand = seededRandom(level * 9173 + 41);
   const grid = Array.from({ length: size }, () => Array(size).fill(1));
-
-  const dirs = [
-    [0, 2],
-    [2, 0],
-    [0, -2],
-    [-2, 0],
-  ];
+  const dirs = [[0, 2], [2, 0], [0, -2], [-2, 0]];
 
   function carve(r: number, c: number) {
     grid[r][c] = 0;
@@ -129,35 +124,43 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowUp') {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (event.key === 'ArrowUp' || event.key.toLowerCase() === 'w') {
         event.preventDefault();
         moveBy(-1, 0);
-      } else if (event.key === 'ArrowDown') {
+      } else if (event.key === 'ArrowDown' || event.key.toLowerCase() === 's') {
         event.preventDefault();
         moveBy(1, 0);
-      } else if (event.key === 'ArrowLeft') {
+      } else if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') {
         event.preventDefault();
         moveBy(0, -1);
-      } else if (event.key === 'ArrowRight') {
+      } else if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') {
         event.preventDefault();
         moveBy(0, 1);
+      } else if (event.key.toLowerCase() === 'r') {
+        resetLevel(level);
+      } else if ((event.key === 'Enter' || event.key === ' ') && won && level < totalLevels) {
+        event.preventDefault();
+        resetLevel(level + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [moveBy]);
+  }, [moveBy, resetLevel, level, won, totalLevels]);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-white sm:text-2xl">
+          <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
             {isEn ? `Forest Maze · Level ${level}/${totalLevels}` : `Laberinto del Bosque · Nivel ${level}/${totalLevels}`}
           </h3>
           <p className="text-sm text-slate-300">
             {isEn
-              ? 'Guide Curileta (🦎) through the forest to meet Pompón (🐶). Collect stars along the way!'
-              : 'Guía a Curileta (🦎) por el bosque hasta encontrar a Pompón (🐶). ¡Recoge estrellas por el camino!'}
+              ? 'Guide Curileta to Pompón using Arrow keys, WASD, or tapping the path.'
+              : 'Lleva a Curileta hasta Pompón usando las flechas del teclado, WASD o tocando el camino.'}
           </p>
         </div>
 
@@ -170,7 +173,7 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
                 type="button"
                 disabled={locked}
                 onClick={() => resetLevel(lvl)}
-                className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                className={`h-10 w-10 rounded-xl text-xs font-bold transition ${
                   lvl === level
                     ? 'bg-emerald-500 text-slate-950 shadow-md'
                     : locked
@@ -185,10 +188,10 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
         </div>
       </div>
 
-      <div className="grid items-center gap-6 lg:grid-cols-[1fr_14rem]">
-        <div className="mx-auto w-full max-w-[440px] rounded-2xl border border-emerald-500/30 bg-[#0d2219] p-3 shadow-xl">
+      <div className="grid items-center gap-6 lg:grid-cols-[1fr_15rem]">
+        <div className="mx-auto w-full max-w-[560px] rounded-2xl border border-emerald-500/30 bg-[#0d2219] p-3.5 shadow-xl">
           <div
-            className="grid gap-0.5"
+            className="grid gap-1"
             style={{ gridTemplateColumns: `repeat(${maze.size}, minmax(0, 1fr))` }}
             role="grid"
             aria-label={isEn ? 'Maze board' : 'Tablero del laberinto'}
@@ -209,19 +212,37 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
                       if (isAdjacent) moveBy(r - pos.r, c - pos.c);
                     }}
                     aria-label={`${r},${c}`}
-                    className={`aspect-square flex items-center justify-center rounded-sm text-xs sm:text-sm transition-colors ${
+                    className={`relative aspect-square flex items-center justify-center overflow-hidden rounded-md text-sm transition-colors ${
                       cell === 1
                         ? 'bg-[#1c4b37]'
                         : isPlayer
-                          ? 'bg-amber-400/25 ring-2 ring-amber-300'
+                          ? 'bg-amber-400/30 ring-2 ring-amber-300'
                           : isGoal
-                            ? 'bg-emerald-500/25 ring-1 ring-emerald-400'
+                            ? 'bg-emerald-500/30 ring-2 ring-emerald-400'
                             : isAdjacent
-                              ? 'bg-[#143426] hover:bg-emerald-500/20 cursor-pointer'
+                              ? 'bg-[#143426] hover:bg-emerald-500/25 cursor-pointer'
                               : 'bg-[#112a1f]'
                     }`}
                   >
-                    {isPlayer ? '🦎' : isGoal ? '🐶' : hasStar ? '⭐' : ''}
+                    {isPlayer && (
+                      <Image
+                        src="/images/characters/avatars/curileta.webp"
+                        alt="Curileta"
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    )}
+                    {!isPlayer && isGoal && (
+                      <Image
+                        src="/images/characters/avatars/pompon.webp"
+                        alt="Pompón"
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    )}
+                    {!isPlayer && !isGoal && hasStar ? '⭐' : null}
                   </button>
                 );
               }),
@@ -229,7 +250,7 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-5">
           <div className="flex w-full items-center justify-between text-xs font-semibold text-slate-300">
             <span>{isEn ? 'Moves' : 'Pasos'}: <strong className="text-white">{moves}</strong></span>
             <span className="inline-flex items-center gap-1 text-amber-300">
@@ -254,6 +275,10 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
               <ArrowRight className="h-5 w-5" />
             </button>
           </div>
+
+          <p className="text-center text-[11px] text-slate-400">
+            {isEn ? 'Keyboard: Arrows / WASD · R: Restart' : 'Teclado: Flechas / WASD · R: Reiniciar'}
+          </p>
 
           <button
             type="button"
