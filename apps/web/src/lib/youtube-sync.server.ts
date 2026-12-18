@@ -518,8 +518,6 @@ export async function syncYouTubeChannelAndCatalog(updatedByUserId?: string | nu
     }
   }
 
-  const preserveCustomAvatar = Boolean(getManagedYouTubeMediaPath(currentConfig.youtubeChannelAvatarUrl));
-  const preserveCustomHeader = Boolean(getManagedYouTubeMediaPath(currentConfig.youtubeChannelHeaderUrl));
   const subscriberCount = channel.statistics?.hiddenSubscriberCount ? '' : (channel.statistics?.subscriberCount || '');
   const videoCount = channel.statistics?.videoCount || String(apiVideos.length);
   const viewCount = channel.statistics?.viewCount || '';
@@ -539,12 +537,8 @@ export async function syncYouTubeChannelAndCatalog(updatedByUserId?: string | nu
       channel.brandingSettings?.channel?.keywords,
       currentConfig.youtubeChannelTags || ['Aventuras', 'Familia', 'Música'],
     ),
-    youtubeChannelAvatarUrl: preserveCustomAvatar
-      ? currentConfig.youtubeChannelAvatarUrl || ''
-      : avatarUrl || currentConfig.youtubeChannelAvatarUrl || '',
-    youtubeChannelHeaderUrl: preserveCustomHeader
-      ? currentConfig.youtubeChannelHeaderUrl || ''
-      : bannerUrl || currentConfig.youtubeChannelHeaderUrl || '',
+    youtubeChannelAvatarUrl: avatarUrl || currentConfig.youtubeChannelAvatarUrl || '',
+    youtubeChannelHeaderUrl: bannerUrl || currentConfig.youtubeChannelHeaderUrl || '',
     youtubeChannelId: channelId,
     youtubeSubscriberCount: subscriberCount,
     youtubeVideoCount: videoCount,
