@@ -4,6 +4,8 @@ import { FormEvent, use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ContactFormConfig, ContactFormField } from '@/lib/forms/types';
 import { localized } from '@/lib/forms/types';
+import { Mail } from 'lucide-react';
+import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 declare global {
   interface Window {
@@ -260,13 +262,14 @@ export default function ContactPage({ params }: ContactPageProps) {
   return (
     <div className="min-h-screen bg-[#f7f8f3] px-4 pt-page pb-16 text-slate-900 dark:bg-[#181818] dark:text-white sm:pb-24">
       <div className="mx-auto w-full max-w-4xl">
-        <header className="mx-auto mb-12 max-w-2xl text-center">
-          <p className="mb-4 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-900 dark:border-[#313131] dark:bg-[#272727] dark:text-emerald-200">
-            {isEn ? 'Contact the team' : 'Contacto'}
-          </p>
-          <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-5xl">{title}</h1>
-          <p className="text-pretty mt-4 text-base leading-6 text-slate-600 dark:text-slate-300">{description}</p>
-        </header>
+        <InteriorPageHero
+          icon={<Mail className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
+          eyebrow={isEn ? 'Contact the team' : 'Contacto'}
+          eyebrowIcon={<Mail className="h-3.5 w-3.5" />}
+          title={title}
+          description={description}
+          className="mb-10 sm:mb-12"
+        />
 
         <section className="mb-8 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm leading-5 text-emerald-950 dark:border-[#313131] dark:bg-[#1f1f1f] dark:text-emerald-100">
           <strong>{isEn ? 'Privacy for children:' : 'Privacidad infantil:'}</strong>{' '}

@@ -1048,3 +1048,86 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
     }
   }
 }
+
+@keyframes santa-sleigh-ltr {
+  0% {
+    transform: translate3d(-260px, 4px, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(25vw, -6px, 0);
+  }
+  50% {
+    transform: translate3d(52vw, 3px, 0);
+  }
+  75% {
+    transform: translate3d(78vw, -5px, 0);
+  }
+  94% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 260px), 2px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes santa-sleigh-rtl {
+  0% {
+    transform: translate3d(calc(100vw + 260px), 4px, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(75vw, -6px, 0);
+  }
+  50% {
+    transform: translate3d(48vw, 3px, 0);
+  }
+  75% {
+    transform: translate3d(20vw, -5px, 0);
+  }
+  94% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-260px, 2px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes snowman-peek {
+  0% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+  }
+  14% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+  }
+}
+
+.animate-santa-sleigh-ltr {
+  animation: santa-sleigh-ltr 11.5s linear forwards;
+}
+
+.animate-santa-sleigh-rtl {
+  animation: santa-sleigh-rtl 11.5s linear forwards;
+}
+
+.animate-snowman-peek {
+  animation: snowman-peek 11s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}

@@ -8,7 +8,7 @@ const halloweenVideoPath = 'static:halloween-hero';
 const halloweenVideoUrl = '/videos/hero/events/halloween/curileta-halloween.mp4';
 const artworkPresetUrls: Record<string, string> = {
   halloween: '/images/events/halloween-curileta-pompon-wide.webp',
-  christmas: '/images/events/themes/christmas.svg', easter: '/images/events/themes/easter.svg',
+  christmas: '/images/events/christmas/curileta-winter-lights.jpg', easter: '/images/events/themes/easter.svg',
   valentines: '/images/events/themes/valentines.svg', 'new-year': '/images/events/themes/new-year.svg',
   'lunar-new-year': '/images/events/themes/lunar-new-year.svg', spring: '/images/events/themes/spring.svg',
   summer: '/images/events/themes/summer.svg', autumn: '/images/events/themes/autumn.svg',

@@ -1,7 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import type { Locale } from '@curileta/i18n';
-import { ArrowLeft } from 'lucide-react';
+import { Compass } from 'lucide-react';
+import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 interface SitePageLayoutProps {
   locale: Locale;
@@ -14,7 +14,6 @@ interface SitePageLayoutProps {
 }
 
 export const SitePageLayout: React.FC<SitePageLayoutProps> = ({
-  locale,
   eyebrow,
   title,
   description,
@@ -24,22 +23,13 @@ export const SitePageLayout: React.FC<SitePageLayoutProps> = ({
 }) => (
   <div className="min-h-[calc(100vh-5rem)] bg-[var(--background-canvas)] pt-page pb-12 text-[var(--text-primary)] transition-colors sm:pb-20">
     <div className={`mx-auto px-5 sm:px-8 lg:px-12 ${width === 'wide' ? 'max-w-7xl' : 'max-w-5xl'}`}>
-      <Link
-        href={`/${locale}`}
-        className="mb-8 inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:text-[var(--seasonal-accent-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--seasonal-accent-strong)]"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {locale === 'en' ? 'Back to home' : 'Volver al inicio'}
-      </Link>
-
-      <header className="mx-auto mb-10 max-w-3xl text-center sm:mb-12">
-        <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-[var(--background-secondary)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--seasonal-accent-strong)] ring-1 ring-[var(--border-subtle)]">
-          {icon}
-          {eyebrow}
-        </p>
-        <h1 className="font-display text-4xl font-semibold tracking-tight text-[var(--text-primary)] text-balance sm:text-5xl">{title}</h1>
-        {description && <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[var(--text-secondary)] text-pretty">{description}</p>}
-      </header>
+      <InteriorPageHero
+        icon={icon ?? <Compass className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
+        eyebrow={eyebrow}
+        eyebrowIcon={icon}
+        title={title}
+        description={description}
+      />
 
       <div className="space-y-6">{children}</div>
     </div>

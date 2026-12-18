@@ -2,10 +2,11 @@ import { ContentImage } from '@/components/ContentImage';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Feather } from 'lucide-react';
+import { ArrowRight, Feather } from 'lucide-react';
 import { isValidLocale } from '@curileta/i18n';
 import { getAuthorPages } from '@/lib/author-pages.server';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -28,26 +29,15 @@ export default async function AuthorsPage({ params }: { params: Promise<{ locale
   return (
     <section className="min-h-[70vh] bg-[#f8f6ef] pt-page pb-16 text-slate-900 dark:bg-[#181818] dark:text-white sm:pb-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <Link
-          href={`/${locale}`}
-          className="mb-8 inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-200 dark:hover:bg-[#272727]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {isEn ? 'Back to home' : 'Volver al inicio'}
-        </Link>
-
-        <header className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-300">
-            <Feather className="h-4 w-4" aria-hidden="true" />
-            {isEn ? 'Stories and storytellers' : 'Historias y autoras'}
-          </p>
-          <h1 className="mt-3 text-balance font-display text-4xl font-bold tracking-tight sm:text-5xl">
-            {isEn ? 'Meet the authors' : 'Conoce a las autoras'}
-          </h1>
-          <p className="mt-4 text-pretty text-base leading-7 text-slate-600 dark:text-slate-300">
-            {isEn ? 'Discover the people who bring Curileta books to life.' : 'Descubre quién da vida a los libros de Curileta.'}
-          </p>
-        </header>
+        <InteriorPageHero
+          icon={<Feather className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
+          eyebrow={isEn ? 'Stories and storytellers' : 'Historias y autoras'}
+          eyebrowIcon={<Feather className="h-3.5 w-3.5" />}
+          title={isEn ? 'Meet the' : 'Conoce a las'}
+          accentTitle={isEn ? 'authors.' : 'autoras.'}
+          description={isEn ? 'Discover the people who bring Curileta books to life.' : 'Descubre quién da vida a los libros de Curileta.'}
+          className="mb-10 sm:mb-12"
+        />
 
         {authors.length ? (
           <div className={`mt-10 grid gap-6 ${authors.length === 1 ? 'max-w-3xl' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>

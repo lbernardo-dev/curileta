@@ -28,21 +28,26 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
   const { activeEvent, isReady: seasonalThemeReady, isSeasonalActive, themeKey } = useSeasonalTheme();
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const userPausedRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [baseVideoIndex, setBaseVideoIndex] = useState<number | null>(null);
   const [canPlayVideo, setCanPlayVideo] = useState(false);
 
   useEffect(() => {
     const evaluatePlaybackEligibility = () => {
-      const isMobile = window.innerWidth < 768;
       const isSaveData = Boolean((navigator as unknown as { connection?: { saveData?: boolean } })?.connection?.saveData);
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      setCanPlayVideo(!isMobile && !isSaveData && !prefersReducedMotion);
+      setCanPlayVideo(!isSaveData && !prefersReducedMotion);
     };
 
     evaluatePlaybackEligibility();
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    motionQuery.addEventListener('change', evaluatePlaybackEligibility);
     window.addEventListener('resize', evaluatePlaybackEligibility);
-    return () => window.removeEventListener('resize', evaluatePlaybackEligibility);
+    return () => {
+      motionQuery.removeEventListener('change', evaluatePlaybackEligibility);
+      window.removeEventListener('resize', evaluatePlaybackEligibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -70,14 +75,32 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
     };
   }, []);
 
+  const attemptResume = () => {
+    const video = videoRef.current;
+    if (!video || userPausedRef.current) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    if (video.paused) {
+      void video.play().then(() => {
+        setIsPlaying(true);
+      }).catch(() => undefined);
+    }
+  };
+
   const togglePlayback = () => {
-    if (!videoRef.current) return;
+    const video = videoRef.current;
+    if (!video) return;
     if (isPlaying) {
-      videoRef.current.pause();
+      userPausedRef.current = true;
+      video.pause();
       setIsPlaying(false);
     } else {
-      void videoRef.current.play();
-      setIsPlaying(true);
+      userPausedRef.current = false;
+      video.muted = true;
+      video.defaultMuted = true;
+      void video.play().then(() => {
+        setIsPlaying(true);
+      }).catch(() => undefined);
     }
   };
 
@@ -98,6 +121,47 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
   const heroPoster = heroVideo?.poster ?? seasonalVideo?.poster ?? HERO_BASE_VIDEOS[0].poster;
   const hasBaseVideoIndex = baseVideoIndex !== null;
   const isVideoActive = Boolean(heroVideo && canPlayVideo);
+
+  useEffect(() => {
+    if (!isVideoActive || !heroVideo) return;
+
+    const resumeIfAllowed = () => {
+      const video = videoRef.current;
+      if (!video || userPausedRef.current || document.visibilityState === 'hidden') return;
+      video.muted = true;
+      video.defaultMuted = true;
+      if (video.paused) {
+        void video.play().then(() => {
+          setIsPlaying(true);
+        }).catch(() => undefined);
+      }
+    };
+
+    resumeIfAllowed();
+    const section = sectionRef.current;
+    const observer = section && 'IntersectionObserver' in window
+      ? new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            resumeIfAllowed();
+          }
+        }, { threshold: 0.15 })
+      : null;
+
+    if (section && observer) observer.observe(section);
+
+    document.addEventListener('visibilitychange', resumeIfAllowed);
+    window.addEventListener('focus', resumeIfAllowed);
+    window.addEventListener('pageshow', resumeIfAllowed);
+    window.addEventListener('touchstart', resumeIfAllowed, { passive: true, once: true });
+
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', resumeIfAllowed);
+      window.removeEventListener('focus', resumeIfAllowed);
+      window.removeEventListener('pageshow', resumeIfAllowed);
+      window.removeEventListener('touchstart', resumeIfAllowed);
+    };
+  }, [isVideoActive, heroVideo]);
 
   useEffect(() => {
     if (!seasonalThemeReady || eventVideo) return;
@@ -178,8 +242,26 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
             loop
             muted
             playsInline
-            preload="metadata"
+            disablePictureInPicture
+            preload="auto"
             poster={heroPoster}
+            onCanPlay={attemptResume}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => {
+              if (userPausedRef.current) {
+                setIsPlaying(false);
+                return;
+              }
+              if (document.visibilityState === 'visible') {
+                window.setTimeout(attemptResume, 180);
+              }
+            }}
+            onEnded={() => {
+              const video = videoRef.current;
+              if (!video || userPausedRef.current) return;
+              video.currentTime = 0;
+              attemptResume();
+            }}
             className="absolute inset-0 h-full w-full object-cover object-[72%_center] motion-reduce:hidden sm:object-center"
           >
             {heroVideo.webmUrl && <source src={heroVideo.webmUrl} type="video/webm" />}

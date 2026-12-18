@@ -5,6 +5,7 @@ import type { SeasonalEvent } from '@curileta/cms';
 import type { ManagedBaseTheme } from '@/lib/events';
 import { EVENT_DECORATIONS, EVENT_PALETTE_PRESETS } from '@/lib/events';
 import { ChristmasSnowOverlay } from '@/components/ChristmasSnowOverlay';
+import { ChristmasAmbientEvents } from '@/components/ChristmasAmbientEvents';
 import { removeBrowserStorageValue, setBrowserStorageValue, useBrowserStorageValue, useClientHydrated } from '@/lib/browser-storage';
 
 interface SeasonalThemeContextType {
@@ -277,6 +278,7 @@ function SeasonalDecorations({ event, active, motionEnabled }: { event: Seasonal
           <span className="seasonal-blizzard-mist" />
         </div>
         <ChristmasSnowOverlay active={active} motionEnabled={motionEnabled} intensity={intensity} />
+        <ChristmasAmbientEvents active={active} motionEnabled={motionEnabled} />
       </>
     );
   }

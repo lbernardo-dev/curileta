@@ -17,6 +17,7 @@ import { getBookAuthorPage } from '@/lib/author-pages';
 import { getRequestTimestamp } from '@/lib/request-time.server';
 import { AuthorLandingFeature } from '@/features/home/AuthorLandingFeature';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 export const revalidate = 3600;
 
@@ -49,20 +50,16 @@ export default async function BooksPage({ params }: { params: Promise<{ locale: 
   return (
     <div className="min-h-screen bg-[#faf9f4] pt-page pb-16 text-[#20352c] sm:pb-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-        <header className="mx-auto mb-14 max-w-3xl text-center sm:mb-16">
-          <p className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">
-            <BookOpen className="h-4 w-4" />
-            {isEn ? 'Stories to share' : 'Historias para compartir'}
-          </p>
-          <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
-            {isEn ? 'A little book. A very big world.' : 'Un libro pequeño. Un mundo enorme.'}
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[#5c6b61]">
-            {isEn
-              ? 'Follow Curileta’s journeys through illustrated stories made for curious readers and shared reading time.'
-              : 'Acompaña a Curileta por historias ilustradas para lectores curiosos y momentos de lectura en familia.'}
-          </p>
-        </header>
+        <InteriorPageHero
+          icon={<BookOpen className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
+          eyebrow={isEn ? 'Stories to share' : 'Historias para compartir'}
+          eyebrowIcon={<BookOpen className="h-3.5 w-3.5" />}
+          title={isEn ? 'A little book.' : 'Un libro pequeño.'}
+          accentTitle={isEn ? 'A very big world.' : 'Un mundo enorme.'}
+          description={isEn
+            ? 'Follow Curileta’s journeys through illustrated stories made for curious readers and shared reading time.'
+            : 'Acompaña a Curileta por historias ilustradas para lectores curiosos y momentos de lectura en familia.'}
+        />
 
         <div className="grid gap-6 lg:grid-cols-2">
           {books.map((book) => {

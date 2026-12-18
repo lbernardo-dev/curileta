@@ -1158,3 +1158,26 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - Código presente localmente; pendiente de verificación de `typecheck`, `lint`, `test` y `build` tras los últimos cambios.
+
+
+## 51. Sincronización automática de YouTube (Data API v3 + Cron diario), Hero en móvil, cabeceras interiores unificadas y mejoras navideñas
+
+### Alcance y funcionamiento
+- **Sincronización con YouTube Data API v3 (`apps/web/src/lib/youtube-sync.server.ts`, `youtube-channel-settings.server.ts`):**
+  - `syncYouTubeChannelAndCatalog()` consulta `channels` (`snippet,brandingSettings,statistics,contentDetails`), `playlists`, `playlistItems` (hasta 200 vídeos del canal) y `videos` (`snippet,contentDetails,statistics,status,localizations`) usando `YOUTUBE_API_KEY`.
+  - Actualiza `youtube_channel_settings` (`setting_key = 'primary'`) con título, descripción, etiquetas, avatar, banner (`brandingSettings.image.bannerExternalUrl`, preservando imágenes personalizadas subidas a `youtube/avatar/` o `youtube/header/`), `youtubeChannelId`, `youtubeSubscriberCount`, `youtubeVideoCount`, `youtubeViewCount`, `youtubePlaylists`, `lastSyncedAt` y `lastSyncSummary`.
+  - Actualiza/inserta fichas en `youtube_content_overrides` deduplicando por `youtubeId`, respetando elementos marcados con `is_deleted = true`, y revalida `/es`, `/en`, `/es/videos`, `/en/videos`, `/es/canciones`, `/en/canciones` y `/admin/youtube`.
+  - CSP `img-src` en `apps/web/next.config.ts` ampliada con `https://yt3.googleusercontent.com` y `https://*.ggpht.com`, y validación de `/api/admin/youtube-channel` actualizada para conservar estadísticas y aceptar URLs seguras de YouTube.
+- **Endpoints y programación diaria:**
+  - `POST /api/admin/youtube-sync`: protegido con `requireAdmin(['owner', 'admin', 'editor'])`, conectado al botón «Sincronizar ahora» en `apps/web/src/app/admin/(panel)/youtube/YouTubeChannelEditor.tsx`.
+  - `GET /api/cron/youtube-sync`: protegido con `Authorization: Bearer ${CRON_SECRET}` y programado diariamente en `apps/web/vercel.json` (`"0 5 * * *"`).
+  - `/[locale]/videos` muestra el contador de suscriptores cuando `youtubeSubscriberCount` está disponible.
+- **Vídeo del Hero (`apps/web/src/features/home/HeroScene.tsx`):** habilitada la reproducción en móvil (retirada la restricción `window.innerWidth < 768`), `preload="auto"`, asignación explícita de `muted`/`defaultMuted` en DOM y reanudación automática al recuperar foco/visibilidad/viewport salvo pausa explícita del usuario (`userPausedRef`).
+- **Cabecera unificada en páginas interiores (`InteriorPageHero.tsx`, `SitePageLayout.tsx` y páginas bajo `[locale]`):** emblema circular centrado, píldora de categoría, título principal centrado y subtítulo en todas las páginas interiores; retirado el enlace redundante «Volver a la portada» y rediseñado el buscador/filtros de `/destinos` (`DestinationDirectory.tsx`).
+- **Eventos estacionales (`ManagedSeasonalEventSection.tsx`, `EventPrintableDownloads.tsx`, `ChristmasAmbientEvents.tsx`, `/api/event-printables/[slug]/download`):**
+  - Añadido soporte `?preview=1` (`Content-Disposition: inline`, sin sumar descarga en analítica) para previsualización interactiva de PDFs en modal antes de descargar.
+  - Ilustración navideña `apps/web/public/images/events/christmas/curileta-winter-lights.jpg`, tarjetas animadas con descarga/compartición y apariciones aleatorias del trineo de Papá Noel (con saludo opcional tras interacción del usuario) y muñeco de nieve en el marco inferior durante el tema `christmas`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con `npx tsc --noEmit` y `npx eslint` sobre los archivos modificados en `apps/web` (0 errores, 0 advertencias).
+- Requiere `YOUTUBE_API_KEY` y `CRON_SECRET` configurados en Vercel Production para que la sincronización automática diaria y el botón «Sincronizar ahora» consulten YouTube Data API v3 en producción. Pendiente de despliegue y comprobación en producción.
