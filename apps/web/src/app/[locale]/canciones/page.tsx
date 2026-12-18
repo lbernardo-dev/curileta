@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { cmsProvider } from '@/lib/cms';
 import { isValidLocale, type Locale } from '@curileta/i18n';
 import { ArrowRight, Disc3, Music2 } from 'lucide-react';
-import { YoutubeLogo } from '@phosphor-icons/react';
+import { YoutubeLogo } from '@phosphor-icons/react/dist/ssr';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
 import { ShareActions } from '@/components/ShareActions';
 import { TrackedAnalyticsLink } from '@/components/TrackedAnalyticsLink';
