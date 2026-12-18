@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CharacterFavoriteStats } from './CharacterFavoriteStats';
 import { VisitsTrendChart, type VisitDay } from './VisitsTrendChart';
 import { InteractiveBarList, InteractiveDonutChart } from '@/components/admin/AdminCharts';
+import { WorldVisitsMapCard, type GeoCountryStat, type GeoLocationStat } from '@/components/admin/WorldVisitsMapCard';
 
 interface AnalyticsRow {
   event_name: string;
@@ -55,6 +56,8 @@ export default function AdminAnalyticsPage() {
   const [rows, setRows] = useState<AnalyticsRow[]>([]);
   const [pageViewsByDay, setPageViewsByDay] = useState<VisitDay[]>([]);
   const [eventCountsByDay, setEventCountsByDay] = useState<Array<VisitDay & { event_name: string }>>([]);
+  const [geoCountries, setGeoCountries] = useState<GeoCountryStat[]>([]);
+  const [geoLocations, setGeoLocations] = useState<GeoLocationStat[]>([]);
   const [range, setRange] = useState('30');
   const [grouping, setGrouping] = useState<Grouping>('day');
   const [selectedEvent, setSelectedEvent] = useState('page_view');
@@ -74,6 +77,8 @@ export default function AdminAnalyticsPage() {
         setRows(result.data as AnalyticsRow[]);
         setPageViewsByDay(result.pageViewsByDay as VisitDay[]);
         setEventCountsByDay(result.eventCountsByDay as Array<VisitDay & { event_name: string }>);
+        setGeoCountries(Array.isArray(result.geoCountries) ? (result.geoCountries as GeoCountryStat[]) : []);
+        setGeoLocations(Array.isArray(result.geoLocations) ? (result.geoLocations as GeoLocationStat[]) : []);
         setTotalVisits(Number(result.totalVisits) || 0);
         setChartStart(result.range === 'all' ? result.earliestPageView : result.since);
         setChartEnd(result.today);
@@ -245,6 +250,8 @@ export default function AdminAnalyticsPage() {
           </section>
 
           <CharacterFavoriteStats days={favoriteDays} />
+
+          <WorldVisitsMapCard countries={geoCountries} locations={geoLocations} />
 
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[#313131] dark:bg-[#1f1f1f]" aria-labelledby="mask-downloads-heading">
             <div className="border-b border-slate-200 p-6 dark:border-[#313131]">

@@ -1214,3 +1214,20 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 
 ### Estado comprobado y limitaciones
 - Código presente localmente y verificado con `npx eslint` y `npx tsc --noEmit` en `apps/web`. Pendiente de fusión mediante PR en `main`.
+
+
+## 54. Zona de Juegos ampliada (12 juegos, 3x niveles, confeti) y Mapa Mundial de Visitas en `/admin`
+
+### Alcance y funcionamiento
+- **Zona de Juegos (`/[locale]/juegos`, `apps/web/src/features/games/`, `apps/web/src/app/api/games/scores/route.ts`):**
+  - Ampliado de 6 a 12 juegos (`labyrinth`, `tracing`, `words`, `colors-numbers`, `geography`, `arcade`, `memory`, `music`, `pattern`, `shadows`, `catch`, `math-visual`) registrados en `gameProgress.ts` y `VALID_GAMES` de `/api/games/scores`.
+  - Niveles triplicados (18, 24 o 30 según el juego) sin mostrar el total en interfaz; los 2 últimos niveles de cada juego incrementan la dificultad y al superar el nivel final se activa `ConfettiCelebration` con fanfarria Web Audio (`playGrandVictory`).
+  - Selector visual con 12 portadas ilustradas (`apps/web/public/images/games/*.jpg`), controles completos por teclado/ratón/táctil y `GameGuidePanel` (mini tutorial visual para niños + guía pedagógica para padres).
+- **Mapa mundial de visitas y países destacados (`/admin`, `/admin/estadisticas`, `/api/admin/analytics`):**
+  - Migración `supabase/migrations/20261218020000_analytics_geo_daily.sql`: crea la tabla agregada `public.analytics_geo_daily` (`day`, `country_code`, `city`, `visit_count`) con RLS habilitado, acceso revocado a `anon`/`authenticated` y RPC `public.record_geo_visit(text, text)` accesible únicamente para `service_role`.
+  - `POST /api/admin/analytics`: al recibir `page_view`, lee de forma anónima `x-vercel-ip-country` / `cf-ipcountry` y `x-vercel-ip-city` (sin guardar IPs ni identificadores personales) y ejecuta `record_geo_visit`.
+  - `GET /api/admin/analytics`: devuelve `geoCountries` y `geoLocations` agregados para el rango seleccionado, representados en `apps/web/src/components/admin/WorldVisitsMapCard.tsx` dentro de `AdminDashboardClient.tsx` y `/admin/estadisticas/page.tsx`.
+
+### Estado comprobado y limitaciones
+- Migración `20261218020000_analytics_geo_daily.sql` aplicada en Supabase Production mediante `npx supabase db push`.
+- Código de `WorldVisitsMapCard`, `AdminDashboardClient`, `/admin/estadisticas` y `/api/admin/analytics` verificado con `npx eslint` y `npx tsc --noEmit`. Pendiente de fusión en `main`.
