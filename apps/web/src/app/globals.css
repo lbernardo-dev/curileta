@@ -1131,3 +1131,20 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
 .animate-snowman-peek {
   animation: snowman-peek 11s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
+
+@keyframes reindeer-gallop {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2.5deg);
+  }
+}
+
+.animate-reindeer-gallop {
+  animation: reindeer-gallop 0.45s ease-in-out infinite;
+}
+
+.animate-reindeer-gallop-alt {
+  animation: reindeer-gallop 0.45s ease-in-out -0.22s infinite;
+}
