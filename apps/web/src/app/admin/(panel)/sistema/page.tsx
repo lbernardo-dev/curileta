@@ -2,6 +2,7 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/supabase/admin';
 import { BackupsManager } from '@/components/admin/BackupsManager';
 import { AdminGateManager } from '@/components/admin/AdminGateManager';
+import { AdminMfaManager } from '@/components/admin/AdminMfaManager';
 
 const requiredTables = [
   ['admin_profiles', 'Accesos administrativos'],
@@ -68,6 +69,8 @@ export default async function AdminSystemPage() {
       </section>
 
       <BackupsManager />
+
+      <AdminMfaManager />
 
       {identity.role === 'owner' && <AdminGateManager />}
 

@@ -102,6 +102,15 @@ export const INSTALLER_ENV_FIELDS: InstallerEnvField[] = [
     description: 'Código opcional de respaldo en entorno para desbloquear /puerta/<codigo>.',
   },
   {
+    key: 'INSTALLER_SETUP_TOKEN',
+    label: 'Código 2FA de instalación inicial (/install)',
+    step: 'site',
+    required: false,
+    secret: true,
+    placeholder: 'codigo-unico-instalacion',
+    description: 'Protege /install en servidores vírgenes antes de configurar Supabase.',
+  },
+  {
     key: 'NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION',
     label: 'Google Site Verification',
     step: 'site',
