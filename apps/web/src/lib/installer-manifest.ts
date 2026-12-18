@@ -16,7 +16,7 @@ export interface BackupTableSpec {
   incrementalColumn?: 'updated_at' | 'created_at' | 'day';
 }
 
-export const SCHEMA_VERSION = '20261218030000';
+export const SCHEMA_VERSION = '20261218040000';
 
 export const REQUIRED_STORAGE_BUCKETS = [
   { id: 'curileta-site-media', label: 'Biblioteca de medios y audios', public: false },
@@ -82,6 +82,33 @@ export const INSTALLER_ENV_FIELDS: InstallerEnvField[] = [
     secret: true,
     placeholder: 'Clave aleatoria para borradores privados',
     description: 'Opcional para firmar enlaces temporales de vista previa editorial.',
+  },
+  {
+    key: 'ADMIN_GATE_SECRET',
+    label: 'Secreto de firma de Puerta Secreta (/admin)',
+    step: 'site',
+    required: false,
+    secret: true,
+    placeholder: 'Clave aleatoria para firmar la cookie de acceso a /admin',
+    description: 'Firma HMAC de la cookie temporal al entrar por /puerta/<codigo>.',
+  },
+  {
+    key: 'ADMIN_GATE_CODE',
+    label: 'Código de respaldo de Puerta Secreta (emergencia)',
+    step: 'site',
+    required: false,
+    secret: true,
+    placeholder: 'mi-codigo-respaldo-seguro',
+    description: 'Código opcional de respaldo en entorno para desbloquear /puerta/<codigo>.',
+  },
+  {
+    key: 'INSTALLER_SETUP_TOKEN',
+    label: 'Código 2FA de instalación inicial (/install)',
+    step: 'site',
+    required: false,
+    secret: true,
+    placeholder: 'codigo-unico-instalacion',
+    description: 'Protege /install en servidores vírgenes antes de configurar Supabase.',
   },
   {
     key: 'NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION',
@@ -189,6 +216,7 @@ export const INSTALLER_ENV_FIELDS: InstallerEnvField[] = [
 // Ordered respecting dependencies for safe export & upsert restore
 export const BACKUP_TABLES: BackupTableSpec[] = [
   { table: 'admin_profiles', label: 'Perfiles administrativos', onConflict: 'user_id' },
+  { table: 'admin_security_settings', label: 'Puerta secreta de administración', onConflict: 'setting_key' },
   { table: 'youtube_channel_settings', label: 'Configuración canal YouTube', onConflict: 'setting_key' },
   { table: 'book_catalog_settings', label: 'Catálogo y capítulos de libros', onConflict: 'setting_key' },
   { table: 'image_frame_settings', label: 'Encuadres de imagen', onConflict: 'target_key' },

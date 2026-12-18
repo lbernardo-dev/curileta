@@ -1263,3 +1263,36 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
 ### Estado comprobado y limitaciones
 - Migración `20261218030000_system_backups.sql` aplicada en Supabase Production mediante `npx supabase db push`.
 - Regla obligatoria añadida en `AGENTS.md` para mantener `installer-manifest.ts`, `backup.server.ts` y el instalador actualizados ante cualquier cambio del proyecto.
+
+
+## 57. Enmascaramiento de `/admin` (Puerta Secreta `/puerta/[code]`)
+
+### Alcance y funcionamiento
+- **Base de datos (`supabase/migrations/20261218040000_admin_gate_settings.sql`):** crea `public.admin_security_settings` (`setting_key`, `gate_enabled`, `code_hash`, `code_encrypted`, `updated_by`, `updated_at`) con RLS habilitado y acceso exclusivo `service_role`.
+- **Validación, firma HMAC y cifrado (`admin-gate-token.ts`, `admin-gate.server.ts`):**
+  - El código secreto se guarda hasheado (SHA-256) para verificación en tiempo constante y cifrado (AES-256-GCM) para que el `owner` pueda recuperarlo o regenerarlo desde `/admin/sistema`.
+  - Al acceder a `GET /puerta/[code]`, se valida el código (o `ADMIN_GATE_CODE` de respaldo), se emite la cookie `HttpOnly`/`Secure` firmada con HMAC-SHA256 (`curileta-admin-gate`, 12 horas) y se redirige a `/admin/login`. Si el código es inválido, devuelve `404`.
+  - En `apps/web/src/proxy.ts`, si `gate_enabled = true` (o `ADMIN_GATE_ENABLED=true`) y la petición a `/admin` o `/admin/**` carece de cookie válida, responde con `404` (`NextResponse.rewrite('/not-found', { status: 404 })`).
+- **Gestión y recuperación (`/admin/sistema`, `/api/admin/gate`, `/puerta/recuperar`, `/api/admin/gate/recover`):**
+  - Solo `owner` puede activar/desactivar, regenerar, definir código personalizado o revelar el código actual mediante `AdminGateManager.tsx`.
+  - `/puerta/recuperar` permite solicitar el envío del enlace secreto al correo del propietario (rate-limited a 3 envíos/hora por IP, requiere `RESEND_API_KEY`).
+
+### Estado comprobado y limitaciones
+- Migración `20261218040000_admin_gate_settings.sql` aplicada en Supabase Production mediante `npx supabase db push`.
+- Actualizado `installer-manifest.ts` (`SCHEMA_VERSION = 20261218040000`, `ADMIN_GATE_SECRET`, `ADMIN_GATE_CODE`, `admin_security_settings`) y `/admin/sistema`. Integrado en `main` mediante PR #114 (`72fc174`).
+
+
+## 58. Doble factor de autenticación (2FA · TOTP AAL2) en Backend e Instalador
+
+### Alcance y funcionamiento
+- **Login y validación AAL2 (`apps/web/src/lib/supabase/admin.ts`, `api/admin/auth/login/route.ts`, `AdminLoginForm.tsx`):**
+  - Tras validar correo y contraseña, `POST /api/admin/auth/login` detecta si el usuario tiene un factor `totp` verificado en Supabase Auth MFA y solicita el código de 6 dígitos (`mfaRequired: true`).
+  - `getAdminIdentity()` y `requireAdmin()` verifican `auth.auth.mfa.getAuthenticatorAssuranceLevel()`: si el usuario tiene 2FA activo (`nextLevel === 'aal2'`) y su sesión no está en `aal2`, deniegan el acceso y redirigen a `/admin/login`.
+- **Gestión de 2FA en `/admin/sistema` (`AdminMfaManager.tsx`, `api/admin/auth/mfa/**`):**
+  - `GET /api/admin/auth/mfa`, `POST /api/admin/auth/mfa/enroll`, `POST /api/admin/auth/mfa/verify` (rate-limited a 8 intentos/5 min) y `DELETE /api/admin/auth/mfa`. Permite escanear QR o copiar clave secreta en Google Authenticator, 1Password o Apple Passwords.
+- **Protección en `/install` (`installer-auth.server.ts`, `/api/installer/unlock`, `InstallerUnlockGate.tsx`):**
+  - Cuando la instancia ya está instalada, `/install` exige sesión `owner` con 2FA (AAL2) si está configurado.
+  - En instalaciones vírgenes (`isInitialInstallMode()`), si existe `INSTALLER_SETUP_TOKEN`, exige validarlo mediante `/api/installer/unlock` (cookie `HttpOnly` firmada con HMAC-SHA256).
+
+### Estado comprobado y limitaciones
+- No requiere migración SQL adicional (usa Supabase Auth MFA nativo). Actualizado `installer-manifest.ts` con `INSTALLER_SETUP_TOKEN`. Pendiente de fusión en `main`.
