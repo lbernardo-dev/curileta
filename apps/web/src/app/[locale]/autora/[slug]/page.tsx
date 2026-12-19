@@ -11,7 +11,6 @@ import { getBookCoverImage } from '@/lib/book-art';
 import { getBookCatalogSettings } from '@/lib/book-catalog.server';
 import { mergeBookCatalog } from '@/lib/book-catalog';
 
-export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const pages = await getAuthorPages({ publishedOnly: true });

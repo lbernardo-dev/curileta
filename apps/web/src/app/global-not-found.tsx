@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { RootDocument } from '@/components/RootDocument';
 import { LocalizedNotFound } from '@/components/LocalizedNotFound';
 
@@ -7,9 +8,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
+  const nonce = (await headers()).get('x-nonce') || undefined;
   return (
-    <RootDocument lang="es">
+    <RootDocument lang="es" nonce={nonce}>
       <LocalizedNotFound withSiteChrome />
     </RootDocument>
   );

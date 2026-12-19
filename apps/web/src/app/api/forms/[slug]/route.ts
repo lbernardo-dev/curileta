@@ -1,43 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { hasContactSubmissionConfiguration } from '@/lib/forms/privacy-version';
-
-const FORM_RATE_LIMIT_MAX = 30;
-const FORM_RATE_LIMIT_WINDOW_MS = 60_000;
-const formFetchAttempts = new Map<string, { count: number; resetAt: number }>();
-
-function checkFormRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const tracker = formFetchAttempts.get(ip);
-  if (formFetchAttempts.size > 1000) {
-    for (const [key, val] of formFetchAttempts.entries()) {
-      if (val.resetAt < now) formFetchAttempts.delete(key);
-    }
-  }
-  if (!tracker || tracker.resetAt < now) {
-    formFetchAttempts.set(ip, { count: 1, resetAt: now + FORM_RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (tracker.count >= FORM_RATE_LIMIT_MAX) {
-    return false;
-  }
-  tracker.count += 1;
-  return true;
-}
+import { consumeRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit.server';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
-  const clientIp =
-    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-    request.headers.get('x-real-ip') ||
-    'anonymous';
+  const rateLimit = await consumeRateLimit({
+    scope: 'forms:get',
+    identifier: getClientIpFromHeaders(request.headers),
+    limit: 30,
+    windowSeconds: 60,
+    fallback: 'memory',
+  });
 
-  if (!checkFormRateLimit(clientIp)) {
+  if (!rateLimit.allowed) {
     return NextResponse.json(
       { success: false, error: 'Demasiadas solicitudes. Espera un momento.' },
-      { status: 429, headers: { 'Cache-Control': 'private, no-store' } }
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, rateLimit.retryAfterSeconds)),
+          'Cache-Control': 'private, no-store',
+        },
+      },
     );
   }
 

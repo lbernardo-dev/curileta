@@ -38,22 +38,27 @@ const websiteSchema = {
 export function RootDocument({
   lang,
   children,
+  nonce,
 }: {
   lang: 'es' | 'en';
   children: ReactNode;
+  nonce?: string;
 }) {
   return (
     <html lang={lang} suppressHydrationWarning>
       <body className={`${geist.variable} font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-300 selection:text-emerald-950 transition-colors duration-300`}>
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonForScript(organizationSchema) }}
         />
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonForScript(websiteSchema) }}
         />
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `
               (function() {

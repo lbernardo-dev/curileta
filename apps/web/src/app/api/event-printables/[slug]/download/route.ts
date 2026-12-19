@@ -1,43 +1,27 @@
 import { NextResponse } from 'next/server';
 import { EVENT_PRINTABLES_BUCKET, getPublishedEventPrintable, isEventPrintableAsset } from '@/lib/event-printables.server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
-
-const RATE_LIMIT_MAX_DOWNLOADS = 20;
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const ipDownloadTracker = new Map<string, { count: number; resetAt: number }>();
-
-function checkDownloadRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const tracker = ipDownloadTracker.get(ip);
-
-  if (ipDownloadTracker.size > 2000) {
-    for (const [key, val] of ipDownloadTracker.entries()) {
-      if (val.resetAt < now) ipDownloadTracker.delete(key);
-    }
-  }
-
-  if (!tracker || tracker.resetAt < now) {
-    ipDownloadTracker.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-
-  if (tracker.count >= RATE_LIMIT_MAX_DOWNLOADS) {
-    return false;
-  }
-
-  tracker.count += 1;
-  return true;
-}
+import { consumeRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit.server';
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'anonymous';
+  const rateLimit = await consumeRateLimit({
+    scope: 'event-printables:download',
+    identifier: getClientIpFromHeaders(request.headers),
+    limit: 20,
+    windowSeconds: 60,
+    fallback: 'memory',
+  });
 
-  if (!checkDownloadRateLimit(ip)) {
+  if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: 'Demasiadas descargas en poco tiempo. Por favor espera un momento.' },
-      { status: 429, headers: { 'Retry-After': '60' } },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, rateLimit.retryAfterSeconds)),
+          'Cache-Control': 'private, no-store',
+        },
+      },
     );
   }
 

@@ -16,7 +16,7 @@ export interface BackupTableSpec {
   incrementalColumn?: 'updated_at' | 'created_at' | 'day';
 }
 
-export const SCHEMA_VERSION = '20261218040000';
+export const SCHEMA_VERSION = '20261218050000';
 
 export const REQUIRED_STORAGE_BUCKETS = [
   { id: 'curileta-site-media', label: 'Biblioteca de medios y audios', public: false },
@@ -235,4 +235,5 @@ export const BACKUP_TABLES: BackupTableSpec[] = [
   { table: 'analytics_daily', label: 'Analítica diaria', onConflict: 'day,event_name,path,locale', incrementalColumn: 'day' },
   { table: 'analytics_geo_daily', label: 'Analítica geográfica diaria', onConflict: 'day,country_code,city', incrementalColumn: 'day' },
   { table: 'game_scores', label: 'Puntuaciones de juegos', onConflict: 'id', incrementalColumn: 'created_at' },
+  { table: 'rate_limit_buckets', label: 'Límites de tasa distribuidos', onConflict: 'bucket_key', incrementalColumn: 'updated_at' },
 ];

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { noStoreJsonHeaders, publicJsonHeaders } from '@/lib/api-cache';
 import { cmsProvider } from '@/lib/cms';
 import { getPublicDestinations } from '@/lib/destinations.server';
 import { getLandingLetters } from '@/lib/letters';
@@ -11,33 +12,35 @@ export async function GET(
   const { searchParams } = new URL(request.url);
   const locale = searchParams.get('locale') || 'es';
 
+  const ok = (body: unknown) => NextResponse.json(body, { headers: publicJsonHeaders() });
+
   try {
     switch (section.toLowerCase()) {
       case 'hero': {
         const settings = await cmsProvider.getSiteSettings(locale);
-        return NextResponse.json({ success: true, section: 'hero', data: settings });
+        return ok({ success: true, section: 'hero', data: settings });
       }
 
       case 'characters': {
         const characters = await cmsProvider.getCharacters(locale);
-        return NextResponse.json({ success: true, section: 'characters', total: characters.length, data: characters });
+        return ok({ success: true, section: 'characters', total: characters.length, data: characters });
       }
 
       case 'books': {
         const books = await cmsProvider.getBooks(locale);
-        return NextResponse.json({ success: true, section: 'books', total: books.length, data: books });
+        return ok({ success: true, section: 'books', total: books.length, data: books });
       }
 
       case 'letters': {
         const letters = getLandingLetters(await cmsProvider.getLetters(locale));
-        return NextResponse.json({ success: true, section: 'letters', total: letters.length, data: letters });
+        return ok({ success: true, section: 'letters', total: letters.length, data: letters });
       }
 
       case 'globe':
       case 'locations': {
         const locations = await getPublicDestinations(locale === 'en' ? 'en' : 'es');
         const milestones = await cmsProvider.getNarrativeMilestones(locale);
-        return NextResponse.json({
+        return ok({
           success: true,
           section: 'globe',
           data: { locations, milestones },
@@ -47,7 +50,7 @@ export async function GET(
       case 'radar': {
         const locations = await getPublicDestinations(locale === 'en' ? 'en' : 'es');
         const milestones = await cmsProvider.getNarrativeMilestones(locale);
-        return NextResponse.json({
+        return ok({
           success: true,
           section: 'radar',
           data: { locations, milestones },
@@ -57,35 +60,35 @@ export async function GET(
       case 'trail':
       case 'waypoints': {
         const waypoints = await cmsProvider.getTrailWaypoints(locale);
-        return NextResponse.json({ success: true, section: 'trail', total: waypoints.length, data: waypoints });
+        return ok({ success: true, section: 'trail', total: waypoints.length, data: waypoints });
       }
 
       case 'videos': {
         const videos = await cmsProvider.getVideos(locale);
-        return NextResponse.json({ success: true, section: 'videos', total: videos.length, data: videos });
+        return ok({ success: true, section: 'videos', total: videos.length, data: videos });
       }
 
       case 'wallpapers': {
         const wallpapers = await cmsProvider.getWallpapers(locale);
-        return NextResponse.json({ success: true, section: 'wallpapers', total: wallpapers.length, data: wallpapers });
+        return ok({ success: true, section: 'wallpapers', total: wallpapers.length, data: wallpapers });
       }
 
       case 'universe':
       case 'roadmap': {
         const roadmap = await cmsProvider.getUniverseRoadmap(locale);
-        return NextResponse.json({ success: true, section: 'universe', total: roadmap.length, data: roadmap });
+        return ok({ success: true, section: 'universe', total: roadmap.length, data: roadmap });
       }
 
       case 'collaborations': {
         const collabs = await cmsProvider.getCollaborations(locale);
-        return NextResponse.json({ success: true, section: 'collaborations', total: collabs.length, data: collabs });
+        return ok({ success: true, section: 'collaborations', total: collabs.length, data: collabs });
       }
 
       case 'seasonal':
       case 'events': {
         const activeEvent = await cmsProvider.getActiveEvent(locale);
         const allEvents = await cmsProvider.getSeasonalEvents(locale);
-        return NextResponse.json({
+        return ok({
           success: true,
           section: 'seasonal',
           activeEvent,
@@ -122,7 +125,7 @@ export async function GET(
           cmsProvider.getActiveEvent(locale),
         ]);
 
-        return NextResponse.json({
+        return ok({
           success: true,
           section: 'all',
           data: {
@@ -148,13 +151,13 @@ export async function GET(
             success: false,
             error: `Unknown section '${section}'. Valid sections: hero, characters, books, letters, globe, radar, trail, videos, wallpapers, universe, collaborations, seasonal, all`,
           },
-          { status: 404 }
+          { status: 404, headers: noStoreJsonHeaders() },
         );
     }
   } catch {
     return NextResponse.json(
       { success: false, error: 'Internal error' },
-      { status: 500 }
+      { status: 500, headers: noStoreJsonHeaders() },
     );
   }
 }

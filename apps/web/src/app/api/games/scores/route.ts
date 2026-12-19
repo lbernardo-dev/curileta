@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
+import { consumeRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit.server';
 
 export const runtime = 'nodejs';
 
@@ -17,19 +18,7 @@ const VALID_GAMES = new Set([
   'catch',
   'math-visual',
 ]);
-const ipRateMap = new Map<string, { count: number; resetAt: number }>();
 
-function checkRateLimit(ip: string) {
-  const now = Date.now();
-  const entry = ipRateMap.get(ip);
-  if (!entry || entry.resetAt < now) {
-    ipRateMap.set(ip, { count: 1, resetAt: now + 60_000 });
-    return true;
-  }
-  if (entry.count >= 30) return false;
-  entry.count += 1;
-  return true;
-}
 
 function sanitizeNickname(raw: unknown): string {
   if (typeof raw !== 'string') return 'Explorador';
@@ -67,9 +56,25 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anonymous';
-  if (!checkRateLimit(ip)) {
-    return NextResponse.json({ error: 'Espera unos segundos antes de guardar otra puntuación.' }, { status: 429 });
+  const rateLimit = await consumeRateLimit({
+    scope: 'games:scores:post',
+    identifier: getClientIpFromHeaders(request.headers),
+    limit: 30,
+    windowSeconds: 60,
+    fallback: 'memory',
+  });
+
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'Espera unos segundos antes de guardar otra puntuación.' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, rateLimit.retryAfterSeconds)),
+          'Cache-Control': 'private, no-store',
+        },
+      },
+    );
   }
 
   let body: Record<string, unknown>;

@@ -1,28 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase/server';
+import { consumeRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit.server';
 
 export const runtime = 'nodejs';
 
-const mfaVerifyAttempts = new Map<string, { count: number; resetAt: number }>();
-
-function checkMfaRateLimit(key: string): boolean {
-  const now = Date.now();
-  const entry = mfaVerifyAttempts.get(key);
-  if (!entry || entry.resetAt < now) {
-    mfaVerifyAttempts.set(key, { count: 1, resetAt: now + 5 * 60_000 });
-    return true;
-  }
-  if (entry.count >= 8) return false;
-  entry.count += 1;
-  return true;
-}
-
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anonymous';
-  if (!checkMfaRateLimit(ip)) {
+  const rateLimit = await consumeRateLimit({
+    scope: 'admin:auth:mfa-verify',
+    identifier: getClientIpFromHeaders(request.headers),
+    limit: 8,
+    windowSeconds: 300,
+    fallback: 'deny',
+  });
+
+  if (!rateLimit.allowed) {
     return NextResponse.json(
       { success: false, error: 'Demasiados intentos de código 2FA. Espera 5 minutos.' },
-      { status: 429 },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, rateLimit.retryAfterSeconds)),
+          'Cache-Control': 'private, no-store',
+        },
+      },
     );
   }
 

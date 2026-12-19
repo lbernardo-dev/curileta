@@ -25,6 +25,7 @@ const requiredTables = [
   ['image_frame_settings', 'Ajustes de encuadres de imagen'],
   ['analytics_geo_daily', 'Analítica geográfica'],
   ['game_scores', 'Puntuaciones de juegos'],
+  ['rate_limit_buckets', 'Límites de tasa distribuidos'],
   ['system_backups', 'Copias de seguridad'],
   ['admin_security_settings', 'Puerta secreta de administración'],
 ] as const;

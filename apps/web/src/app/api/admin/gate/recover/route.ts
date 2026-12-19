@@ -1,29 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { revealAdminGateCode } from '@/lib/admin-gate.server';
+import { consumeRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit.server';
 
 export const runtime = 'nodejs';
 
-const recoverBuckets = new Map<string, { count: number; resetAt: number }>();
-
-function checkRecoverRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = recoverBuckets.get(ip);
-  if (!entry || entry.resetAt < now) {
-    recoverBuckets.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
-    return true;
-  }
-  if (entry.count >= 3) return false;
-  entry.count += 1;
-  return true;
-}
-
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anonymous';
-  if (!checkRecoverRateLimit(ip)) {
+  const rateLimit = await consumeRateLimit({
+    scope: 'admin:gate:recover',
+    identifier: getClientIpFromHeaders(request.headers),
+    limit: 3,
+    windowSeconds: 3600,
+    fallback: 'deny',
+  });
+
+  if (!rateLimit.allowed) {
     return NextResponse.json(
       { ok: true, message: 'Si el correo corresponde al propietario, recibirás el enlace de acceso.' },
-      { status: 200 },
+      {
+        status: 200,
+        headers: {
+          'Retry-After': String(Math.max(1, rateLimit.retryAfterSeconds)),
+          'Cache-Control': 'private, no-store',
+        },
+      },
     );
   }
 
