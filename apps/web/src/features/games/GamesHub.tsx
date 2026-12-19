@@ -7,7 +7,6 @@ import type { Locale } from '@curileta/i18n';
 import {
   ArrowClockwise,
   CalendarBlank,
-  CaretDown,
   Compass,
   Heart,
   Play,
@@ -564,21 +563,18 @@ export function GamesHub({ locale }: { locale: Locale }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative inline-flex items-center">
-              <select
-                value={leaderboardGame}
-                onChange={(event) => setLeaderboardGame(event.target.value as GameKey)}
-                aria-label={isEn ? 'Choose game leaderboard' : 'Elegir juego de la tabla'}
-                className="h-12 appearance-none rounded-2xl border border-[#2a4a3b] bg-[#091812] pl-4 pr-10 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-              >
-                {GAME_CATALOG.map((entry) => (
-                  <option key={entry.key} value={entry.key}>
-                    {isEn ? entry.titleEn : entry.titleEs}
-                  </option>
-                ))}
-              </select>
-              <CaretDown size={16} weight="bold" className="pointer-events-none absolute right-3.5 text-emerald-300" aria-hidden="true" />
-            </div>
+            <select
+              value={leaderboardGame}
+              onChange={(event) => setLeaderboardGame(event.target.value as GameKey)}
+              aria-label={isEn ? 'Choose game leaderboard' : 'Elegir juego de la tabla'}
+              className="min-h-12 cursor-pointer rounded-2xl border border-[#2a4a3b] bg-[#091812] px-4 py-3 text-sm font-bold leading-5 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            >
+              {GAME_CATALOG.map((entry) => (
+                <option key={entry.key} value={entry.key}>
+                  {isEn ? entry.titleEn : entry.titleEs}
+                </option>
+              ))}
+            </select>
 
             {pendingCount > 0 && (
               <button
