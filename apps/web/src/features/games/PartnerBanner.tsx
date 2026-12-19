@@ -48,7 +48,8 @@ export function PartnerBanner({ locale, config = PARTNER_BANNER_CONFIG }: Partne
               ? `Open ${config.partnerName} in a new tab`
               : `Abrir ${config.partnerName} en una nueva pestaña`
           }
-          className="group inline-flex min-h-12 items-center gap-3 rounded-full bg-white px-4 py-2 transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
+          className="group inline-flex min-h-12 items-center gap-3 rounded-full border border-white/80 px-5 py-2 shadow-sm transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           {config.image ? (
             <Image
