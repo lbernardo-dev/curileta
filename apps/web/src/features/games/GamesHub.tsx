@@ -37,6 +37,7 @@ import type { GameKey, LoadProgressWarning, SaveProgressError } from './gameProg
 import { AdventureMapSection } from './AdventureMapSection';
 import { CuriletaAlbumSection } from './CuriletaAlbumSection';
 import { PartnerBanner } from './PartnerBanner';
+import { StyledSelect } from './core/StyledSelect';
 import { useGamesProgress, type ScoreSyncOutcome } from './useGamesProgress';
 
 interface ScoreRow {
@@ -563,18 +564,15 @@ export function GamesHub({ locale }: { locale: Locale }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <StyledSelect
               value={leaderboardGame}
-              onChange={(event) => setLeaderboardGame(event.target.value as GameKey)}
-              aria-label={isEn ? 'Choose game leaderboard' : 'Elegir juego de la tabla'}
-              className="min-h-12 cursor-pointer rounded-2xl border border-[#2a4a3b] bg-[#091812] px-4 py-3 text-sm font-bold leading-5 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-            >
-              {GAME_CATALOG.map((entry) => (
-                <option key={entry.key} value={entry.key}>
-                  {isEn ? entry.titleEn : entry.titleEs}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setLeaderboardGame(next)}
+              ariaLabel={isEn ? 'Choose game leaderboard' : 'Elegir juego de la tabla'}
+              options={GAME_CATALOG.map((entry) => ({
+                value: entry.key,
+                label: isEn ? entry.titleEn : entry.titleEs,
+              }))}
+            />
 
             {pendingCount > 0 && (
               <button
