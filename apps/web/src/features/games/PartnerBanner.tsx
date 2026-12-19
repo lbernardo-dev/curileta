@@ -15,9 +15,10 @@ interface PartnerBannerProps {
 }
 
 /**
- * Compact, non-prominent partner logo placed at the bottom of the Games Hub.
- * Never rendered inside active games. Opens in a new tab after a calm
- * confirmation notice for parents and guardians.
+ * Partner banner placed at the bottom of the Games Hub: a solid white pill that
+ * blends the partner logo into a single banner. Never rendered inside active
+ * games. Opens in a new tab after a calm confirmation notice for parents and
+ * guardians.
  */
 export function PartnerBanner({ locale, config = PARTNER_BANNER_CONFIG }: PartnerBannerProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -33,9 +34,9 @@ export function PartnerBanner({ locale, config = PARTNER_BANNER_CONFIG }: Partne
     <>
       <aside
         aria-label={isEn ? 'Partner collaboration' : 'Colaboración'}
-        className="flex flex-wrap items-center justify-center gap-3 border-t border-[#1f3a2e]/70 pt-6 text-center"
+        className="flex flex-wrap items-center justify-center gap-4 border-t border-[#1f3a2e]/70 pt-8 text-center"
       >
-        <span className="text-xs font-medium text-emerald-100/55">
+        <span className="text-sm font-medium text-emerald-100/65">
           {label || (isEn ? 'In collaboration with' : 'En colaboración con')}
         </span>
 
@@ -47,21 +48,21 @@ export function PartnerBanner({ locale, config = PARTNER_BANNER_CONFIG }: Partne
               ? `Open ${config.partnerName} in a new tab`
               : `Abrir ${config.partnerName} en una nueva pestaña`
           }
-          className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-[#244236] bg-white px-3.5 py-1.5 opacity-90 transition hover:border-emerald-400/70 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          className="group inline-flex min-h-12 items-center gap-3 rounded-full bg-white px-4 py-2 transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           {config.image ? (
             <Image
               src={config.image}
               alt={config.partnerName}
-              width={110}
-              height={24}
-              className="h-5 w-auto object-contain"
+              width={900}
+              height={191}
+              className="h-8 w-auto object-contain"
             />
           ) : (
-            <span className="text-xs font-bold text-slate-900">{config.partnerName}</span>
+            <span className="text-base font-bold text-slate-900">{config.partnerName}</span>
           )}
           <ArrowSquareOut
-            size={14}
+            size={18}
             weight="bold"
             className="text-slate-500 transition group-hover:text-emerald-700"
             aria-hidden="true"
