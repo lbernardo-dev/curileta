@@ -274,7 +274,16 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
               if (!isDrawingRef.current) return;
               handlePointer(e.clientX, e.clientY, false);
             }}
-            onPointerUp={() => {
+            onPointerUp={(e) => {
+              isDrawingRef.current = false;
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              }
+            }}
+            onPointerCancel={() => {
+              isDrawingRef.current = false;
+            }}
+            onLostPointerCapture={() => {
               isDrawingRef.current = false;
             }}
             className="h-auto w-full touch-none rounded-xl bg-[#091913] cursor-crosshair"

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { ArrowLeft, ArrowRight, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { playError, playLevelUp, playSparkle } from './gameAudio';
@@ -230,6 +230,18 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
     stateRef.current.playerX = Math.max(36, Math.min(CANVAS_W - 36, x));
   };
 
+  const beginDirection = (direction: -1 | 1, event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    stateRef.current.moveDir = direction;
+  };
+
+  const endDirection = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    stateRef.current.moveDir = 0;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -286,9 +298,22 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
-          onPointerDown={(e) => moveWithPointer(e.clientX)}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            moveWithPointer(e.clientX);
+          }}
           onPointerMove={(e) => {
             if (e.buttons > 0 || e.pointerType === 'touch') moveWithPointer(e.clientX);
+          }}
+          onPointerUp={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+          }}
+          onPointerCancel={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
           }}
           className="h-auto w-full touch-none cursor-ew-resize select-none"
         />
@@ -297,9 +322,10 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
           <div className="flex items-center justify-center gap-4 border-t border-white/10 bg-[#091913] p-3">
             <button
               type="button"
-              onPointerDown={() => { stateRef.current.moveDir = -1; }}
-              onPointerUp={() => { stateRef.current.moveDir = 0; }}
-              onPointerLeave={() => { stateRef.current.moveDir = 0; }}
+              onPointerDown={(e) => beginDirection(-1, e)}
+              onPointerUp={endDirection}
+              onPointerCancel={endDirection}
+              onLostPointerCapture={() => { stateRef.current.moveDir = 0; }}
               className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -307,9 +333,10 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
             </button>
             <button
               type="button"
-              onPointerDown={() => { stateRef.current.moveDir = 1; }}
-              onPointerUp={() => { stateRef.current.moveDir = 0; }}
-              onPointerLeave={() => { stateRef.current.moveDir = 0; }}
+              onPointerDown={(e) => beginDirection(1, e)}
+              onPointerUp={endDirection}
+              onPointerCancel={endDirection}
+              onLostPointerCapture={() => { stateRef.current.moveDir = 0; }}
               className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 active:scale-95"
             >
               {isEn ? 'Right' : 'Derecha'}

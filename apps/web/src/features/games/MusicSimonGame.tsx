@@ -92,7 +92,8 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
     (padId: number) => {
       if (phase !== 'input') return;
       setActivePad(padId);
-      window.setTimeout(() => setActivePad(null), 200);
+      const activeReset = window.setTimeout(() => setActivePad(null), 200);
+      timersRef.current.push(activeReset);
 
       if (padId === sequence[stepIdx]) {
         playNote(PADS[padId].freq, 0.24);
@@ -108,7 +109,8 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
         playError();
         setMistakes((m) => m + 1);
         setStepIdx(0);
-        window.setTimeout(() => playSequence(sequence, level), 500);
+        const retry = window.setTimeout(() => playSequence(sequence, level), 500);
+        timersRef.current.push(retry);
       }
     },
     [phase, sequence, stepIdx, mistakes, level, onLevelComplete, playSequence],

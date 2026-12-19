@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import { playError, playLevelUp, playSparkle, playTap } from './gameAudio';
@@ -70,11 +70,22 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
   const [moves, setMoves] = useState(0);
   const [locked, setLocked] = useState(false);
   const [won, setWon] = useState(false);
+  const timeoutRef = useRef<number | null>(null);
+
+  const clearPendingTimeout = useCallback(() => {
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearPendingTimeout(), [clearPendingTimeout]);
 
   const isHardFinal = level >= TOTAL_LEVELS - 1;
   const maxMoves = isHardFinal ? getPairCount(level) * 3 : 999;
 
   const startLevel = useCallback((lvl: number) => {
+    clearPendingTimeout();
     setLevel(lvl);
     setDeck(buildDeck(lvl));
     setFlipped([]);
@@ -82,7 +93,7 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
     setMoves(0);
     setLocked(false);
     setWon(false);
-  }, []);
+  }, [clearPendingTimeout]);
 
   const flipCard = useCallback(
     (idx: number) => {
@@ -115,7 +126,9 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
           }
         } else {
           setLocked(true);
-          window.setTimeout(() => {
+          clearPendingTimeout();
+          timeoutRef.current = window.setTimeout(() => {
+            timeoutRef.current = null;
             playError();
             setFlipped([]);
             setLocked(false);
@@ -126,7 +139,7 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
         }
       }
     },
-    [locked, won, deck, flipped, matched, moves, level, onLevelComplete, isHardFinal, maxMoves, startLevel],
+    [locked, won, deck, flipped, matched, moves, level, onLevelComplete, isHardFinal, maxMoves, startLevel, clearPendingTimeout],
   );
 
   useEffect(() => {

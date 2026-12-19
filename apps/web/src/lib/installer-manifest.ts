@@ -16,7 +16,7 @@ export interface BackupTableSpec {
   incrementalColumn?: 'updated_at' | 'created_at' | 'day';
 }
 
-export const SCHEMA_VERSION = '20261218050000';
+export const SCHEMA_VERSION = '20261219010000';
 
 export const REQUIRED_STORAGE_BUCKETS = [
   { id: 'curileta-site-media', label: 'Biblioteca de medios y audios', public: false },

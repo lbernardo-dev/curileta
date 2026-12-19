@@ -1391,3 +1391,34 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - Ramas PR antiguas bloqueadas: #4 (TypeScript 7.0.2 incompatible con `typescript-eslint`), #2 (Tailwind 4.3.3 requiere migración real de config/CSS/PostCSS).
 - No reescritura de historial, no `git push --force`, fusión por PR en fast-forward tras CI verde y despliegue Vercel Production verificado.
 
+## 61. Plataforma de juegos v2: persistencia fiable, idempotencia y táctil (Fase 2)
+
+### Alcance y funcionamiento
+- **Progreso local versionado (`apps/web/src/features/games/gameProgress.ts`):**
+  - Nueva clave `curileta-games-progress-v2` con esquema `version: 2`, `playerId` anónimo estable (`pl_` + UUID), `nickname`, `audioMuted`, 12 juegos con `difficulty` y cola `pendingScores`.
+  - Migración automática desde `curileta-games-progress-v1`; se conservan apodo, niveles, estrellas y récords, se validan rangos y números, y se elimina la clave v1 solo tras confirmar la escritura v2.
+  - Los datos corruptos se copian a `curileta-games-progress-recovery` antes de recuperar un perfil limpio. `saveGamesProgress` relee la clave para confirmar la escritura y devuelve errores tipados (`quota`, `unavailable`, `verification-failed`) en lugar de silenciarlos.
+  - El silencio y el apodo se guardan de forma síncrona mediante un ref interno; la interfaz solo muestra "Guardado en este dispositivo" cuando `localStorage` confirma la escritura y ofrece reintento visible si falla.
+- **Puntuaciones idempotentes (`apps/web/src/app/api/games/scores/route.ts`, `apps/web/src/features/games/scorePayload.ts`):**
+  - `POST /api/games/scores` admite el formato antiguo y campos aditivos `playerId`, `clientScoreId`, `difficulty` y `stars`. `clientScoreId` es único: un reintento devuelve `saved: true, idempotent: true` sin insertar otra fila.
+  - Los errores de base de datos responden `503` con `saved: false, storageAvailable: false`; el cliente mantiene la puntuación en cola local y solo muestra éxito si el servidor confirma `saved: true`. Los reintentos se disparan al completar nivel, al recuperar conexión y desde el botón manual.
+  - `GET /api/games/scores` filtra por `gameKey` y, opcionalmente, `difficulty`; nunca expone `player_id` ni `client_score_id`.
+  - Se mantiene el rate limit `games:scores:post` (30/min, `memory`).
+- **Esquema (`supabase/migrations/20261219010000_game_platform_v2.sql`):**
+  - Amplía el `CHECK` de `game_scores.game_key` a los 12 juegos (antes solo 6, causa de fallos de inserción en los juegos añadidos después).
+  - Añade de forma aditiva `player_id`, `client_score_id`, `difficulty` (por defecto `explorer`) y `stars` (0–3), con restricciones, índice único parcial de idempotencia e índice de clasificación por juego/dificultad. No elimina ni reescribe filas existentes.
+- **Táctil, scroll y limpieza (`apps/web/src/app/globals.css`, juegos):**
+  - Clase `.game-surface` aplicada solo a la sección del juego activo: `user-select: none`, `-webkit-touch-callout: none`, `overscroll-behavior: contain` y `touch-action: manipulation`. Los campos de texto dentro de la superficie conservan selección y el zoom global no se desactiva.
+  - Objetivos interactivos dentro de `.game-surface` con mínimo 48×48 px.
+  - `TracingGame` y `CatchGame` liberan captura y reaccionan a `pointercancel`/`lostpointercapture`; `MemoryGame` y `MusicSimonGame` limpian sus temporizadores al reiniciar o desmontar.
+- **Manifiesto:** `apps/web/src/lib/installer-manifest.ts` actualiza `SCHEMA_VERSION = '20261219010000'`; `game_scores` ya figuraba en `BACKUP_TABLES` y en `requiredTables`.
+
+### Archivos afectados
+- **Nuevos:** `supabase/migrations/20261219010000_game_platform_v2.sql`, `apps/web/src/features/games/scorePayload.ts`, `apps/web/tests/game-progress.test.mjs`, `apps/web/tests/game-score-payload.test.mjs`, `Docs/game-platform-audit.md`.
+- **Modificados:** `apps/web/src/features/games/gameProgress.ts`, `apps/web/src/features/games/GamesHub.tsx`, `apps/web/src/app/api/games/scores/route.ts`, `apps/web/src/app/globals.css`, `apps/web/src/features/games/MemoryGame.tsx`, `apps/web/src/features/games/MusicSimonGame.tsx`, `apps/web/src/features/games/TracingGame.tsx`, `apps/web/src/features/games/CatchGame.tsx`, `apps/web/src/lib/installer-manifest.ts`, `Docs/BACKEND_TECHNICAL_REFERENCE.md`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente. La migración `20261219010000_game_platform_v2.sql` **no se ha aplicado** a Supabase Production desde esta tarea; debe ejecutarse (`supabase db push --linked`) antes de desplegar la API nueva.
+- Hasta aplicarla, la API puede recibir `503` al insertar columnas nuevas; el cliente conservará las puntuaciones en cola local sin mostrar éxito falso.
+- Verificación local de esta fase: `npm test` (66/66, 9 suites), `npm run typecheck --workspace=apps/web`, `npm run lint --workspace=apps/web` y `npm run build --workspace=apps/web` (142 páginas, 3 avisos preexistentes de `installer/schema`) ejecutados el 19 de diciembre de 2026 con resultado correcto. Sin prueba en dispositivo móvil físico ni despliegue.
+- Las fases 3–10 del plan (modo juego global, motor compartido, mejoras de juegos, centro de juegos, gamificación, QA e2e y documentación final) siguen pendientes.
