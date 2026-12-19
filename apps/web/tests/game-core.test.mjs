@@ -6,6 +6,7 @@ import {
   hashStringToSeed,
   shuffleWithRng,
 } from '../src/features/games/core/seededRandom.ts';
+import { CURILETA_ALBUM_CARDS, getUnlockedAlbumCards } from '../src/features/games/core/album.ts';
 import {
   getDifficultyProfile,
   suggestDifficultyAdjustment,
@@ -189,4 +190,11 @@ test('sanitizeProgressState preserves valid favorites, lastPlayed, seenGuides an
   const defaulted = sanitizeProgressState({ version: 2, playerId: 'pl_1234567890abcdef' });
   assert.equal(defaulted.autoAdvance, true);
   assert.deepEqual(defaulted.favorites, []);
+});
+
+test('album unlocks official Curileta cards progressively by total stars', () => {
+  assert.equal(CURILETA_ALBUM_CARDS.length, 12);
+  assert.equal(getUnlockedAlbumCards(0).length, 1);
+  assert.equal(getUnlockedAlbumCards(10).length, 4);
+  assert.equal(getUnlockedAlbumCards(80).length, 12);
 });

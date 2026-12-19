@@ -1,19 +1,13 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface ColorsNumbersGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-  paused?: boolean;
-}
 
 interface Challenge {
   kind: 'color' | 'number';
@@ -351,40 +345,70 @@ const LEVELS: Challenge[] = [
   },
 ];
 
-export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: ColorsNumbersGameProps) {
+export function ColorsNumbersGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
-  const [mistakes, setMistakes] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [won, setWon] = useState(false);
   const [wrongId, setWrongId] = useState('');
 
-  const item = LEVELS[level - 1];
+  const item = LEVELS[level - 1]!;
+  const shuffledOptions = useMemo(() => {
+    const rng = createSeededRandom(seed ?? hashStringToSeed(`colors:${level}:${difficulty}:${attempt}`));
+    return shuffleWithRng(item.options, rng);
+  }, [attempt, difficulty, item.options, level, seed]);
+
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    baseTimeSeconds: 45,
+    supportsTimer: true,
+    supportsLives: true,
+    finished: won,
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
 
   const selectLevel = useCallback((target: number) => {
     setLevel(target);
-    setMistakes(0);
+    setAttempt((a) => a + 1);
     setWon(false);
     setWrongId('');
-  }, []);
+    session.resetSession();
+  }, [session]);
 
   const choose = useCallback(
     (optionId: string) => {
-      if (won) return;
+      if (won || paused) return;
       if (optionId !== item.correctId) {
         playError();
         setWrongId(optionId);
-        setMistakes((m) => m + 1);
+        session.recordMistake({ costLife: true });
         return;
       }
 
       setWon(true);
       setWrongId('');
       playLevelUp();
-      const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-      onLevelComplete(level, stars, level * 90 + Math.max(20, 80 - mistakes * 25));
+      session.finishLevel({
+        basePoints: 95,
+        bonusCompleted: session.mistakes === 0,
+      });
     },
-    [won, item.correctId, mistakes, level, onLevelComplete],
+    [won, paused, item.correctId, session],
   );
 
   useEffect(() => {
@@ -393,7 +417,7 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3'].includes(e.key)) {
-        const opt = item.options[Number(e.key) - 1];
+        const opt = shuffledOptions[Number(e.key) - 1];
         if (opt) choose(opt.id);
       } else if ((e.key === 'Enter' || e.key === ' ') && won && level < totalLevels) {
         e.preventDefault();
@@ -402,7 +426,7 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [item.options, choose, won, level, totalLevels, selectLevel, paused]);
+  }, [shuffledOptions, choose, won, level, totalLevels, selectLevel, paused]);
 
   return (
     <div className="space-y-5">
@@ -467,7 +491,7 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
         </div>
 
         <div className="grid gap-3.5 sm:grid-cols-3">
-          {item.options.map((opt, idx) => {
+          {shuffledOptions.map((opt, idx) => {
             const isCorrect = won && opt.id === item.correctId;
             const isWrong = wrongId === opt.id;
             return (

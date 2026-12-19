@@ -339,6 +339,7 @@ function normalizeAnalyticsPath(path: string, locale: 'es' | 'en') {
     '/eventos',
     '/fondos',
     '/galeria',
+    '/juegos',
     '/autora',
     '/legal',
     '/libros',
@@ -351,7 +352,7 @@ function normalizeAnalyticsPath(path: string, locale: 'es' | 'en') {
   ]);
   if (staticRoutes.has(route)) return `${prefix}${route === '/' ? '' : route}`;
 
-  const detailRoute = route.match(/^\/(libros|personajes|autora|destinos)\/[a-zA-Z0-9_-]{1,100}$/);
+  const detailRoute = route.match(/^\/(libros|personajes|autora|destinos|juegos)\/[a-zA-Z0-9_-]{1,100}$/);
   if (detailRoute) return `${prefix}/${detailRoute[1]}/detalle`;
   return null;
 }

@@ -1,38 +1,54 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { getDifficultyProfile } from './core/difficulty';
+import { calculateLevelScore, calculateLevelStars } from './core/scoring';
+import { createSeededRandom, hashStringToSeed } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
 import { playError, playJump, playLevelUp, playSparkle } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface ArcadeFlightGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-  paused?: boolean;
-}
 
 const TOTAL_LEVELS = 18;
 const PLAYER_X = 96;
 const PLAYER_RADIUS = 24;
 
-export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: ArcadeFlightGameProps) {
+export function ArcadeFlightGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
+  const profile = useMemo(() => getDifficultyProfile(difficulty), [difficulty]);
+  const maxLives = profile.lives;
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
   const [collected, setCollected] = useState(0);
-  const [lives, setLives] = useState(3);
+  const [lives, setLives] = useState(maxLives);
   const targetCount = level >= TOTAL_LEVELS - 1 ? 8 + level : 4 + level;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const avatarImgRef = useRef<HTMLImageElement | null>(null);
   const onLevelCompleteRef = useRef(onLevelComplete);
+  const onLevelFailRef = useRef(onLevelFail);
+  const onHudUpdateRef = useRef(onHudUpdate);
+  const rngRef = useRef(createSeededRandom(seed ?? hashStringToSeed(`arcade:${initialLevel}:${difficulty}`)));
 
   useEffect(() => {
     onLevelCompleteRef.current = onLevelComplete;
-  }, [onLevelComplete]);
+    onLevelFailRef.current = onLevelFail;
+    onHudUpdateRef.current = onHudUpdate;
+  }, [onLevelComplete, onLevelFail, onHudUpdate]);
+
+  useEffect(() => {
+    onHudUpdateRef.current?.({ lives, maxLives, timeRemainingMs: null });
+  }, [lives, maxLives]);
 
   const stateRef = useRef({
     playerY: 165,
@@ -41,7 +57,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
     spawnClock: 0,
     elapsedFrames: 0,
     score: 0,
-    lives: 3,
+    lives: maxLives,
     invulnerableUntil: 0,
     running: false,
   });
@@ -53,9 +69,10 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
   }, []);
 
   const startLevel = useCallback((lvl: number) => {
+    rngRef.current = createSeededRandom(seed ?? hashStringToSeed(`arcade:${lvl}:${difficulty}`));
     setLevel(lvl);
     setCollected(0);
-    setLives(3);
+    setLives(maxLives);
     setStatus('playing');
     stateRef.current = {
       playerY: 165,
@@ -64,11 +81,11 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
       spawnClock: 30,
       elapsedFrames: 0,
       score: 0,
-      lives: 3,
+      lives: maxLives,
       invulnerableUntil: 0,
       running: true,
     };
-  }, []);
+  }, [difficulty, maxLives, seed]);
 
   const flap = useCallback(() => {
     if (!stateRef.current.running) return;
@@ -119,8 +136,8 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
     let rafId = 0;
     let lastTime = performance.now();
     const isFinalHard = level >= TOTAL_LEVELS - 1;
-    const speed = isFinalHard ? 4.8 + (level - 16) * 0.6 : 2.3 + level * 0.16;
-    const spawnInterval = isFinalHard ? 24 : Math.max(28, 52 - level * 1.4);
+    const speed = (isFinalHard ? 4.8 + (level - 16) * 0.6 : 2.3 + level * 0.16) * profile.speedMultiplier;
+    const spawnInterval = Math.max(18, Math.round((isFinalHard ? 24 : Math.max(28, 52 - level * 1.4)) / profile.speedMultiplier));
     const goal = isFinalHard ? 8 + level : 4 + level;
 
     const tick = (now: number) => {
@@ -150,10 +167,10 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
         // First 90 frames (~1.5s) spawn only helpful letters so the child gets oriented
         const allowCloud = s.elapsedFrames > 90;
         const cloudChance = level >= TOTAL_LEVELS - 1 ? 0.48 : Math.min(0.4, 0.18 + level * 0.015);
-        const isCloud = allowCloud && Math.random() < cloudChance;
+        const isCloud = allowCloud && rngRef.current() < cloudChance;
         s.items.push({
           x: canvas.width + 28,
-          y: 44 + Math.random() * (canvas.height - 88),
+          y: 44 + rngRef.current() * (canvas.height - 88),
           kind: isCloud ? 'cloud' : 'star',
         });
       }
@@ -202,8 +219,20 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
               s.running = false;
               setStatus('won');
               playLevelUp();
-              const earnedStars = s.lives >= 3 ? 3 : s.lives === 2 ? 2 : 1;
-              onLevelCompleteRef.current(level, earnedStars, level * 150 + s.score * 30 + s.lives * 25);
+              const mistakes = Math.max(0, maxLives - s.lives);
+              const earnedStars = calculateLevelStars({
+                mistakes,
+                difficulty,
+                bonusCompleted: s.lives === maxLives,
+              });
+              const scoreEarned = calculateLevelScore({
+                level,
+                basePoints: 140,
+                mistakes,
+                bonusObjectives: s.lives,
+                difficulty,
+              });
+              onLevelCompleteRef.current(level, earnedStars, scoreEarned);
               return;
             }
           } else if (now > s.invulnerableUntil) {
@@ -215,6 +244,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
             if (s.lives <= 0) {
               s.running = false;
               setStatus('lost');
+              onLevelFailRef.current?.('lives');
               return;
             }
           }
@@ -250,7 +280,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [status, level, paused]);
+  }, [difficulty, level, maxLives, paused, profile.speedMultiplier, status]);
 
   return (
     <div className="space-y-5">
@@ -322,16 +352,16 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
         />
 
         {status === 'playing' && (
-          <div className="flex items-center justify-center border-t border-white/10 bg-[#091913] p-3">
+          <div className="flex items-center justify-center border-t border-white/10 bg-[#091913] p-3.5">
             <button
               type="button"
               onPointerDown={(e) => {
                 e.preventDefault();
                 flap();
               }}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-8 py-3 text-sm font-bold text-slate-950 shadow-lg active:scale-95 hover:bg-emerald-400"
+              className="inline-flex min-h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-2xl border-2 border-emerald-300/40 bg-emerald-500 px-8 text-base font-bold text-slate-950 shadow-lg active:scale-95 hover:bg-emerald-400"
             >
-              <ArrowUp className="h-4 w-4" />
+              <ArrowUp className="h-6 w-6 stroke-[2.5]" />
               {isEn ? 'Fly Up (Space / Tap)' : 'Subir / Volar (Espacio / Tocar)'}
             </button>
           </div>

@@ -28,5 +28,18 @@
   "accessibility": {
     "skipToContent": "Skip to main content",
     "switchLanguage": "Switch language"
+  },
+  "games": {
+    "hubTitle": "Curileta Games",
+    "playNow": "Play now",
+    "pause": "Paused",
+    "continuePlaying": "Continue playing",
+    "backToGames": "Back to games",
+    "retryLevel": "Retry level",
+    "nextLevel": "Next level",
+    "adventureMap": "Curileta Adventure Map",
+    "stickerAlbum": "Curileta Sticker Album",
+    "achievements": "Achievements",
+    "parentsPanel": "Parents panel"
   }
 }

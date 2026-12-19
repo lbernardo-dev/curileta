@@ -2,18 +2,12 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
 import { RotateCcw, Sparkles } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp, playTap } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface WordSentenceGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-  paused?: boolean;
-}
 
 interface WordChallenge {
   mode: 'word' | 'sentence';
@@ -52,41 +46,63 @@ const LEVELS: WordChallenge[] = [
   { mode: 'sentence', avatar: '/images/characters/avatars/curileta.webp', avatarName: 'Curileta', hintEs: 'Desafío final: la gran lección de Curileta', hintEn: 'Final challenge: Curileta’s big lesson', tokensEs: ['Después', 'de', 'recorrer', 'el', 'mundo', 'el', 'mayor', 'tesoro', 'es', 'volver'], tokensEn: ['After', 'traveling', 'across', 'the', 'world', 'the', 'greatest', 'treasure', 'is', 'home'] },
 ];
 
-function deterministicShuffle<T>(items: T[], seed: number): Array<{ item: T; idx: number }> {
-  return items
-    .map((item, idx) => ({ item, idx, sortKey: ((idx * 37 + seed * 13) % 97) }))
-    .sort((a, b) => a.sortKey - b.sortKey)
-    .map(({ item, idx }) => ({ item, idx }));
-}
-
-export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: WordSentenceGameProps) {
+export function WordSentenceGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
+  const [attempt, setAttempt] = useState(0);
   const [pickedIndices, setPickedIndices] = useState<number[]>([]);
-  const [mistakes, setMistakes] = useState(0);
   const [won, setWon] = useState(false);
 
-  const challenge = LEVELS[level - 1];
+  const challenge = LEVELS[level - 1]!;
   const targetTokens = isEn ? challenge.tokensEn : challenge.tokensEs;
-  const shuffled = useMemo(() => deterministicShuffle(targetTokens, level), [targetTokens, level]);
+  const shuffled = useMemo(() => {
+    const rng = createSeededRandom(seed ?? hashStringToSeed(`words:${level}:${difficulty}:${attempt}`));
+    return shuffleWithRng(
+      targetTokens.map((item, idx) => ({ item, idx })),
+      rng,
+    );
+  }, [attempt, difficulty, level, seed, targetTokens]);
+
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    supportsTimer: false,
+    supportsLives: true,
+    finished: won,
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
 
   const resetLevel = useCallback((targetLevel: number) => {
     setLevel(targetLevel);
+    setAttempt((a) => a + 1);
     setPickedIndices([]);
-    setMistakes(0);
     setWon(false);
-  }, []);
+    session.resetSession();
+  }, [session]);
 
   const pickToken = useCallback(
     (originalIdx: number) => {
-      if (won || pickedIndices.includes(originalIdx)) return;
+      if (won || paused || pickedIndices.includes(originalIdx)) return;
       const expectedToken = targetTokens[pickedIndices.length];
       const pickedToken = targetTokens[originalIdx];
 
       if (pickedToken !== expectedToken) {
         playError();
-        setMistakes((m) => m + 1);
+        session.recordMistake({ costLife: true });
         return;
       }
 
@@ -97,11 +113,14 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
       if (next.length === targetTokens.length) {
         setWon(true);
         playLevelUp();
-        const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
-        onLevelComplete(level, stars, level * 100 + Math.max(20, 100 - mistakes * 20));
+        session.finishLevel({
+          basePoints: 105,
+          bonusObjectives: challenge.mode === 'sentence' ? 1 : 0,
+          bonusCompleted: session.mistakes === 0,
+        });
       }
     },
-    [won, pickedIndices, targetTokens, mistakes, level, onLevelComplete],
+    [won, paused, pickedIndices, targetTokens, session, challenge.mode],
   );
 
   useEffect(() => {
@@ -140,13 +159,13 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
         if (match) pickToken(match.idx);
         else {
           playError();
-          setMistakes((m) => m + 1);
+          session.recordMistake({ costLife: true });
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [won, level, totalLevels, challenge.mode, shuffled, pickedIndices, pickToken, resetLevel, paused]);
+  }, [won, level, totalLevels, challenge.mode, shuffled, pickedIndices, pickToken, resetLevel, paused, session]);
 
   return (
     <div className="space-y-5">

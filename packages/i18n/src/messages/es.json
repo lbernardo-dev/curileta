@@ -28,5 +28,18 @@
   "accessibility": {
     "skipToContent": "Saltar al contenido principal",
     "switchLanguage": "Cambiar idioma"
+  },
+  "games": {
+    "hubTitle": "Juegos de Curileta",
+    "playNow": "Jugar ahora",
+    "pause": "En pausa",
+    "continuePlaying": "Seguir jugando",
+    "backToGames": "Volver a juegos",
+    "retryLevel": "Reintentar nivel",
+    "nextLevel": "Siguiente nivel",
+    "adventureMap": "Mapa de Aventuras de Curileta",
+    "stickerAlbum": "Álbum de Cromos de Curileta",
+    "achievements": "Logros",
+    "parentsPanel": "Panel para familias"
   }
 }

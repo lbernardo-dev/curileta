@@ -7,6 +7,7 @@ import type { Locale } from '@curileta/i18n';
 import {
   ArrowClockwise,
   CalendarBlank,
+  CaretDown,
   Compass,
   Heart,
   Play,
@@ -34,6 +35,8 @@ import {
   type GameCategory,
 } from './gameCatalog';
 import type { GameKey, LoadProgressWarning, SaveProgressError } from './gameProgress';
+import { AdventureMapSection } from './AdventureMapSection';
+import { CuriletaAlbumSection } from './CuriletaAlbumSection';
 import { PartnerBanner } from './PartnerBanner';
 import { useGamesProgress, type ScoreSyncOutcome } from './useGamesProgress';
 
@@ -258,9 +261,9 @@ export function GamesHub({ locale }: { locale: Locale }) {
         aria-label={isEn ? 'Player profile' : 'Perfil del explorador'}
         className="rounded-3xl border border-[#1f3a2e] bg-[#0f241c] p-4 sm:p-6"
       >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-            <label className="flex min-w-0 flex-1 flex-col gap-1 sm:max-w-xs">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-xs">
               <span className="text-xs font-bold text-emerald-200/80">
                 {isEn ? 'Your explorer nickname' : 'Tu apodo de explorador'}
               </span>
@@ -271,16 +274,16 @@ export function GamesHub({ locale }: { locale: Locale }) {
                 onChange={(event) => setNickname(event.target.value)}
                 placeholder={isEn ? 'Explorer' : 'Explorador'}
                 aria-label={isEn ? 'Explorer nickname' : 'Apodo de explorador'}
-                className="min-h-12 w-full rounded-2xl border border-[#2a4a3b] bg-[#091812] px-4 text-sm font-semibold text-white placeholder:text-emerald-200/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                className="h-12 w-full rounded-2xl border border-[#2a4a3b] bg-[#091812] px-4 text-sm font-semibold text-white placeholder:text-emerald-200/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               />
             </label>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex min-h-12 items-center gap-1.5 rounded-2xl bg-amber-400/15 px-3.5 text-sm font-bold text-amber-300">
+              <span className="inline-flex h-12 items-center gap-1.5 rounded-2xl bg-amber-400/15 px-3.5 text-sm font-bold text-amber-300">
                 <Star size={18} weight="fill" aria-hidden="true" />
                 <span>{hydrated ? totalStars : 0}</span>
               </span>
-              <span className="inline-flex min-h-12 items-center gap-1.5 rounded-2xl bg-emerald-400/15 px-3.5 text-sm font-bold text-emerald-200">
+              <span className="inline-flex h-12 items-center gap-1.5 rounded-2xl bg-emerald-400/15 px-3.5 text-sm font-bold text-emerald-200">
                 <Compass size={18} weight="fill" aria-hidden="true" />
                 <span>{hydrated ? `${completedLevels}/${totalMaxLevels}` : `0/${totalMaxLevels}`}</span>
               </span>
@@ -291,7 +294,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
             <button
               type="button"
               onClick={() => setShowAchievements(true)}
-              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#2a4a3b] bg-[#133025] px-4 text-sm font-bold text-amber-200 transition hover:border-amber-300/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-[#2a4a3b] bg-[#133025] px-4 text-sm font-bold text-amber-200 transition hover:border-amber-300/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
             >
               <Trophy size={18} weight="fill" aria-hidden="true" />
               <span>
@@ -539,6 +542,10 @@ export function GamesHub({ locale }: { locale: Locale }) {
         )}
       </section>
 
+      <AdventureMapSection locale={locale} totalStars={totalStars} state={state} />
+
+      <CuriletaAlbumSection locale={locale} totalStars={totalStars} />
+
       {/* Public Leaderboard */}
       <section
         aria-label={isEn ? 'Public leaderboard' : 'Tabla pública de puntuaciones'}
@@ -557,18 +564,21 @@ export function GamesHub({ locale }: { locale: Locale }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={leaderboardGame}
-              onChange={(event) => setLeaderboardGame(event.target.value as GameKey)}
-              aria-label={isEn ? 'Choose game leaderboard' : 'Elegir juego de la tabla'}
-              className="min-h-12 rounded-2xl border border-[#2a4a3b] bg-[#091812] px-3 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-            >
-              {GAME_CATALOG.map((entry) => (
-                <option key={entry.key} value={entry.key}>
-                  {isEn ? entry.titleEn : entry.titleEs}
-                </option>
-              ))}
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                value={leaderboardGame}
+                onChange={(event) => setLeaderboardGame(event.target.value as GameKey)}
+                aria-label={isEn ? 'Choose game leaderboard' : 'Elegir juego de la tabla'}
+                className="h-12 appearance-none rounded-2xl border border-[#2a4a3b] bg-[#091812] pl-4 pr-10 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              >
+                {GAME_CATALOG.map((entry) => (
+                  <option key={entry.key} value={entry.key}>
+                    {isEn ? entry.titleEn : entry.titleEs}
+                  </option>
+                ))}
+              </select>
+              <CaretDown size={16} weight="bold" className="pointer-events-none absolute right-3.5 text-emerald-300" aria-hidden="true" />
+            </div>
 
             {pendingCount > 0 && (
               <button

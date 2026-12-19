@@ -2,18 +2,12 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
 import { Scale, Sparkles } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface MathVisualGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-  paused?: boolean;
-}
 
 const TOTAL_LEVELS = 18;
 
@@ -26,35 +20,34 @@ interface BalancePuzzle {
   options: number[];
 }
 
-function buildPuzzle(level: number): BalancePuzzle {
+function buildPuzzle(level: number, seed: number): BalancePuzzle {
+  const rng = createSeededRandom(seed);
   const icons = ['🍎', '⭐', '🍓', '🌰', '🍊'];
-  const icon = icons[level % icons.length];
+  const icon = icons[Math.floor(rng() * icons.length)] ?? '🍎';
 
   let leftA = 2;
   let leftB = 1;
   let op: '+' | '-' = '+';
 
   if (level <= 6) {
-    leftA = 1 + (level % 4);
-    leftB = 1 + ((level + 1) % 3);
+    leftA = 1 + Math.floor(rng() * 4);
+    leftB = 1 + Math.floor(rng() * 3);
     op = '+';
   } else if (level <= 12) {
-    leftA = 4 + (level % 5);
-    leftB = 1 + (level % 3);
-    op = level % 2 === 0 ? '-' : '+';
+    leftA = 4 + Math.floor(rng() * 5);
+    leftB = 1 + Math.floor(rng() * 3);
+    op = rng() > 0.5 ? '-' : '+';
   } else if (level <= 16) {
-    leftA = 6 + (level % 5);
-    leftB = 3 + (level % 4);
-    op = level % 2 === 0 ? '+' : '-';
+    leftA = 6 + Math.floor(rng() * 6);
+    leftB = 2 + Math.floor(rng() * 4);
+    op = rng() > 0.45 ? '+' : '-';
   } else if (level === 17) {
-    // Hard level 17
-    leftA = 9;
-    leftB = 8;
+    leftA = 8 + Math.floor(rng() * 4);
+    leftB = 5 + Math.floor(rng() * 4);
     op = '+';
   } else {
-    // Final Hard level 18
-    leftA = 19;
-    leftB = 7;
+    leftA = 14 + Math.floor(rng() * 6);
+    leftB = 5 + Math.floor(rng() * 4);
     op = '-';
   }
 
@@ -68,46 +61,70 @@ function buildPuzzle(level: number): BalancePuzzle {
     offset += 1;
   }
 
-  const options = Array.from(candidates)
-    .map((val, idx) => ({ val, key: (idx * 19 + level * 7) % 29 }))
-    .sort((a, b) => a.key - b.key)
-    .map((x) => x.val);
+  const options = shuffleWithRng(Array.from(candidates), rng);
 
   return { leftA, leftB, op, icon, answer, options };
 }
 
-export function MathVisualGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: MathVisualGameProps) {
+export function MathVisualGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
-  const [mistakes, setMistakes] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [won, setWon] = useState(false);
   const [wrongVal, setWrongVal] = useState<number | null>(null);
 
-  const puzzle = useMemo(() => buildPuzzle(level), [level]);
+  const puzzleSeed = seed ?? hashStringToSeed(`math:${level}:${difficulty}:${attempt}`);
+  const puzzle = useMemo(() => buildPuzzle(level, puzzleSeed), [level, puzzleSeed]);
+
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    baseTimeSeconds: 50,
+    supportsTimer: true,
+    supportsLives: true,
+    finished: won,
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
 
   const selectLevel = useCallback((lvl: number) => {
     setLevel(lvl);
-    setMistakes(0);
+    setAttempt((a) => a + 1);
     setWon(false);
     setWrongVal(null);
-  }, []);
+    session.resetSession();
+  }, [session]);
 
   const choose = useCallback(
     (val: number) => {
-      if (won) return;
+      if (won || paused) return;
       if (val !== puzzle.answer) {
         playError();
         setWrongVal(val);
-        setMistakes((m) => m + 1);
+        session.recordMistake({ costLife: true });
         return;
       }
       setWon(true);
       setWrongVal(null);
       playLevelUp();
-      const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-      onLevelComplete(level, stars, level * 100 + Math.max(20, 90 - mistakes * 25));
+      session.finishLevel({
+        basePoints: 100,
+        bonusCompleted: session.mistakes === 0,
+      });
     },
-    [won, puzzle.answer, mistakes, level, onLevelComplete],
+    [won, paused, puzzle.answer, session],
   );
 
   useEffect(() => {

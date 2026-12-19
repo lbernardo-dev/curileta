@@ -1,19 +1,34 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
 
-interface GeographyGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-  paused?: boolean;
-}
+const STOP_COORDS: Record<string, { x: number; y: number; regionEs: string; regionEn: string }> = {
+  spain: { x: 168, y: 58, regionEs: 'Europa', regionEn: 'Europe' },
+  france: { x: 174, y: 52, regionEs: 'Europa', regionEn: 'Europe' },
+  italy: { x: 184, y: 57, regionEs: 'Europa', regionEn: 'Europe' },
+  egypt: { x: 196, y: 74, regionEs: 'África', regionEn: 'Africa' },
+  morocco: { x: 166, y: 69, regionEs: 'África', regionEn: 'Africa' },
+  kenya: { x: 204, y: 98, regionEs: 'África', regionEn: 'Africa' },
+  mexico: { x: 82, y: 78, regionEs: 'América', regionEn: 'Americas' },
+  peru: { x: 102, y: 112, regionEs: 'América', regionEn: 'Americas' },
+  brazil: { x: 122, y: 110, regionEs: 'América', regionEn: 'Americas' },
+  canada: { x: 86, y: 42, regionEs: 'América', regionEn: 'Americas' },
+  japan: { x: 298, y: 62, regionEs: 'Asia', regionEn: 'Asia' },
+  china: { x: 274, y: 65, regionEs: 'Asia', regionEn: 'Asia' },
+  india: { x: 248, y: 78, regionEs: 'Asia', regionEn: 'Asia' },
+  australia: { x: 296, y: 126, regionEs: 'Oceanía', regionEn: 'Oceania' },
+  newzealand: { x: 322, y: 138, regionEs: 'Oceanía', regionEn: 'Oceania' },
+  iceland: { x: 156, y: 34, regionEs: 'Europa', regionEn: 'Europe' },
+  bhutan: { x: 256, y: 72, regionEs: 'Asia', regionEn: 'Asia' },
+  antarctica: { x: 180, y: 164, regionEs: 'Antártida', regionEn: 'Antarctica' },
+};
 
 interface GeoStop {
   badge: string;
@@ -375,40 +390,71 @@ const LEVELS: GeoStop[] = [
   },
 ];
 
-export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: GeographyGameProps) {
+export function GeographyGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
-  const [mistakes, setMistakes] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [won, setWon] = useState(false);
   const [wrongId, setWrongId] = useState('');
 
-  const stop = LEVELS[level - 1];
+  const stop = LEVELS[level - 1]!;
+  const shuffledOptions = useMemo(() => {
+    const rng = createSeededRandom(seed ?? hashStringToSeed(`geo:${level}:${difficulty}:${attempt}`));
+    return shuffleWithRng(stop.options, rng);
+  }, [attempt, difficulty, level, seed, stop.options]);
+  const coords = STOP_COORDS[stop.correctId] ?? { x: 180, y: 80, regionEs: 'Mundo', regionEn: 'World' };
+
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    baseTimeSeconds: 50,
+    supportsTimer: true,
+    supportsLives: true,
+    finished: won,
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
 
   const selectLevel = useCallback((target: number) => {
     setLevel(target);
-    setMistakes(0);
+    setAttempt((a) => a + 1);
     setWon(false);
     setWrongId('');
-  }, []);
+    session.resetSession();
+  }, [session]);
 
   const choose = useCallback(
     (optionId: string) => {
-      if (won) return;
+      if (won || paused) return;
       if (optionId !== stop.correctId) {
         playError();
         setWrongId(optionId);
-        setMistakes((m) => m + 1);
+        session.recordMistake({ costLife: true });
         return;
       }
 
       setWon(true);
       setWrongId('');
       playLevelUp();
-      const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-      onLevelComplete(level, stars, level * 100 + Math.max(20, 90 - mistakes * 25));
+      session.finishLevel({
+        basePoints: 105,
+        bonusCompleted: session.mistakes === 0,
+      });
     },
-    [won, stop.correctId, mistakes, level, onLevelComplete],
+    [won, paused, stop.correctId, session],
   );
 
   useEffect(() => {
@@ -417,7 +463,7 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3'].includes(e.key)) {
-        const opt = stop.options[Number(e.key) - 1];
+        const opt = shuffledOptions[Number(e.key) - 1];
         if (opt) choose(opt.id);
       } else if ((e.key === 'Enter' || e.key === ' ') && won && level < totalLevels) {
         e.preventDefault();
@@ -426,7 +472,7 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stop.options, choose, won, level, totalLevels, selectLevel, paused]);
+  }, [shuffledOptions, choose, won, level, totalLevels, selectLevel, paused]);
 
   return (
     <div className="space-y-5">
@@ -477,7 +523,27 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
         }}
       />
 
-      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-6 sm:p-8 shadow-xl">
+      <div className="rounded-2xl border border-white/10 bg-[#0d2219] p-5 sm:p-8 shadow-xl">
+        <div className="mx-auto mb-5 max-w-md overflow-hidden rounded-2xl border border-emerald-400/20 bg-[#071610] p-3">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+            <span>{isEn ? 'Expedition Radar' : 'Radar de expedición'}</span>
+            <span>{isEn ? coords.regionEn : coords.regionEs}</span>
+          </div>
+          <svg viewBox="0 0 360 180" className="h-auto w-full" role="img" aria-label={isEn ? `World map highlighting ${coords.regionEn}` : `Mapa mundial señalando ${coords.regionEs}`}>
+            <rect width="360" height="180" rx="12" fill="#081c14" />
+            {/* Simplified continent silhouettes */}
+            <path d="M55,35 L110,30 L118,58 L95,78 L72,82 L58,60 Z" fill="#174633" />
+            <path d="M88,88 L128,96 L132,126 L108,150 L92,130 Z" fill="#174633" />
+            <path d="M150,30 L205,32 L202,62 L156,62 Z" fill="#174633" />
+            <path d="M158,66 L210,70 L214,116 L186,136 L160,104 Z" fill="#174633" />
+            <path d="M210,36 L305,40 L314,82 L262,92 L222,78 Z" fill="#174633" />
+            <path d="M276,108 L328,114 L326,144 L280,142 Z" fill="#174633" />
+            <path d="M85,158 L275,158 L260,172 L100,172 Z" fill="#1e4d3b" />
+            <circle cx={coords.x} cy={coords.y} r="14" fill="#fbbf24" fillOpacity="0.22" />
+            <circle cx={coords.x} cy={coords.y} r="6" fill="#fbbf24" stroke="#064e3b" strokeWidth="2" />
+          </svg>
+        </div>
+
         <div className="mx-auto max-w-2xl text-center">
           <div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-400/50 bg-[#091913] text-5xl shadow-inner">
             {won ? (
@@ -492,7 +558,7 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
         </div>
 
         <div className="mt-7 grid gap-3.5 sm:grid-cols-3">
-          {stop.options.map((opt, idx) => {
+          {shuffledOptions.map((opt, idx) => {
             const isCorrect = won && opt.id === stop.correctId;
             const isWrong = wrongId === opt.id;
             return (

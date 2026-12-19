@@ -26,6 +26,11 @@ La plataforma de juegos de Curileta separa el **centro de entretenimiento** (`/[
 | `core/achievements.ts` | Catálogo de 10 logros reutilizables evaluados sobre `GamesProgressState`. |
 | `core/daily.ts` | Desafío diario opcional determinista por fecha local, sin rachas ni presión. |
 | `core/partnerBanner.ts` | Configuración y validación (`isSafePartnerUrl`, `shouldShowPartnerBanner`) del banner de colaboración. |
+| `core/types.ts` | Contrato común `GameComponentProps`, `GameHudState` y `LevelFailReason` compartido por los 12 juegos. |
+| `core/useGameSession.ts` | Hook compartido de sesión: vidas, temporizador por dificultad, errores, puntuación y estrellas. |
+| `core/album.ts` | Catálogo de 12 cromos oficiales desbloqueables por estrellas (`CURILETA_ALBUM_CARDS`). |
+| `AdventureMapSection.tsx` | Mapa visual de 8 mundos de Curileta con acceso directo por nivel desbloqueado. |
+| `CuriletaAlbumSection.tsx` | Álbum de cromos coleccionables de Curileta y sus amigos. |
 
 ## 3. Flujo de datos y persistencia
 

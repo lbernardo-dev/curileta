@@ -73,6 +73,7 @@ import { getPublishedEventPrintables } from '@/lib/event-printables.server';
 import { listPublicDownloadables } from '@/lib/downloadables.server';
 import { listPublicSeasonalRiddles } from '@/lib/riddles.server';
 import { HomeDownloadablesSection } from '@/features/home/HomeDownloadablesSection';
+import { HomeGamesPromoSection } from '@/features/home/HomeGamesPromoSection';
 import { HomeRiddlesSection } from '@/features/home/HomeRiddlesSection';
 import { HomeUpcomingEpisodeSection } from '@/features/home/HomeUpcomingEpisodeSection';
 
@@ -266,6 +267,7 @@ export default async function HomePage({
     globe: <Globe3DSceneDynamic locale={locale as Locale} locations={orderedLocations} milestones={milestones} />,
     radar: <AdventureRadar locale={locale as Locale} locations={locations} milestones={milestones} />,
     letters: <LettersScene locale={locale as Locale} letters={landingLetters} />,
+    gamesPromo: <HomeGamesPromoSection locale={locale as Locale} />,
     characters: (
       <CharacterHubScene
         locale={locale as Locale}

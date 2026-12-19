@@ -6,9 +6,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Co
 import type { Locale } from '@curileta/i18n';
 import {
   ArrowClockwise,
+  ArrowCounterClockwise,
   ArrowLeft,
   ArrowsIn,
   ArrowsOut,
+  CaretDown,
+  Clock,
+  Heart,
   Pause,
   Play,
   SpeakerHigh,
@@ -20,6 +24,9 @@ import {
 import { ConfettiCelebration } from './ConfettiCelebration';
 import { LevelCompleteToast } from './LevelCompleteToast';
 import { ACHIEVEMENTS, getUnlockedAchievementIds } from './core/achievements';
+import { hashStringToSeed } from './core/seededRandom';
+import { formatTimerSeconds } from './core/timer';
+import type { GameComponentProps, GameHudState, LevelFailReason } from './core/types';
 import { DIFFICULTY_LABELS, GAME_CATALOG_BY_KEY } from './gameCatalog';
 import {
   DIFFICULTIES,
@@ -30,14 +37,6 @@ import {
 } from './gameProgress';
 import { useGamesProgress, type ScoreSyncOutcome } from './useGamesProgress';
 
-interface GameComponentProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  difficulty?: Difficulty;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-  paused?: boolean;
-}
 
 function subscribeFullscreen(callback: () => void) {
   if (typeof document === 'undefined') return () => undefined;
@@ -179,7 +178,16 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
 
   const [celebrating, setCelebrating] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [sessionLevel, setSessionLevel] = useState<number | null>(null);
+  const [sessionLevel, setSessionLevel] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const rawLevel = new URLSearchParams(window.location.search).get('level');
+    if (!rawLevel) return null;
+    const parsed = Number.parseInt(rawLevel, 10);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : null;
+  });
+  const [attemptCount, setAttemptCount] = useState(0);
+  const [hudState, setHudState] = useState<GameHudState | null>(null);
+  const [failureInfo, setFailureInfo] = useState<{ level: number; reason: LevelFailReason } | null>(null);
   const [completionInfo, setCompletionInfo] = useState<{
     level: number;
     nextLevel: number;
@@ -194,9 +202,11 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
   const isFullscreen = Boolean(fullscreenElement && fullscreenElement.id === 'immersive-game-root');
 
   const entry = state.games[gameId];
-  const activeLevel = sessionLevel ?? entry.unlockedLevel;
+  const requestedLevel = sessionLevel !== null && sessionLevel <= entry.unlockedLevel ? sessionLevel : null;
+  const activeLevel = Math.max(1, Math.min(catalog.levels, requestedLevel ?? entry.unlockedLevel));
   const pendingForGame = state.pendingScores.filter((item) => item.gameKey === gameId).length;
   const gameStars = Object.values(entry.starsByLevel).reduce((sum, value) => sum + value, 0);
+  const levelSeed = hashStringToSeed(`${gameId}:${activeLevel}:${entry.difficulty}:${attemptCount}`);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -289,9 +299,24 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
     setCompletionInfo((current) => {
       if (current && current.nextLevel > current.level) {
         setSessionLevel(current.nextLevel);
+        setHudState(null);
+        setFailureInfo(null);
       }
       return null;
     });
+  }, []);
+
+  const handleLevelFail = useCallback(
+    (reason: LevelFailReason) => {
+      setFailureInfo({ level: activeLevel, reason });
+    },
+    [activeLevel],
+  );
+
+  const handleRetryLevel = useCallback(() => {
+    setFailureInfo(null);
+    setHudState(null);
+    setAttemptCount((count) => count + 1);
   }, []);
 
   const GameComponent = GAME_COMPONENTS[gameId];
@@ -302,23 +327,52 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
   return (
     <div id="immersive-game-root" ref={rootRef} className="relative flex min-h-dvh flex-col bg-[#07140f] text-white">
       <header className="sticky top-0 z-40 border-b border-[#1f3a2e] bg-[#0b1d16]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2 sm:px-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-5">
           <Link
             href={`/${locale}/juegos`}
-            className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-[#2a4a3b] bg-[#10281e] px-4 text-sm font-bold text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-[#2a4a3b] bg-[#10281e] px-3.5 text-sm font-bold text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:px-4"
           >
             <ArrowLeft size={18} weight="bold" aria-hidden="true" />
             <span>{isEn ? 'Games' : 'Juegos'}</span>
           </Link>
 
-          <div className="min-w-0 flex-1 px-1">
+          <div className="order-3 flex w-full min-w-0 items-baseline justify-between gap-2 border-t border-[#1f3a2e]/70 pt-1.5 sm:order-none sm:block sm:w-auto sm:flex-1 sm:border-t-0 sm:px-1 sm:pt-0">
             <h1 className="truncate font-display text-base font-bold sm:text-lg">{gameTitle}</h1>
-            <p className="text-xs font-semibold text-emerald-200/70">
-              {isEn ? `Level ${entry.unlockedLevel} of ${catalog.levels}` : `Nivel ${entry.unlockedLevel} de ${catalog.levels}`}
+            <p className="shrink-0 whitespace-nowrap text-xs font-semibold text-emerald-200/70">
+              {isEn ? `Level ${activeLevel} of ${catalog.levels}` : `Nivel ${activeLevel} de ${catalog.levels}`}
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0">
+            {hudState?.maxLives != null && hudState.maxLives > 0 && (
+              <span
+                className="inline-flex min-h-12 items-center gap-1 rounded-full bg-rose-500/15 px-3 text-sm font-bold text-rose-200"
+                aria-label={isEn ? `${hudState.lives ?? 0} of ${hudState.maxLives} lives` : `${hudState.lives ?? 0} de ${hudState.maxLives} vidas`}
+              >
+                {Array.from({ length: hudState.maxLives }, (_, index) => (
+                  <Heart
+                    key={index}
+                    size={16}
+                    weight={index < (hudState.lives ?? 0) ? 'fill' : 'regular'}
+                    className={index < (hudState.lives ?? 0) ? 'text-rose-400' : 'text-rose-400/35'}
+                    aria-hidden="true"
+                  />
+                ))}
+              </span>
+            )}
+            {hudState?.timeRemainingMs != null && (
+              <span
+                className={`inline-flex min-h-12 items-center gap-1.5 rounded-full px-3 text-sm font-bold tabular-nums ${
+                  hudState.timeRemainingMs <= 10_000
+                    ? 'bg-rose-500/20 text-rose-200'
+                    : 'bg-sky-400/15 text-sky-200'
+                }`}
+                aria-label={isEn ? 'Time left' : 'Tiempo restante'}
+              >
+                <Clock size={16} weight="bold" aria-hidden="true" />
+                {formatTimerSeconds(hudState.timeRemainingMs)}
+              </span>
+            )}
             <span className="inline-flex min-h-12 items-center gap-1 rounded-full bg-amber-400/15 px-3 text-sm font-bold text-amber-300">
               <Star size={16} weight="fill" aria-hidden="true" />
               {gameStars}
@@ -364,7 +418,7 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-5 sm:py-6">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 pb-28 sm:px-5 sm:py-6 sm:pb-28">
         {loadWarning && (
           <p role="status" className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-100">
             {loadWarningText(loadWarning, isEn)}
@@ -393,17 +447,20 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#1f3a2e] pb-4">
               <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
                 <span>{isEn ? 'Difficulty:' : 'Dificultad:'}</span>
-                <select
-                  value={entry.difficulty}
-                  onChange={(event) => setDifficulty(gameId, event.target.value as Difficulty)}
-                  className="min-h-12 rounded-xl border border-[#2a4a3b] bg-[#10281e] px-3 text-xs font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-                >
-                  {DIFFICULTIES.map((difficulty) => (
-                    <option key={difficulty} value={difficulty}>
-                      {isEn ? DIFFICULTY_LABELS[difficulty].en : DIFFICULTY_LABELS[difficulty].es}
-                    </option>
-                  ))}
-                </select>
+                <span className="relative inline-flex items-center">
+                  <select
+                    value={entry.difficulty}
+                    onChange={(event) => setDifficulty(gameId, event.target.value as Difficulty)}
+                    className="h-11 appearance-none rounded-xl border border-[#2a4a3b] bg-[#10281e] pl-3.5 pr-9 text-xs font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  >
+                    {DIFFICULTIES.map((difficulty) => (
+                      <option key={difficulty} value={difficulty}>
+                        {isEn ? DIFFICULTY_LABELS[difficulty].en : DIFFICULTY_LABELS[difficulty].es}
+                      </option>
+                    ))}
+                  </select>
+                  <CaretDown size={14} weight="bold" className="pointer-events-none absolute right-2.5 text-emerald-300" aria-hidden="true" />
+                </span>
               </label>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -446,18 +503,21 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
             )}
 
             <div
-              className={paused ? 'pointer-events-none select-none opacity-25' : undefined}
-              aria-hidden={paused || undefined}
-              inert={paused || undefined}
+              className={paused || failureInfo ? 'pointer-events-none select-none opacity-25' : undefined}
+              aria-hidden={paused || Boolean(failureInfo) || undefined}
+              inert={paused || Boolean(failureInfo) || undefined}
             >
               <GameComponent
-                key={`${gameId}-${entry.difficulty}-${activeLevel}`}
+                key={`${gameId}-${entry.difficulty}-${activeLevel}-${attemptCount}`}
                 locale={locale}
                 initialLevel={activeLevel}
                 unlockedLevel={entry.unlockedLevel}
                 difficulty={entry.difficulty}
+                seed={levelSeed}
                 onLevelComplete={handleLevelComplete}
-                paused={paused}
+                onLevelFail={handleLevelFail}
+                onHudUpdate={setHudState}
+                paused={paused || Boolean(failureInfo)}
               />
             </div>
           </section>
@@ -488,6 +548,49 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
               >
                 <Play size={18} weight="fill" aria-hidden="true" />
                 {isEn ? 'Continue playing' : 'Seguir jugando'}
+              </button>
+              <Link
+                href={`/${locale}/juegos`}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#2a4a3b] px-5 text-sm font-bold text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              >
+                <ArrowLeft size={18} weight="bold" aria-hidden="true" />
+                {isEn ? 'Back to games' : 'Volver a juegos'}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {failureInfo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEn ? 'Nice try' : 'Buen intento'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07140f]/95 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[#2a4a3b] bg-[#0c2018] p-6 text-center shadow-2xl">
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+              {failureInfo.reason === 'timeout'
+                ? (isEn ? 'Time is up' : 'Se acabó el tiempo')
+                : (isEn ? 'Out of hearts' : 'Sin corazones')}
+            </p>
+            <h2 className="font-display text-2xl font-bold text-white">
+              {isEn ? 'Nice try! Let’s play again' : '¡Buen intento! Vamos a probar otra vez'}
+            </h2>
+            <p className="mt-2 text-sm text-slate-300">
+              {isEn
+                ? `Your stars and progress on level ${failureInfo.level} are safe.`
+                : `Tus estrellas y tu progreso en el nivel ${failureInfo.level} siguen guardados.`}
+            </p>
+            <div className="mt-6 space-y-3">
+              <button
+                type="button"
+                autoFocus
+                onClick={handleRetryLevel}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-amber-400 px-5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+              >
+                <ArrowCounterClockwise size={18} weight="bold" aria-hidden="true" />
+                {isEn ? 'Retry level' : 'Reintentar nivel'}
               </button>
               <Link
                 href={`/${locale}/juegos`}

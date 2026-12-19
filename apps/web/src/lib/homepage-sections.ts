@@ -15,12 +15,13 @@ export const HOMEPAGE_BLOCK_DEFINITIONS = [
   { key: 'gallery', order: 11, defaultVisible: false, labelEs: 'Galería de arte', labelEn: 'Art gallery' },
   { key: 'upcomingEpisode', order: 12, defaultVisible: false, labelEs: 'Próximo episodio', labelEn: 'Upcoming episode' },
   { key: 'letters', order: 13, defaultVisible: true, labelEs: 'Cartas a Pompón', labelEn: 'Letters to Pompon' },
-  { key: 'wallpapers', order: 14, defaultVisible: false, labelEs: 'Fondos de pantalla', labelEn: 'Wallpapers' },
-  { key: 'roadmap', order: 15, defaultVisible: false, labelEs: 'Hoja de ruta del universo', labelEn: 'Universe roadmap' },
-  { key: 'collaborations', order: 16, defaultVisible: false, labelEs: 'Colaboraciones', labelEn: 'Collaborations' },
-  { key: 'seoUniverse', order: 17, defaultVisible: false, labelEs: 'Índice SEO del universo', labelEn: 'Universe SEO index' },
-  { key: 'faq', order: 18, defaultVisible: true, labelEs: 'Preguntas frecuentes', labelEn: 'FAQ' },
-  { key: 'closing', order: 19, defaultVisible: true, labelEs: 'Cierre y llamada a la acción', labelEn: 'Closing CTA' },
+  { key: 'gamesPromo', order: 14, defaultVisible: true, labelEs: 'Zona de juegos con Pompón', labelEn: 'Games zone with Pompón' },
+  { key: 'wallpapers', order: 15, defaultVisible: false, labelEs: 'Fondos de pantalla', labelEn: 'Wallpapers' },
+  { key: 'roadmap', order: 16, defaultVisible: false, labelEs: 'Hoja de ruta del universo', labelEn: 'Universe roadmap' },
+  { key: 'collaborations', order: 17, defaultVisible: false, labelEs: 'Colaboraciones', labelEn: 'Collaborations' },
+  { key: 'seoUniverse', order: 18, defaultVisible: false, labelEs: 'Índice SEO del universo', labelEn: 'Universe SEO index' },
+  { key: 'faq', order: 19, defaultVisible: true, labelEs: 'Preguntas frecuentes', labelEn: 'FAQ' },
+  { key: 'closing', order: 20, defaultVisible: true, labelEs: 'Cierre y llamada a la acción', labelEn: 'Closing CTA' },
 ] as const;
 
 export type HomepageSectionKey = (typeof HOMEPAGE_BLOCK_DEFINITIONS)[number]['key'];

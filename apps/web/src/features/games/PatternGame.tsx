@@ -2,18 +2,12 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
 import { Sparkles } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface PatternGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-  paused?: boolean;
-}
 
 const TOTAL_LEVELS = 18;
 
@@ -26,83 +20,103 @@ const TOKENS = [
   { id: 'emi', name: 'Emi', src: '/images/characters/avatars/emi.webp' },
 ];
 
-function getLevelPattern(level: number) {
-  const a = TOKENS[level % TOKENS.length];
-  const b = TOKENS[(level + 1) % TOKENS.length];
-  const c = TOKENS[(level + 2) % TOKENS.length];
-  const d = TOKENS[(level + 3) % TOKENS.length];
+function getLevelPattern(level: number, seed: number) {
+  const rng = createSeededRandom(seed);
+  const rotated = shuffleWithRng(TOKENS, rng);
+  const a = rotated[0]!;
+  const b = rotated[1]!;
+  const c = rotated[2]!;
+  const d = rotated[3]!;
 
   let sequence: typeof TOKENS = [];
   let answer = a;
 
   if (level <= 5) {
-    // ABAB?
     sequence = [a, b, a, b, a];
     answer = b;
   } else if (level <= 10) {
-    // AAB AAB?
     sequence = [a, a, b, a, a];
     answer = b;
   } else if (level <= 14) {
-    // ABC ABC?
     sequence = [a, b, c, a, b];
     answer = c;
   } else if (level <= 16) {
-    // ABBC ABBC?
     sequence = [a, b, b, c, a, b, b];
     answer = c;
   } else if (level === 17) {
-    // Hard: ABCD ABCD?
     sequence = [a, b, c, d, a, b, c];
     answer = d;
   } else {
-    // Final Hard: AABC AABC?
     sequence = [a, a, b, c, a, a, b];
     answer = c;
   }
 
   const optionsCount = level >= 15 ? 4 : 3;
-  const pool = [a, b, c, d].filter((t, idx, arr) => arr.findIndex((x) => x.id === t.id) === idx).slice(0, optionsCount);
-  const options = pool
-    .map((item, idx) => ({ item, sortKey: (idx * 29 + level * 11) % 31 }))
-    .sort((x, y) => x.sortKey - y.sortKey)
-    .map((x) => x.item);
+  const pool = [a, b, c, d].slice(0, optionsCount);
+  const options = shuffleWithRng(pool, rng);
 
   return { sequence, answer, options };
 }
 
-export function PatternGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: PatternGameProps) {
+export function PatternGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
-  const [mistakes, setMistakes] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [won, setWon] = useState(false);
   const [wrongId, setWrongId] = useState('');
 
-  const puzzle = useMemo(() => getLevelPattern(level), [level]);
+  const puzzleSeed = seed ?? hashStringToSeed(`pattern:${level}:${difficulty}:${attempt}`);
+  const puzzle = useMemo(() => getLevelPattern(level, puzzleSeed), [level, puzzleSeed]);
+
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    baseTimeSeconds: 45,
+    supportsTimer: true,
+    supportsLives: true,
+    finished: won,
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
 
   const selectLevel = useCallback((lvl: number) => {
     setLevel(lvl);
-    setMistakes(0);
+    setAttempt((a) => a + 1);
     setWon(false);
     setWrongId('');
-  }, []);
+    session.resetSession();
+  }, [session]);
 
   const choose = useCallback(
     (id: string) => {
-      if (won) return;
+      if (won || paused) return;
       if (id !== puzzle.answer.id) {
         playError();
         setWrongId(id);
-        setMistakes((m) => m + 1);
+        session.recordMistake({ costLife: true });
         return;
       }
       setWon(true);
       setWrongId('');
       playLevelUp();
-      const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-      onLevelComplete(level, stars, level * 100 + Math.max(20, 90 - mistakes * 25));
+      session.finishLevel({
+        basePoints: 100,
+        bonusCompleted: session.mistakes === 0,
+      });
     },
-    [won, puzzle.answer.id, mistakes, level, onLevelComplete],
+    [won, paused, puzzle.answer.id, session],
   );
 
   useEffect(() => {
