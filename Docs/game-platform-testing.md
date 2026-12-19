@@ -28,4 +28,4 @@ npm run build --workspace=apps/web
 
 - **Playwright en CI**: Playwright no está instalado en el repositorio; se recomienda añadir suite CI si se autoriza la dependencia.
 - **Dispositivos físicos**: validar en Safari iPhone/iPad y Chrome Android (Dynamic Island / safe areas, Fullscreen API y políticas de autoplay).
-- **Migración SQL en producción**: confirmar aplicación de `supabase/migrations/20261219010000_game_platform_v2.sql` en Supabase Production.
+- **Migración SQL en producción**: verificada como aplicada (`local` y `remote` en `20261219010000`) mediante `supabase migration list`.

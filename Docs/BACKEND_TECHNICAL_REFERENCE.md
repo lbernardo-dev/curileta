@@ -1497,6 +1497,6 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - `npm run typecheck` ✅ (todos los workspaces).
 - `npm run lint --workspace=apps/web` ✅ (0 errores).
 - `npm run build --workspace=apps/web` ✅.
-- Pendiente: pruebas E2E con Playwright (no instalado en el repositorio) y validación en dispositivos físicos móviles; aplicar la migración `20261219010000_game_platform_v2.sql` en Supabase Production.
-- Estado: código local sin desplegar en producción. La migración `20261219010000_game_platform_v2.sql` sigue pendiente de aplicar en Supabase Production.
+- Pendiente: validación en dispositivos físicos móviles; la migración `20261219010000` ya figura aplicada en la base remota enlazada (`supabase migration list`).
+- Estado: rama `feat/game-platform-v2` subida a `origin`; despliegue a producción pendiente de publicación manual.
 
