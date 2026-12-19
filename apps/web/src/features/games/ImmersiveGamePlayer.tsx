@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   ArrowsIn,
   ArrowsOut,
-  CaretDown,
   Clock,
   Heart,
   Pause,
@@ -447,20 +446,17 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#1f3a2e] pb-4">
               <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
                 <span>{isEn ? 'Difficulty:' : 'Dificultad:'}</span>
-                <span className="relative inline-flex items-center">
-                  <select
-                    value={entry.difficulty}
-                    onChange={(event) => setDifficulty(gameId, event.target.value as Difficulty)}
-                    className="h-11 appearance-none rounded-xl border border-[#2a4a3b] bg-[#10281e] pl-3.5 pr-9 text-xs font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-                  >
-                    {DIFFICULTIES.map((difficulty) => (
-                      <option key={difficulty} value={difficulty}>
-                        {isEn ? DIFFICULTY_LABELS[difficulty].en : DIFFICULTY_LABELS[difficulty].es}
-                      </option>
-                    ))}
-                  </select>
-                  <CaretDown size={14} weight="bold" className="pointer-events-none absolute right-2.5 text-emerald-300" aria-hidden="true" />
-                </span>
+                <select
+                  value={entry.difficulty}
+                  onChange={(event) => setDifficulty(gameId, event.target.value as Difficulty)}
+                  className="min-h-11 cursor-pointer rounded-xl border border-[#2a4a3b] bg-[#10281e] px-3.5 py-2.5 text-xs font-bold leading-5 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                >
+                  {DIFFICULTIES.map((difficulty) => (
+                    <option key={difficulty} value={difficulty}>
+                      {isEn ? DIFFICULTY_LABELS[difficulty].en : DIFFICULTY_LABELS[difficulty].es}
+                    </option>
+                  ))}
+                </select>
               </label>
 
               <div className="flex flex-wrap items-center gap-2">
