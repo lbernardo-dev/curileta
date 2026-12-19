@@ -1474,7 +1474,7 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
   - `timer.ts`: `GameTimer` basado en timestamps con pausa, reanudación, reinicio y formato `m:ss`.
   - `achievements.ts`: 10 logros reutilizables evaluados sobre `GamesProgressState`.
   - `daily.ts`: desafío diario opcional determinista por fecha local, sin rachas ni penalización por ausencia.
-  - `partnerBanner.ts`: configuración `PARTNER_BANNER_CONFIG` activada de forma discreta para **JuegaLindo.com** (`placement: 'hub-footer'`, logo en `apps/web/public/images/partners/juegalindo-logo.png`, URL `https://juegalindo.com`), con validación estricta HTTPS (`isSafePartnerUrl`) y filtro por fechas/idioma (`shouldShowPartnerBanner`).
+  - `partnerBanner.ts`: configuración `PARTNER_BANNER_CONFIG` activada de forma discreta para **JuegaLindo.com** (`placement: 'hub-footer'`, logo en `apps/web/public/images/partners/juegalindo-logo.png`, URL `https://juegalindo.com`), con validación estricta HTTPS (`isSafePartnerUrl`) y filtro por fechas/idioma (`shouldShowPartnerBanner`). `PartnerBanner.tsx` lo renderiza como banner amplio: botón píldora con fondo blanco sólido, sin borde visible, logo a 32px de alto y etiqueta `text-sm`, de modo que el logo y el botón se leen como una sola pieza.
   - `types.ts` y `useGameSession.ts`: contrato común `GameComponentProps` y hook de sesión compartido (vidas, temporizador por dificultad, errores, puntuación y estrellas) integrado en los 12 juegos.
   - `album.ts`: catálogo de 12 cromos oficiales de Curileta y sus amigos desbloqueables por estrellas (`CURILETA_ALBUM_CARDS`, `getUnlockedAlbumCards`).
 - **Persistencia ampliada (`gameProgress.ts`, `useGamesProgress.ts`):**
