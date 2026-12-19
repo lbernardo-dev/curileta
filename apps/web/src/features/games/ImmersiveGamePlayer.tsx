@@ -22,6 +22,7 @@ import {
 } from '@phosphor-icons/react';
 import { ConfettiCelebration } from './ConfettiCelebration';
 import { LevelCompleteToast } from './LevelCompleteToast';
+import { StyledSelect } from './core/StyledSelect';
 import { ACHIEVEMENTS, getUnlockedAchievementIds } from './core/achievements';
 import { hashStringToSeed } from './core/seededRandom';
 import { formatTimerSeconds } from './core/timer';
@@ -29,7 +30,6 @@ import type { GameComponentProps, GameHudState, LevelFailReason } from './core/t
 import { DIFFICULTY_LABELS, GAME_CATALOG_BY_KEY } from './gameCatalog';
 import {
   DIFFICULTIES,
-  type Difficulty,
   type GameKey,
   type LoadProgressWarning,
   type SaveProgressError,
@@ -444,20 +444,19 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
         ) : (
           <section className="game-surface rounded-3xl border border-[#1f3a2e] bg-[#0c2018] p-4 shadow-2xl sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#1f3a2e] pb-4">
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
                 <span>{isEn ? 'Difficulty:' : 'Dificultad:'}</span>
-                <select
+                <StyledSelect
+                  size="sm"
                   value={entry.difficulty}
-                  onChange={(event) => setDifficulty(gameId, event.target.value as Difficulty)}
-                  className="min-h-11 cursor-pointer rounded-xl border border-[#2a4a3b] bg-[#10281e] px-3.5 py-2.5 text-xs font-bold leading-5 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-                >
-                  {DIFFICULTIES.map((difficulty) => (
-                    <option key={difficulty} value={difficulty}>
-                      {isEn ? DIFFICULTY_LABELS[difficulty].en : DIFFICULTY_LABELS[difficulty].es}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(next) => setDifficulty(gameId, next)}
+                  ariaLabel={isEn ? 'Difficulty' : 'Dificultad'}
+                  options={DIFFICULTIES.map((difficulty) => ({
+                    value: difficulty,
+                    label: isEn ? DIFFICULTY_LABELS[difficulty].en : DIFFICULTY_LABELS[difficulty].es,
+                  }))}
+                />
+              </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-slate-300">
