@@ -1,18 +1,13 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw, Sparkles } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp, playSparkle, playTap } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface MemoryGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-}
 
 const TOTAL_LEVELS = 18;
 
@@ -47,46 +42,84 @@ interface CardItem {
   src: string;
 }
 
-function buildDeck(level: number): CardItem[] {
+function buildDeck(level: number, deckSeed: number): CardItem[] {
   const pairs = getPairCount(level);
-  const chosen = CHARACTER_POOL.slice(0, pairs);
+  const rng = createSeededRandom(deckSeed);
+  const chosen = shuffleWithRng(CHARACTER_POOL, rng).slice(0, pairs);
   const deck: CardItem[] = [];
   chosen.forEach((char, idx) => {
     deck.push({ uid: idx * 2, charId: char.id, name: char.name, src: char.src });
     deck.push({ uid: idx * 2 + 1, charId: char.id, name: char.name, src: char.src });
   });
-  return deck
-    .map((card, i) => ({ card, sortKey: ((i * 37 + level * 19) % 101) }))
-    .sort((a, b) => a.sortKey - b.sortKey)
-    .map((x) => x.card);
+  return shuffleWithRng(deck, rng);
 }
 
-export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: MemoryGameProps) {
+export function MemoryGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
-  const [deck, setDeck] = useState<CardItem[]>(() => buildDeck(Math.min(initialLevel, TOTAL_LEVELS)));
+  const [attempt, setAttempt] = useState(0);
+  const deckSeed = seed ?? hashStringToSeed(`memory:${level}:${difficulty}:${attempt}`);
+  const [deck, setDeck] = useState<CardItem[]>(() => buildDeck(Math.min(initialLevel, TOTAL_LEVELS), deckSeed));
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
   const [locked, setLocked] = useState(false);
   const [won, setWon] = useState(false);
+  const timeoutRef = useRef<number | null>(null);
+
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    baseTimeSeconds: 40 + getPairCount(level) * 8,
+    supportsTimer: true,
+    supportsLives: difficulty !== 'explorer',
+    finished: won,
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
+
+  const clearPendingTimeout = useCallback(() => {
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearPendingTimeout(), [clearPendingTimeout]);
 
   const isHardFinal = level >= TOTAL_LEVELS - 1;
   const maxMoves = isHardFinal ? getPairCount(level) * 3 : 999;
 
   const startLevel = useCallback((lvl: number) => {
+    clearPendingTimeout();
+    const nextAttempt = attempt + 1;
+    const nextSeed = seed ?? hashStringToSeed(`memory:${lvl}:${difficulty}:${nextAttempt}`);
+    setAttempt(nextAttempt);
     setLevel(lvl);
-    setDeck(buildDeck(lvl));
+    setDeck(buildDeck(lvl, nextSeed));
     setFlipped([]);
     setMatched([]);
     setMoves(0);
     setLocked(false);
     setWon(false);
-  }, []);
+    session.resetSession();
+  }, [attempt, clearPendingTimeout, difficulty, seed, session]);
 
   const flipCard = useCallback(
     (idx: number) => {
-      if (locked || won) return;
+      if (locked || won || paused) return;
       const card = deck[idx];
       if (!card || flipped.includes(idx) || matched.includes(card.charId)) return;
 
@@ -110,26 +143,33 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
           if (nextMatched.length === getPairCount(level)) {
             setWon(true);
             playLevelUp();
-            const stars = nextMoves <= getPairCount(level) + 3 ? 3 : nextMoves <= getPairCount(level) * 2 ? 2 : 1;
-            onLevelComplete(level, stars, level * 110 + Math.max(20, 140 - nextMoves * 4));
+            session.finishLevel({
+              basePoints: 110,
+              bonusObjectives: Math.max(0, getPairCount(level) * 2 - nextMoves),
+              bonusCompleted: nextMoves <= getPairCount(level) + 3,
+            });
           }
         } else {
           setLocked(true);
-          window.setTimeout(() => {
+          clearPendingTimeout();
+          timeoutRef.current = window.setTimeout(() => {
+            timeoutRef.current = null;
             playError();
             setFlipped([]);
             setLocked(false);
-            if (isHardFinal && nextMoves >= maxMoves) {
+            const result = session.recordMistake({ costLife: difficulty !== 'explorer' });
+            if (!result.failed && isHardFinal && nextMoves >= maxMoves) {
               startLevel(level);
             }
           }, isHardFinal ? 520 : 800);
         }
       }
     },
-    [locked, won, deck, flipped, matched, moves, level, onLevelComplete, isHardFinal, maxMoves, startLevel],
+    [locked, won, paused, deck, flipped, matched, moves, level, session, clearPendingTimeout, isHardFinal, difficulty, maxMoves, startLevel],
   );
 
   useEffect(() => {
+    if (paused) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
@@ -138,7 +178,7 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [level, won, startLevel]);
+  }, [level, won, startLevel, paused]);
 
   const colsClass = deck.length <= 6 ? 'grid-cols-3' : deck.length <= 12 ? 'grid-cols-4' : 'grid-cols-4 sm:grid-cols-5';
 

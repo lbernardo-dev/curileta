@@ -1,8 +1,12 @@
+import { isAudioBusAudible, setAudioBusMuted, type AudioBus } from '@/lib/audioManager';
+
 let sharedCtx: AudioContext | null = null;
 let globalMuted = false;
 
 export function setGameAudioMuted(muted: boolean) {
   globalMuted = muted;
+  setAudioBusMuted('interface', muted);
+  setAudioBusMuted('effects', muted);
 }
 
 export function isGameAudioMuted() {
@@ -20,9 +24,16 @@ function getContext(): AudioContext | null {
   return sharedCtx;
 }
 
-function playTone(freq: number, duration: number, type: OscillatorType = 'sine', delay = 0, gainVal = 0.08) {
+function playTone(
+  freq: number,
+  duration: number,
+  type: OscillatorType = 'sine',
+  delay = 0,
+  gainVal = 0.08,
+  bus: AudioBus = 'effects',
+) {
   const ctx = getContext();
-  if (!ctx) return;
+  if (!ctx || !isAudioBusAudible(bus)) return;
   const start = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -38,12 +49,12 @@ function playTone(freq: number, duration: number, type: OscillatorType = 'sine',
 }
 
 export function playTap() {
-  playTone(520, 0.07, 'sine', 0, 0.05);
+  playTone(520, 0.07, 'sine', 0, 0.05, 'interface');
 }
 
 export function playJump() {
   const ctx = getContext();
-  if (!ctx) return;
+  if (!ctx || !isAudioBusAudible('effects')) return;
   const start = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -59,8 +70,8 @@ export function playJump() {
 }
 
 export function playSparkle() {
-  playTone(880, 0.12, 'triangle', 0, 0.06);
-  playTone(1174.66, 0.14, 'triangle', 0.06, 0.06);
+  playTone(880, 0.12, 'triangle', 0, 0.06, 'interface');
+  playTone(1174.66, 0.14, 'triangle', 0.06, 0.06, 'interface');
 }
 
 export function playSuccess() {

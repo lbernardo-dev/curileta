@@ -7,6 +7,8 @@ import { EVENT_DECORATIONS, EVENT_PALETTE_PRESETS } from '@/lib/events';
 import { ChristmasSnowOverlay } from '@/components/ChristmasSnowOverlay';
 import { ChristmasAmbientEvents } from '@/components/ChristmasAmbientEvents';
 import { removeBrowserStorageValue, setBrowserStorageValue, useBrowserStorageValue, useClientHydrated } from '@/lib/browser-storage';
+import { useExperienceMode } from '@/providers/ExperienceModeProvider';
+import { registerAudioEnvironmentMedia, setAudioEnvironmentSuspended } from '@/lib/audioManager';
 
 interface SeasonalThemeContextType {
   activeEvent: SeasonalEvent | null;
@@ -84,6 +86,7 @@ export const SeasonalThemeProvider: React.FC<{ activeEvent: SeasonalEvent | null
   const scarePreference = useBrowserStorageValue('local', scarePreferenceKey);
   const mounted = useClientHydrated();
   const reducedMotion = useReducedMotionPreference();
+  const { isGameMode } = useExperienceMode();
   const audioRef = useRef<HTMLAudioElement>(null);
   const scareSoundRef = useRef<HTMLAudioElement>(null);
   const [playingEventId, setPlayingEventId] = useState('');
@@ -97,14 +100,17 @@ export const SeasonalThemeProvider: React.FC<{ activeEvent: SeasonalEvent | null
   const isUserDismissed = Boolean(campaignStorageKey && (scopedValue === 'true' || (scopedValue === null && legacyValue === 'true')));
   const isSeasonalActive = Boolean(activeEvent && activeEvent.active && !isUserDismissed);
   const themeKey = isSeasonalActive && activeEvent ? activeEvent.themeKey : null;
-  const canPlayAmbientAudio = Boolean(isSeasonalActive && activeEvent?.effects?.soundEnabled && activeEvent.ambientAudioUrl);
+  const canPlayAmbientAudioBase = Boolean(isSeasonalActive && activeEvent?.effects?.soundEnabled && activeEvent.ambientAudioUrl);
+  const canPlayAmbientAudio = Boolean(canPlayAmbientAudioBase && !isGameMode);
   const ambientAudioPlaying = Boolean(canPlayAmbientAudio && activeEvent && playingEventId === activeEvent.id);
-  const canPlayScareSound = Boolean(isSeasonalActive && activeEvent?.effects?.scareEffectsEnabled && activeEvent.scareSoundUrl);
+  const canPlayScareSound = Boolean(!isGameMode && isSeasonalActive && activeEvent?.effects?.scareEffectsEnabled && activeEvent.scareSoundUrl);
   const canToggleDecorations = Boolean(isSeasonalActive && activeEvent?.effects?.decorationsEnabled && activeEvent.effects.decorationCount > 0);
   const decorationsVisible = Boolean(canToggleDecorations && decorationsPreference !== 'false');
   const canEnableMotion = Boolean(isSeasonalActive && activeEvent?.effects?.decorationsEnabled && activeEvent.effects.motionEnabled !== false && !reducedMotion);
   const motionEnabled = Boolean(canEnableMotion && motionPreference !== 'false');
   const scareEffectsEnabled = Boolean(canPlayScareSound && scarePreference === 'true');
+  const visualEffectsActive = Boolean(!isGameMode && decorationsVisible);
+  const visualMotionEnabled = Boolean(!isGameMode && motionEnabled);
 
   useEffect(() => {
     if (!mounted) return;
@@ -164,8 +170,19 @@ export const SeasonalThemeProvider: React.FC<{ activeEvent: SeasonalEvent | null
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!canPlayAmbientAudio && audio && !audio.paused) audio.pause();
-  }, [activeEvent?.id, activeEvent?.ambientAudioUrl, canPlayAmbientAudio]);
+    if (!canPlayAmbientAudioBase && audio && !audio.paused) audio.pause();
+  }, [activeEvent?.id, activeEvent?.ambientAudioUrl, canPlayAmbientAudioBase]);
+
+  useEffect(() => {
+    setAudioEnvironmentSuspended(isGameMode);
+    return () => setAudioEnvironmentSuspended(false);
+  }, [isGameMode]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return undefined;
+    return registerAudioEnvironmentMedia(audio);
+  }, [activeEvent?.ambientAudioUrl]);
 
   const toggleAmbientAudio = () => {
     const audio = audioRef.current;
@@ -245,7 +262,7 @@ export const SeasonalThemeProvider: React.FC<{ activeEvent: SeasonalEvent | null
         onPause={() => setPlayingEventId((current) => current === activeEvent.id ? '' : current)}
       />}
       {canPlayScareSound && <audio ref={scareSoundRef} src={activeEvent?.scareSoundUrl} preload="none" aria-hidden="true" className="hidden" />}
-      <SeasonalDecorations event={activeEvent} active={decorationsVisible} motionEnabled={motionEnabled} />
+      <SeasonalDecorations event={activeEvent} active={visualEffectsActive} motionEnabled={visualMotionEnabled} />
       {children}
     </SeasonalThemeContext.Provider>
   );
@@ -278,7 +295,7 @@ function SeasonalDecorations({ event, active, motionEnabled }: { event: Seasonal
           <span className="seasonal-blizzard-mist" />
         </div>
         <ChristmasSnowOverlay active={active} motionEnabled={motionEnabled} intensity={intensity} />
-        <ChristmasAmbientEvents active={active} motionEnabled={motionEnabled} />
+        <ChristmasAmbientEvents key={motionEnabled ? 'motion-on' : 'motion-off'} active={active} motionEnabled={motionEnabled} />
       </>
     );
   }

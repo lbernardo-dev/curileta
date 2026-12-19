@@ -1,57 +1,68 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { consumeRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit.server';
+import {
+  isValidDifficulty,
+  isValidGameKey,
+  parseScoreSubmission,
+  type ScoreDifficulty,
+  type ScoreGameKey,
+} from '@/features/games/scorePayload';
 
 export const runtime = 'nodejs';
 
-const VALID_GAMES = new Set([
-  'labyrinth',
-  'tracing',
-  'words',
-  'colors-numbers',
-  'geography',
-  'arcade',
-  'memory',
-  'music',
-  'pattern',
-  'shadows',
-  'catch',
-  'math-visual',
-]);
+const SCORE_COLUMNS = 'id, game_key, nickname, score, level, difficulty, stars, created_at';
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
+type SupabaseAdmin = ReturnType<typeof createSupabaseAdminClient>;
 
-function sanitizeNickname(raw: unknown): string {
-  if (typeof raw !== 'string') return 'Explorador';
-  const cleaned = raw.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ _-]/g, '').trim().slice(0, 24);
-  return cleaned.length >= 2 ? cleaned : 'Explorador';
+async function fetchTopScores(
+  supabase: SupabaseAdmin,
+  gameKey?: ScoreGameKey,
+  difficulty?: ScoreDifficulty,
+) {
+  let query = supabase
+    .from('game_scores')
+    .select(SCORE_COLUMNS)
+    .order('score', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(gameKey ? 10 : 30);
+
+  if (gameKey) query = query.eq('game_key', gameKey);
+  if (difficulty) query = query.eq('difficulty', difficulty);
+
+  return query;
 }
 
 export async function GET(request: NextRequest) {
-  const gameKey = request.nextUrl.searchParams.get('gameKey') || '';
-  if (gameKey && !VALID_GAMES.has(gameKey)) {
-    return NextResponse.json({ error: 'Juego no válido.' }, { status: 400 });
+  const gameKeyParam = request.nextUrl.searchParams.get('gameKey') || '';
+  const difficultyParam = request.nextUrl.searchParams.get('difficulty') || '';
+
+  let gameKey: ScoreGameKey | undefined;
+  if (gameKeyParam) {
+    if (!isValidGameKey(gameKeyParam)) {
+      return NextResponse.json({ error: 'Juego no válido.' }, { status: 400, headers: NO_STORE_HEADERS });
+    }
+    gameKey = gameKeyParam;
+  }
+
+  let difficulty: ScoreDifficulty | undefined;
+  if (difficultyParam) {
+    if (!isValidDifficulty(difficultyParam)) {
+      return NextResponse.json({ error: 'Dificultad no válida.' }, { status: 400, headers: NO_STORE_HEADERS });
+    }
+    difficulty = difficultyParam;
   }
 
   try {
     const supabase = createSupabaseAdminClient();
-    let query = supabase
-      .from('game_scores')
-      .select('id, game_key, nickname, score, level, created_at')
-      .order('score', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(gameKey ? 10 : 30);
-
-    if (gameKey) {
-      query = query.eq('game_key', gameKey);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await fetchTopScores(supabase, gameKey, difficulty);
     if (error) {
-      return NextResponse.json({ scores: [], storageAvailable: false }, { headers: { 'Cache-Control': 'no-store' } });
+      return NextResponse.json({ scores: [], storageAvailable: false }, { headers: NO_STORE_HEADERS });
     }
-    return NextResponse.json({ scores: data || [], storageAvailable: true }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ scores: data || [], storageAvailable: true }, { headers: NO_STORE_HEADERS });
   } catch {
-    return NextResponse.json({ scores: [], storageAvailable: false }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ scores: [], storageAvailable: false }, { headers: NO_STORE_HEADERS });
   }
 }
 
@@ -77,45 +88,90 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'Datos no válidos.' }, { status: 400 });
+    return NextResponse.json({ error: 'Datos no válidos.' }, { status: 400, headers: NO_STORE_HEADERS });
   }
 
-  const gameKey = typeof body.gameKey === 'string' ? body.gameKey : '';
-  const score = typeof body.score === 'number' && Number.isInteger(body.score) ? body.score : -1;
-  const level = typeof body.level === 'number' && Number.isInteger(body.level) ? body.level : 1;
-  const nickname = sanitizeNickname(body.nickname);
-
-  if (!VALID_GAMES.has(gameKey) || score < 0 || score > 100_000 || level < 1 || level > 50) {
-    return NextResponse.json({ error: 'Puntuación o juego no válido.' }, { status: 400 });
+  const parsed = parseScoreSubmission(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400, headers: NO_STORE_HEADERS });
   }
+  const submission = parsed.value;
 
   try {
     const supabase = createSupabaseAdminClient();
-    const { error } = await supabase.from('game_scores').insert({
-      game_key: gameKey,
-      nickname,
-      score,
-      level,
-    });
 
-    if (error) {
-      return NextResponse.json({ saved: false, storageAvailable: false }, { status: 200 });
+    if (submission.clientScoreId) {
+      const { data: existing, error: lookupError } = await supabase
+        .from('game_scores')
+        .select('id')
+        .eq('client_score_id', submission.clientScoreId)
+        .maybeSingle();
+
+      if (lookupError) {
+        return NextResponse.json(
+          { saved: false, storageAvailable: false, error: 'No se pudo guardar en el ranking.' },
+          { status: 503, headers: NO_STORE_HEADERS },
+        );
+      }
+      if (existing) {
+        const topScores = await fetchTopScores(supabase, submission.gameKey, submission.difficulty);
+        return NextResponse.json({
+          saved: true,
+          storageAvailable: true,
+          idempotent: true,
+          scores: topScores.data || [],
+        });
+      }
     }
 
-    const { data: topScores } = await supabase
-      .from('game_scores')
-      .select('id, game_key, nickname, score, level, created_at')
-      .eq('game_key', gameKey)
-      .order('score', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(10);
+    const { error: insertError } = await supabase.from('game_scores').insert({
+      game_key: submission.gameKey,
+      nickname: submission.nickname,
+      score: submission.score,
+      level: submission.level,
+      difficulty: submission.difficulty,
+      stars: submission.stars,
+      player_id: submission.playerId,
+      client_score_id: submission.clientScoreId,
+    });
 
-    return NextResponse.json({ saved: true, storageAvailable: true, scores: topScores || [] });
+    if (insertError) {
+      if (insertError.code === '23505' && submission.clientScoreId) {
+        const { data: existing } = await supabase
+          .from('game_scores')
+          .select('id')
+          .eq('client_score_id', submission.clientScoreId)
+          .maybeSingle();
+        if (existing) {
+          const topScores = await fetchTopScores(supabase, submission.gameKey, submission.difficulty);
+          return NextResponse.json({
+            saved: true,
+            storageAvailable: true,
+            idempotent: true,
+            scores: topScores.data || [],
+          });
+        }
+      }
+      return NextResponse.json(
+        { saved: false, storageAvailable: false, error: 'No se pudo guardar en el ranking.' },
+        { status: 503, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    const topScores = await fetchTopScores(supabase, submission.gameKey, submission.difficulty);
+    return NextResponse.json({
+      saved: true,
+      storageAvailable: true,
+      scores: topScores.data || [],
+    });
   } catch {
-    return NextResponse.json({ saved: false, storageAvailable: false }, { status: 200 });
+    return NextResponse.json(
+      { saved: false, storageAvailable: false, error: 'No se pudo guardar en el ranking.' },
+      { status: 503, headers: NO_STORE_HEADERS },
+    );
   }
 }

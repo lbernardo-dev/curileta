@@ -2,17 +2,11 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
 import { Eraser, Sparkles } from 'lucide-react';
+import { calculateLevelScore, calculateLevelStars } from './core/scoring';
+import type { GameComponentProps } from './core/types';
 import { playLevelUp, playSparkle } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface TracingGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-}
 
 interface TraceShape {
   label: string;
@@ -54,7 +48,15 @@ const TRACE_LEVELS: TraceShape[] = [
   { label: '8', titleEs: 'Desafío Final 8', titleEn: 'Final Challenge 8', points: [[0.5, 0.18], [0.7, 0.3], [0.5, 0.48], [0.28, 0.66], [0.5, 0.82], [0.72, 0.66], [0.5, 0.48], [0.3, 0.3], [0.5, 0.18]] },
 ];
 
-export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: TracingGameProps) {
+export function TracingGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  onLevelComplete,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const totalLevels = TRACE_LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
@@ -67,6 +69,10 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
   const userPathsRef = useRef<Array<Array<[number, number]>>>([]);
 
   const shape = TRACE_LEVELS[level - 1];
+
+  useEffect(() => {
+    onHudUpdate?.({ maxLives: 0, timeRemainingMs: null });
+  }, [onHudUpdate]);
 
   const getGuideCheckpoints = useCallback((width: number, height: number) => {
     const dense: Array<[number, number]> = [];
@@ -84,11 +90,19 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
   const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    const logicalSize = 440;
+    if (canvas.width !== logicalSize * dpr || canvas.height !== logicalSize * dpr) {
+      canvas.width = logicalSize * dpr;
+      canvas.height = logicalSize * dpr;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const w = canvas.width;
-    const h = canvas.height;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const w = logicalSize;
+    const h = logicalSize;
     ctx.clearRect(0, 0, w, h);
 
     // Dotted guide path
@@ -143,6 +157,7 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
       });
       ctx.stroke();
     }
+    ctx.restore();
   }, [shape, getGuideCheckpoints]);
 
   const resetTrace = useCallback((targetLevel: number) => {
@@ -159,6 +174,7 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (e.key.toLowerCase() === 'r') resetTrace(level);
@@ -166,14 +182,15 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [level, completed, totalLevels, resetTrace]);
+  }, [level, completed, totalLevels, resetTrace, paused]);
 
   const handlePointer = (clientX: number, clientY: number, isStart = false) => {
     const canvas = canvasRef.current;
-    if (!canvas || completed) return;
+    if (!canvas || completed || paused) return;
     const rect = canvas.getBoundingClientRect();
-    const x = ((clientX - rect.left) / rect.width) * canvas.width;
-    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+    const logicalSize = 440;
+    const x = ((clientX - rect.left) / rect.width) * logicalSize;
+    const y = ((clientY - rect.top) / rect.height) * logicalSize;
 
     if (isStart) {
       userPathsRef.current.push([[x, y]]);
@@ -182,10 +199,11 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
       if (currentStroke) currentStroke.push([x, y]);
     }
 
-    const checkpoints = getGuideCheckpoints(canvas.width, canvas.height);
+    const checkpoints = getGuideCheckpoints(logicalSize, logicalSize);
     const prevPct = Math.round((hitIndicesRef.current.size / checkpoints.length) * 100);
-    const hitRadius = level >= totalLevels - 1 ? 24 : 36;
-    const goalPct = level >= totalLevels - 1 ? 92 : 80;
+    const baseRadius = difficulty === 'explorer' ? 44 : difficulty === 'adventurer' ? 34 : 26;
+    const hitRadius = level >= totalLevels - 1 ? Math.max(22, baseRadius - 6) : baseRadius;
+    const goalPct = difficulty === 'explorer' ? 72 : difficulty === 'adventurer' ? 82 : 90;
     let newlyHit = false;
     checkpoints.forEach(([cx, cy], idx) => {
       if (Math.hypot(x - cx, y - cy) < hitRadius && !hitIndicesRef.current.has(idx)) {
@@ -201,12 +219,46 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
       if (pct >= goalPct && !completed) {
         setCompleted(true);
         playLevelUp();
-        onLevelComplete(level, 3, level * 110 + 90);
+        const stars = calculateLevelStars({ mistakes: 0, difficulty, bonusCompleted: pct >= 90 });
+        const scoreEarned = calculateLevelScore({
+          level,
+          basePoints: 110,
+          mistakes: 0,
+          bonusObjectives: pct >= 90 ? 1 : 0,
+          difficulty,
+        });
+        onLevelComplete(level, stars, scoreEarned);
       }
     }
 
     drawCanvas();
   };
+
+  const advanceAccessibleStep = useCallback(() => {
+    if (completed || paused) return;
+    const logicalSize = 440;
+    const checkpoints = getGuideCheckpoints(logicalSize, logicalSize);
+    const stepSize = Math.max(2, Math.ceil(checkpoints.length / 6));
+    let added = 0;
+    for (let i = 0; i < checkpoints.length && added < stepSize; i++) {
+      if (!hitIndicesRef.current.has(i)) {
+        hitIndicesRef.current.add(i);
+        added += 1;
+      }
+    }
+    const pct = Math.min(100, Math.round((hitIndicesRef.current.size / checkpoints.length) * 100));
+    setProgressPct(pct);
+    playSparkle();
+    const goalPct = difficulty === 'explorer' ? 72 : difficulty === 'adventurer' ? 82 : 90;
+    if (pct >= goalPct && !completed) {
+      setCompleted(true);
+      playLevelUp();
+      const stars = calculateLevelStars({ mistakes: 0, difficulty, bonusCompleted: pct >= 90 });
+      const scoreEarned = calculateLevelScore({ level, basePoints: 110, difficulty });
+      onLevelComplete(level, stars, scoreEarned);
+    }
+    drawCanvas();
+  }, [completed, difficulty, drawCanvas, getGuideCheckpoints, level, onLevelComplete, paused]);
 
   return (
     <div className="space-y-5">
@@ -274,7 +326,16 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
               if (!isDrawingRef.current) return;
               handlePointer(e.clientX, e.clientY, false);
             }}
-            onPointerUp={() => {
+            onPointerUp={(e) => {
+              isDrawingRef.current = false;
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              }
+            }}
+            onPointerCancel={() => {
+              isDrawingRef.current = false;
+            }}
+            onLostPointerCapture={() => {
               isDrawingRef.current = false;
             }}
             className="h-auto w-full touch-none rounded-xl bg-[#091913] cursor-crosshair"
@@ -306,8 +367,17 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
 
           <button
             type="button"
+            onClick={advanceAccessibleStep}
+            disabled={completed}
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
+          >
+            {isEn ? 'Trace next step' : 'Trazar siguiente tramo'}
+          </button>
+
+          <button
+            type="button"
             onClick={() => resetTrace(level)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
           >
             <Eraser className="h-3.5 w-3.5" />
             {isEn ? 'Clear & retry' : 'Borrar y repetir'}

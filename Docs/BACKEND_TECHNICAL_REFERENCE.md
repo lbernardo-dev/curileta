@@ -1391,3 +1391,112 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - Ramas PR antiguas bloqueadas: #4 (TypeScript 7.0.2 incompatible con `typescript-eslint`), #2 (Tailwind 4.3.3 requiere migración real de config/CSS/PostCSS).
 - No reescritura de historial, no `git push --force`, fusión por PR en fast-forward tras CI verde y despliegue Vercel Production verificado.
 
+## 61. Plataforma de juegos v2: persistencia fiable, idempotencia y táctil (Fase 2)
+
+### Alcance y funcionamiento
+- **Progreso local versionado (`apps/web/src/features/games/gameProgress.ts`):**
+  - Nueva clave `curileta-games-progress-v2` con esquema `version: 2`, `playerId` anónimo estable (`pl_` + UUID), `nickname`, `audioMuted`, 12 juegos con `difficulty` y cola `pendingScores`.
+  - Migración automática desde `curileta-games-progress-v1`; se conservan apodo, niveles, estrellas y récords, se validan rangos y números, y se elimina la clave v1 solo tras confirmar la escritura v2.
+  - Los datos corruptos se copian a `curileta-games-progress-recovery` antes de recuperar un perfil limpio. `saveGamesProgress` relee la clave para confirmar la escritura y devuelve errores tipados (`quota`, `unavailable`, `verification-failed`) en lugar de silenciarlos.
+  - El silencio y el apodo se guardan de forma síncrona mediante un ref interno; la interfaz solo muestra "Guardado en este dispositivo" cuando `localStorage` confirma la escritura y ofrece reintento visible si falla.
+- **Puntuaciones idempotentes (`apps/web/src/app/api/games/scores/route.ts`, `apps/web/src/features/games/scorePayload.ts`):**
+  - `POST /api/games/scores` admite el formato antiguo y campos aditivos `playerId`, `clientScoreId`, `difficulty` y `stars`. `clientScoreId` es único: un reintento devuelve `saved: true, idempotent: true` sin insertar otra fila.
+  - Los errores de base de datos responden `503` con `saved: false, storageAvailable: false`; el cliente mantiene la puntuación en cola local y solo muestra éxito si el servidor confirma `saved: true`. Los reintentos se disparan al completar nivel, al recuperar conexión y desde el botón manual.
+  - `GET /api/games/scores` filtra por `gameKey` y, opcionalmente, `difficulty`; nunca expone `player_id` ni `client_score_id`.
+  - Se mantiene el rate limit `games:scores:post` (30/min, `memory`).
+- **Esquema (`supabase/migrations/20261219010000_game_platform_v2.sql`):**
+  - Amplía el `CHECK` de `game_scores.game_key` a los 12 juegos (antes solo 6, causa de fallos de inserción en los juegos añadidos después).
+  - Añade de forma aditiva `player_id`, `client_score_id`, `difficulty` (por defecto `explorer`) y `stars` (0–3), con restricciones, índice único parcial de idempotencia e índice de clasificación por juego/dificultad. No elimina ni reescribe filas existentes.
+- **Táctil, scroll y limpieza (`apps/web/src/app/globals.css`, juegos):**
+  - Clase `.game-surface` aplicada solo a la sección del juego activo: `user-select: none`, `-webkit-touch-callout: none`, `overscroll-behavior: contain` y `touch-action: manipulation`. Los campos de texto dentro de la superficie conservan selección y el zoom global no se desactiva.
+  - Objetivos interactivos dentro de `.game-surface` con mínimo 48×48 px.
+  - `TracingGame` y `CatchGame` liberan captura y reaccionan a `pointercancel`/`lostpointercapture`; `MemoryGame` y `MusicSimonGame` limpian sus temporizadores al reiniciar o desmontar.
+- **Manifiesto:** `apps/web/src/lib/installer-manifest.ts` actualiza `SCHEMA_VERSION = '20261219010000'`; `game_scores` ya figuraba en `BACKUP_TABLES` y en `requiredTables`.
+
+### Archivos afectados
+- **Nuevos:** `supabase/migrations/20261219010000_game_platform_v2.sql`, `apps/web/src/features/games/scorePayload.ts`, `apps/web/tests/game-progress.test.mjs`, `apps/web/tests/game-score-payload.test.mjs`, `Docs/game-platform-audit.md`.
+- **Modificados:** `apps/web/src/features/games/gameProgress.ts`, `apps/web/src/features/games/GamesHub.tsx`, `apps/web/src/app/api/games/scores/route.ts`, `apps/web/src/app/globals.css`, `apps/web/src/features/games/MemoryGame.tsx`, `apps/web/src/features/games/MusicSimonGame.tsx`, `apps/web/src/features/games/TracingGame.tsx`, `apps/web/src/features/games/CatchGame.tsx`, `apps/web/src/lib/installer-manifest.ts`, `Docs/BACKEND_TECHNICAL_REFERENCE.md`.
+
+### Estado comprobado y limitaciones
+- Código presente localmente. La migración `20261219010000_game_platform_v2.sql` **no se ha aplicado** a Supabase Production desde esta tarea; debe ejecutarse (`supabase db push --linked`) antes de desplegar la API nueva.
+- Hasta aplicarla, la API puede recibir `503` al insertar columnas nuevas; el cliente conservará las puntuaciones en cola local sin mostrar éxito falso.
+- Verificación local de esta fase: `npm test` (66/66, 9 suites), `npm run typecheck --workspace=apps/web`, `npm run lint --workspace=apps/web` y `npm run build --workspace=apps/web` (142 páginas, 3 avisos preexistentes de `installer/schema`) ejecutados el 19 de diciembre de 2026 con resultado correcto. Sin prueba en dispositivo móvil físico ni despliegue.
+- Las fases 3–10 del plan (modo juego global, motor compartido, mejoras de juegos, centro de juegos, gamificación, QA e2e y documentación final) siguen pendientes.
+
+## 62. Modo juego inmersivo, suspensión de efectos y audio (Fase 3)
+
+### Alcance y funcionamiento
+- **Modo de experiencia (`apps/web/src/providers/experience-mode.ts`, `ExperienceModeProvider.tsx`):**
+  - Deriva `browsing | game` de `usePathname()` cuando la ruta coincide con `/(es|en)/juegos/[gameId]`; expone `mode`, `isGameMode` y `routeGameId`.
+  - Publica `data-experience-mode` en `<html>` y lo limpia al desmontar. El contexto tiene valor por defecto `browsing`, por lo que `LocalizedNotFound` y otros árboles fuera del layout siguen funcionando sin provider.
+  - Integrado en `apps/web/src/app/[locale]/layout.tsx` envolviendo a `SeasonalThemeProvider`.
+- **Chrome del sitio (`apps/web/src/components/ExperienceChrome.tsx`):**
+  - En modo juego oculta `Header` y `Footer` desde React (sin manipulación DOM por parte de los juegos) y conserva el enlace de salto a `#main-content`. En navegación normal mantiene el layout existente.
+- **Suspensión y restauración de efectos/audio:**
+  - `SeasonalThemeProvider` sigue aplicando el tema y la paleta, pero desactiva `SeasonalDecorations` (nieve, trineo, muñecos, efectos) mientras `isGameMode` es true, sin borrar las preferencias del usuario.
+  - `apps/web/src/lib/audioManager.ts` centraliza los buses `interface`, `effects` y `ambient`. Al entrar en modo juego se suspende el entorno: los medios ambientales registrados se pausan recordando cuáles estaban reproduciéndose; al salir se reanuda solo lo que estaba activo. Los medios con `restoreOnUnsuspend: false` (por ejemplo el audio de Papá Noel) no se reanudan solos.
+  - `ChristmasAmbientEvents` cancela sus timers y pausa/libera su instancia de `Audio` al desmontarse o desactivarse. `SeasonalThemeProvider` bloquea `toggleAmbientAudio` y el sonido de susto durante la partida y registra los `<audio>` ambientales en el gestor.
+  - `gameAudio.ts` usa los buses `interface`/`effects`; `setGameAudioMuted` mantiene el silencio persistente de la partida sin silenciar el bus ambiental fuera del juego.
+- **Partida inmersiva (`apps/web/src/app/[locale]/juegos/[gameId]/page.tsx`, `apps/web/src/features/games/ImmersiveGamePlayer.tsx`, `gameCatalog.ts`, `useGamesProgress.ts`):**
+  - Ruta dinámica por juego con validación de locale y `gameId` (los 12 juegos de `GAME_KEYS`), `generateMetadata` por idioma y `notFound()` para identificadores inválidos.
+  - Carga diferida con `next/dynamic` por juego para no incluir los 12 juegos en el centro ni en la carga inicial.
+  - HUD con título, nivel desbloqueado, estrellas, récord, silencio persistente, pantalla completa (cuando el navegador la soporta), dificultad y reintento de puntuaciones pendientes. Reutiliza la persistencia v2 y la cola idempotente de Fase 2.
+  - Pausa real: detiene el bucle `requestAnimationFrame` de `ArcadeFlightGame`/`CatchGame`, los temporizadores de `MusicSimonGame`, la entrada de teclado/pointer y los timeouts de `MemoryGame`; se activa con el botón o `Escape`, se bloquea la interacción del juego con `inert`/`aria-hidden` y se activa automáticamente al ocultar la pestaña. El diálogo de pausa permite continuar o volver a `/[locale]/juegos`.
+  - Al desmontar sale de pantalla completa si estaba activa. La celebración final reutiliza `ConfettiCelebration`.
+- **Centro de juegos y SEO:**
+  - `GamesHub` mantiene el juego inline y añade enlaces directos a la partida inmersiva desde cada tarjeta (botón de reproducción con etiqueta accesible de 48 px) y un botón "Jugar en modo inmersivo" para el juego activo.
+  - `apps/web/src/app/sitemap.ts` incluye las 12 rutas `/[locale]/juegos/[gameId]` con alternates es/en.
+
+### Archivos afectados
+- **Nuevos:** `apps/web/src/providers/experience-mode.ts`, `apps/web/src/providers/ExperienceModeProvider.tsx`, `apps/web/src/components/ExperienceChrome.tsx`, `apps/web/src/lib/audioManager.ts`, `apps/web/src/features/games/gameCatalog.ts`, `apps/web/src/features/games/useGamesProgress.ts`, `apps/web/src/features/games/ImmersiveGamePlayer.tsx`, `apps/web/src/app/[locale]/juegos/[gameId]/page.tsx`, `apps/web/tests/game-experience-mode.test.mjs`.
+- **Modificados:** `apps/web/src/app/[locale]/layout.tsx`, `apps/web/src/providers/SeasonalThemeProvider.tsx`, `apps/web/src/components/ChristmasAmbientEvents.tsx`, `apps/web/src/features/games/gameAudio.ts`, `apps/web/src/features/games/GamesHub.tsx`, `apps/web/src/app/sitemap.ts`, los 12 juegos (`LabyrinthGame`, `TracingGame`, `WordSentenceGame`, `ColorsNumbersGame`, `GeographyGame`, `ArcadeFlightGame`, `MemoryGame`, `MusicSimonGame`, `PatternGame`, `ShadowsGame`, `CatchGame`, `MathVisualGame`) para aceptar `paused`, y `Docs/BACKEND_TECHNICAL_REFERENCE.md`.
+- **Esquema y configuración:** sin migraciones nuevas, sin cambios en `supabase/migrations`, sin variables de entorno nuevas y sin cambios en `installer-manifest.ts` (sigue vigente `SCHEMA_VERSION = '20261219010000'` y la migración de Fase 2 continúa pendiente de aplicar en Supabase Production).
+
+### Verificación
+- `npm test` ✅ (69/69, 9 suites; incluye `game-experience-mode.test.mjs` con 3 pruebas nuevas).
+- `npm run typecheck --workspace=apps/web` ✅.
+- `npm run lint --workspace=apps/web` ✅ (sin errores ni avisos).
+- `npm run build --workspace=apps/web` ✅ (142 páginas, 3 avisos preexistentes de tracing de `api/installer/schema/route.ts`; nueva ruta `/[locale]/juegos/[gameId]`).
+- Smoke local con `next start` en el puerto 3101: `/es/juegos` 200, `/es/juegos/labyrinth` 200 con raíz inmersiva, `/en/juegos/math-visual` 200 con título "Forest Scale | Curileta Games", `/es/juegos/not-a-game` 404 y `/sitemap.xml` 200 con las 12 rutas de juego por idioma.
+
+### Estado comprobado y limitaciones
+- Código presente localmente y verificado con pruebas, typecheck, lint, build y smoke HTTP. No se ha probado en dispositivo móvil físico ni con Playwright (previsto para Fase 9).
+- La reanudación automática del audio ambiental al salir del modo juego puede ser bloqueada por políticas de autoplay del navegador si no hay un gesto reciente; en ese caso el usuario puede reactivarlo desde el control habitual.
+- Las mejoras de contenido/dificultad de los 12 juegos, el motor de sesión compartido, el rediseño del centro de juegos, la gamificación y el banner de colaboración siguen planificados en las fases 4–10. No se ha desplegado en producción.
+
+## 56. Plataforma de juegos — Motor compartido, Centro de juegos, Logros y Banner configurable (Fases 4–8)
+
+### Resumen de cambios
+- **Módulos compartidos (`apps/web/src/features/games/core/`):**
+  - `seededRandom.ts`: PRNG Mulberry32, hash FNV-1a y `shuffleWithRng`.
+  - `difficulty.ts`: perfiles `explorer` (5 vidas, sin tiempo, pistas activas, `1.0x`), `adventurer` (3 vidas, tiempo activo, `1.25x`) y `expert` (2 vidas, tiempo estricto, `1.5x`), más sugerencia adaptativa suave (`suggestDifficultyAdjustment`).
+  - `scoring.ts`: cálculo unificado de puntuación (`calculateLevelScore`) y estrellas (`calculateLevelStars`).
+  - `timer.ts`: `GameTimer` basado en timestamps con pausa, reanudación, reinicio y formato `m:ss`.
+  - `achievements.ts`: 10 logros reutilizables evaluados sobre `GamesProgressState`.
+  - `daily.ts`: desafío diario opcional determinista por fecha local, sin rachas ni penalización por ausencia.
+  - `partnerBanner.ts`: configuración `PARTNER_BANNER_CONFIG` activada de forma discreta para **JuegaLindo.com** (`placement: 'hub-footer'`, logo en `apps/web/public/images/partners/juegalindo-logo.png`, URL `https://juegalindo.com`), con validación estricta HTTPS (`isSafePartnerUrl`) y filtro por fechas/idioma (`shouldShowPartnerBanner`).
+  - `types.ts` y `useGameSession.ts`: contrato común `GameComponentProps` y hook de sesión compartido (vidas, temporizador por dificultad, errores, puntuación y estrellas) integrado en los 12 juegos.
+  - `album.ts`: catálogo de 12 cromos oficiales de Curileta y sus amigos desbloqueables por estrellas (`CURILETA_ALBUM_CARDS`, `getUnlockedAlbumCards`).
+- **Persistencia ampliada (`gameProgress.ts`, `useGamesProgress.ts`):**
+  - Campos aditivos compatibles con v1 y v2: `autoAdvance` (boolean, por defecto `true`), `favorites` (`GameKey[]`), `lastPlayed` (`GameKey[]`, máx. 6) y `seenGuides` (`GameKey[]`).
+  - Sin cambios en la tabla `public.game_scores`, sin nuevas migraciones SQL ni variables de entorno.
+- **Centro de juegos (`GamesHub.tsx`, `AdventureMapSection.tsx`, `CuriletaAlbumSection.tsx`):**
+  - Eliminados los 12 imports estáticos de juegos (bundle de `/[locale]/juegos` significativamente más ligero; cada juego se carga dinámicamente en `/[locale]/juegos/[gameId]`).
+  - Unificado sobre `useGamesProgress()` y `GAME_CATALOG`.
+  - Incorpora perfil con apodo local, desafío opcional del día, bloque "Continuar jugando", Mapa de Aventuras de 8 mundos, Álbum de Cromos de Curileta, banner configurable `PartnerBanner`, filtros por categoría y favoritos, modal de logros, panel para familias (progreso por habilidad y ajustes locales de sonido/avance automático) y tabla pública de puntuaciones con reintento de cola.
+- **Partida inmersiva y 12 juegos (`ImmersiveGamePlayer.tsx`, `LevelCompleteToast.tsx`, `*Game.tsx`):**
+  - HUD unificado con corazones (vidas), temporizador por dificultad, estrellas, récord, silencio, pantalla completa y pausa (`Escape` / cambio de pestaña).
+  - Pantalla positiva de nivel fallido (`levelFailed`) con reintento inmediato sin pérdida de progreso previo.
+  - Barra inferior fija sin scroll (`LevelCompleteToast`) al completar un nivel, con estrellas, puntos, logro recién desbloqueado, botón inmediato de siguiente nivel y cuenta atrás automática configurable de 3 s.
+  - Los 12 juegos usan `core/difficulty.ts`, `core/scoring.ts`, `core/seededRandom.ts` y `useGameSession` (cuando aplica); `TracingGame` añade escalado DPR y tramo accesible, y `GeographyGame` añade radar/mapa SVG simplificado por región.
+  - Textos base de juegos añadidos a `packages/i18n/src/messages/{es,en}.json` (`games.*`).
+- **Documentación añadida:** `Docs/game-platform-architecture.md`, `Docs/game-platform-configuration.md`, `Docs/game-platform-testing.md` y `Docs/game-platform-development.md`.
+
+### Verificación
+- `npm test` ✅ (78/78, 9 suites; incluye `apps/web/tests/game-core.test.mjs`).
+- `npm run typecheck` ✅ (todos los workspaces).
+- `npm run lint --workspace=apps/web` ✅ (0 errores).
+- `npm run build --workspace=apps/web` ✅.
+- Pendiente: validación en dispositivos físicos móviles; la migración `20261219010000` ya figura aplicada en la base remota enlazada (`supabase migration list`).
+- Estado: rama `feat/game-platform-v2` subida a `origin`; despliegue a producción pendiente de publicación manual.
+

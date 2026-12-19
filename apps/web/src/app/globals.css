@@ -1148,3 +1148,33 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
 .animate-reindeer-gallop-alt {
   animation: reindeer-gallop 0.45s ease-in-out -0.22s infinite;
 }
+
+/* Scoped game interaction surface: prevents accidental text selection and scroll chaining
+   only inside active games. Inputs keep text selection and global pinch zoom stays enabled. */
+.game-surface {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior: contain;
+}
+
+.game-surface img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.game-surface input,
+.game-surface textarea,
+.game-surface [contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.game-surface :is(button, [role='button'], a) {
+  min-height: 48px;
+  min-width: 48px;
+  touch-action: manipulation;
+}

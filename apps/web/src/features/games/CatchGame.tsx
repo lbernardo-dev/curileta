@@ -1,37 +1,54 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { getDifficultyProfile } from './core/difficulty';
+import { calculateLevelScore, calculateLevelStars } from './core/scoring';
+import { createSeededRandom, hashStringToSeed } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
 import { playError, playLevelUp, playSparkle } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface CatchGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-}
 
 const TOTAL_LEVELS = 18;
 const CANVAS_W = 760;
 const CANVAS_H = 380;
 
-export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: CatchGameProps) {
+export function CatchGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
+  const profile = useMemo(() => getDifficultyProfile(difficulty), [difficulty]);
+  const maxLives = profile.lives;
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
   const [caught, setCaught] = useState(0);
-  const [lives, setLives] = useState(3);
+  const [lives, setLives] = useState(maxLives);
   const targetCount = level >= TOTAL_LEVELS - 1 ? 14 + level : 6 + level;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const avatarImgRef = useRef<HTMLImageElement | null>(null);
   const onLevelCompleteRef = useRef(onLevelComplete);
+  const onLevelFailRef = useRef(onLevelFail);
+  const onHudUpdateRef = useRef(onHudUpdate);
+  const rngRef = useRef(createSeededRandom(seed ?? hashStringToSeed(`catch:${initialLevel}:${difficulty}`)));
 
   useEffect(() => {
     onLevelCompleteRef.current = onLevelComplete;
-  }, [onLevelComplete]);
+    onLevelFailRef.current = onLevelFail;
+    onHudUpdateRef.current = onHudUpdate;
+  }, [onLevelComplete, onLevelFail, onHudUpdate]);
+
+  useEffect(() => {
+    onHudUpdateRef.current?.({ lives, maxLives, timeRemainingMs: null });
+  }, [lives, maxLives]);
 
   useEffect(() => {
     const img = new window.Image();
@@ -45,14 +62,15 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
     items: [] as Array<{ x: number; y: number; vy: number; kind: 'good' | 'bad'; icon: string; taken?: boolean }>,
     spawnClock: 0,
     score: 0,
-    lives: 3,
+    lives: maxLives,
     running: false,
   });
 
   const startLevel = useCallback((lvl: number) => {
+    rngRef.current = createSeededRandom(seed ?? hashStringToSeed(`catch:${lvl}:${difficulty}`));
     setLevel(lvl);
     setCaught(0);
-    setLives(3);
+    setLives(maxLives);
     setStatus('playing');
     stateRef.current = {
       playerX: CANVAS_W / 2,
@@ -60,13 +78,14 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
       items: [],
       spawnClock: 25,
       score: 0,
-      lives: 3,
+      lives: maxLives,
       running: true,
     };
-  }, []);
+  }, [difficulty, maxLives, seed]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -92,6 +111,10 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
+      if (paused) {
+        stateRef.current.moveDir = 0;
+        return;
+      }
       if ((e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') && stateRef.current.moveDir === -1) {
         stateRef.current.moveDir = 0;
       } else if ((e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') && stateRef.current.moveDir === 1) {
@@ -105,10 +128,11 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [status, level, startLevel]);
+  }, [status, level, startLevel, paused]);
 
   useEffect(() => {
-    if (status !== 'playing') return;
+    if (status !== 'playing' || paused) return;
+    stateRef.current.moveDir = 0;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -118,8 +142,8 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
     let lastTime = performance.now();
     const isHardFinal = level >= TOTAL_LEVELS - 1;
     const goal = isHardFinal ? 14 + level : 6 + level;
-    const spawnInterval = isHardFinal ? 20 : Math.max(24, 48 - level * 1.4);
-    const baseFallSpeed = isHardFinal ? 4.4 : 2.1 + level * 0.14;
+    const spawnInterval = Math.max(16, Math.round((isHardFinal ? 20 : Math.max(24, 48 - level * 1.4)) / profile.speedMultiplier));
+    const baseFallSpeed = (isHardFinal ? 4.4 : 2.1 + level * 0.14) * profile.speedMultiplier;
     const badChance = isHardFinal ? 0.42 : Math.min(0.32, 0.15 + level * 0.01);
 
     const tick = (now: number) => {
@@ -135,14 +159,14 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
       s.spawnClock += dt;
       if (s.spawnClock >= spawnInterval) {
         s.spawnClock = 0;
-        const isBad = Math.random() < badChance;
+        const isBad = rngRef.current() < badChance;
         const goodIcons = ['🍎', '⭐', '📮', '🍓'];
         s.items.push({
-          x: 40 + Math.random() * (CANVAS_W - 80),
+          x: 40 + rngRef.current() * (CANVAS_W - 80),
           y: -24,
-          vy: baseFallSpeed + Math.random() * 1.1,
+          vy: baseFallSpeed + rngRef.current() * 1.1,
           kind: isBad ? 'bad' : 'good',
-          icon: isBad ? '🪨' : goodIcons[Math.floor(Math.random() * goodIcons.length)],
+          icon: isBad ? '🪨' : goodIcons[Math.floor(rngRef.current() * goodIcons.length)],
         });
       }
 
@@ -178,7 +202,20 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
               s.running = false;
               setStatus('won');
               playLevelUp();
-              onLevelCompleteRef.current(level, s.lives >= 3 ? 3 : s.lives === 2 ? 2 : 1, level * 120 + s.score * 25 + s.lives * 30);
+              const mistakes = Math.max(0, maxLives - s.lives);
+              const earnedStars = calculateLevelStars({
+                mistakes,
+                difficulty,
+                bonusCompleted: s.lives === maxLives,
+              });
+              const scoreEarned = calculateLevelScore({
+                level,
+                basePoints: 120,
+                mistakes,
+                bonusObjectives: s.lives,
+                difficulty,
+              });
+              onLevelCompleteRef.current(level, earnedStars, scoreEarned);
               return;
             }
           } else {
@@ -188,6 +225,7 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
             if (s.lives <= 0) {
               s.running = false;
               setStatus('lost');
+              onLevelFailRef.current?.('lives');
               return;
             }
           }
@@ -220,7 +258,7 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [status, level]);
+  }, [difficulty, level, maxLives, paused, profile.speedMultiplier, status]);
 
   const moveWithPointer = (clientX: number) => {
     const canvas = canvasRef.current;
@@ -228,6 +266,18 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
     const rect = canvas.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * CANVAS_W;
     stateRef.current.playerX = Math.max(36, Math.min(CANVAS_W - 36, x));
+  };
+
+  const beginDirection = (direction: -1 | 1, event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    stateRef.current.moveDir = direction;
+  };
+
+  const endDirection = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    stateRef.current.moveDir = 0;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   };
 
   return (
@@ -286,34 +336,49 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
-          onPointerDown={(e) => moveWithPointer(e.clientX)}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            moveWithPointer(e.clientX);
+          }}
           onPointerMove={(e) => {
             if (e.buttons > 0 || e.pointerType === 'touch') moveWithPointer(e.clientX);
+          }}
+          onPointerUp={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+          }}
+          onPointerCancel={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
           }}
           className="h-auto w-full touch-none cursor-ew-resize select-none"
         />
 
         {status === 'playing' && (
-          <div className="flex items-center justify-center gap-4 border-t border-white/10 bg-[#091913] p-3">
+          <div className="flex items-center justify-center gap-3 border-t border-white/10 bg-[#091913] p-3.5 sm:gap-5">
             <button
               type="button"
-              onPointerDown={() => { stateRef.current.moveDir = -1; }}
-              onPointerUp={() => { stateRef.current.moveDir = 0; }}
-              onPointerLeave={() => { stateRef.current.moveDir = 0; }}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 active:scale-95"
+              onPointerDown={(e) => beginDirection(-1, e)}
+              onPointerUp={endDirection}
+              onPointerCancel={endDirection}
+              onLostPointerCapture={() => { stateRef.current.moveDir = 0; }}
+              className="inline-flex min-h-16 flex-1 max-w-52 items-center justify-center gap-2.5 rounded-2xl border-2 border-emerald-300/40 bg-emerald-500 px-6 text-base font-bold text-slate-950 shadow-lg transition hover:bg-emerald-400 active:scale-95"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               {isEn ? 'Left' : 'Izquierda'}
             </button>
             <button
               type="button"
-              onPointerDown={() => { stateRef.current.moveDir = 1; }}
-              onPointerUp={() => { stateRef.current.moveDir = 0; }}
-              onPointerLeave={() => { stateRef.current.moveDir = 0; }}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950 active:scale-95"
+              onPointerDown={(e) => beginDirection(1, e)}
+              onPointerUp={endDirection}
+              onPointerCancel={endDirection}
+              onLostPointerCapture={() => { stateRef.current.moveDir = 0; }}
+              className="inline-flex min-h-16 flex-1 max-w-52 items-center justify-center gap-2.5 rounded-2xl border-2 border-emerald-300/40 bg-emerald-500 px-6 text-base font-bold text-slate-950 shadow-lg transition hover:bg-emerald-400 active:scale-95"
             >
               {isEn ? 'Right' : 'Derecha'}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-6 w-6 stroke-[2.5]" />
             </button>
           </div>
         )}

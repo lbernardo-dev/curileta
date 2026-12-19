@@ -2,17 +2,12 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, Sparkles, Star } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playLevelUp, playSparkle, playTap } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface LabyrinthGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-}
 
 interface MazeLevelData {
   size: number;
@@ -22,24 +17,15 @@ interface MazeLevelData {
 
 const LEVEL_SIZES = [7, 7, 9, 9, 11, 11, 11, 13, 13, 13, 15, 15, 15, 17, 17, 19, 23, 25];
 
-function seededRandom(seed: number) {
-  let s = seed % 2147483647;
-  if (s <= 0) s += 2147483646;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
-
-function generateMaze(level: number): MazeLevelData {
+function generateMaze(level: number, seed: number): MazeLevelData {
   const size = LEVEL_SIZES[Math.min(level - 1, LEVEL_SIZES.length - 1)];
-  const rand = seededRandom(level * 9173 + 41);
+  const rand = createSeededRandom(seed);
   const grid = Array.from({ length: size }, () => Array(size).fill(1));
   const dirs = [[0, 2], [2, 0], [0, -2], [-2, 0]];
 
   function carve(r: number, c: number) {
     grid[r][c] = 0;
-    const shuffled = [...dirs].sort(() => rand() - 0.5);
+    const shuffled = shuffleWithRng(dirs, rand);
     for (const [dr, dc] of shuffled) {
       const nr = r + dr;
       const nc = c + dc;
@@ -73,23 +59,50 @@ function generateMaze(level: number): MazeLevelData {
   return { size, grid, stars };
 }
 
-export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: LabyrinthGameProps) {
+export function LabyrinthGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVEL_SIZES.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
-  const maze = useMemo(() => generateMaze(level), [level]);
+  const [attempt, setAttempt] = useState(0);
+  const mazeSeed = seed ?? hashStringToSeed(`labyrinth:${level}:${difficulty}:${attempt}`);
+  const maze = useMemo(() => generateMaze(level, mazeSeed), [level, mazeSeed]);
   const [pos, setPos] = useState({ r: 1, c: 1 });
   const [collectedStars, setCollectedStars] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
   const [won, setWon] = useState(false);
 
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    baseTimeSeconds: Math.min(180, 45 + level * 6),
+    supportsTimer: true,
+    supportsLives: false,
+    finished: won,
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
+
   const resetLevel = useCallback((targetLevel: number) => {
     setLevel(targetLevel);
+    setAttempt((a) => a + 1);
     setPos({ r: 1, c: 1 });
     setCollectedStars([]);
     setMoves(0);
     setWon(false);
-  }, []);
+    session.resetSession();
+  }, [session]);
 
   const moveBy = useCallback(
     (dr: number, dc: number) => {
@@ -115,12 +128,14 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
       if (nr === maze.size - 2 && nc === maze.size - 2) {
         setWon(true);
         playLevelUp();
-        const earnedStars = nextStars.length >= maze.stars.length ? 3 : nextStars.length >= 1 ? 2 : 1;
-        const score = level * 120 + nextStars.length * 50 + Math.max(20, 120 - nextMoves);
-        onLevelComplete(level, earnedStars, score);
+        session.finishLevel({
+          basePoints: 120,
+          bonusObjectives: nextStars.length,
+          bonusCompleted: nextStars.length >= maze.stars.length,
+        });
       }
     },
-    [won, pos, maze, moves, collectedStars, level, onLevelComplete],
+    [won, pos, maze, moves, collectedStars, session],
   );
 
   const moveToStraightCell = useCallback(
@@ -166,16 +181,19 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
       if (r === maze.size - 2 && c === maze.size - 2) {
         setWon(true);
         playLevelUp();
-        const earnedStars = nextStars.length >= maze.stars.length ? 3 : nextStars.length >= 1 ? 2 : 1;
-        const score = level * 120 + nextStars.length * 50 + Math.max(20, 120 - nextMoves);
-        onLevelComplete(level, earnedStars, score);
+        session.finishLevel({
+          basePoints: 120,
+          bonusObjectives: nextStars.length,
+          bonusCompleted: nextStars.length >= maze.stars.length,
+        });
       }
     },
-    [won, pos, maze, moves, collectedStars, level, onLevelComplete],
+    [won, pos, maze, moves, collectedStars, session],
   );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (paused) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -200,7 +218,7 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [moveBy, resetLevel, level, won, totalLevels]);
+  }, [moveBy, resetLevel, level, won, totalLevels, paused]);
 
   return (
     <div className="space-y-5">
@@ -251,10 +269,10 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
         }}
       />
 
-      <div className="grid items-center gap-6 lg:grid-cols-[1fr_15rem]">
-        <div className="mx-auto w-full max-w-[560px] rounded-2xl border border-emerald-500/30 bg-[#0d2219] p-3.5 shadow-xl">
+      <div className="grid items-center gap-6 lg:grid-cols-[1fr_18rem]">
+        <div className="mx-auto w-full max-w-[560px] rounded-2xl border border-emerald-500/30 bg-[#0d2219] p-2.5 sm:p-3.5 shadow-xl">
           <div
-            className="grid gap-1"
+            className={`grid ${maze.size >= 17 ? 'gap-0.5' : 'gap-1'}`}
             style={{ gridTemplateColumns: `repeat(${maze.size}, minmax(0, 1fr))` }}
             role="grid"
             aria-label={isEn ? 'Maze board' : 'Tablero del laberinto'}
@@ -287,20 +305,36 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
                     onClick={() => {
                       if (isStraightReachable) moveToStraightCell(r, c);
                     }}
-                    aria-label={`${r},${c}`}
+                    aria-label={
+                      isPlayer
+                        ? (isEn ? `Row ${r + 1}, Column ${c + 1}, Curileta` : `Fila ${r + 1}, Columna ${c + 1}, Curileta`)
+                        : isGoal
+                          ? (isEn ? `Row ${r + 1}, Column ${c + 1}, Exit with Pompón` : `Fila ${r + 1}, Columna ${c + 1}, Salida con Pompón`)
+                          : hasStar
+                            ? (isEn ? `Row ${r + 1}, Column ${c + 1}, Star` : `Fila ${r + 1}, Columna ${c + 1}, Estrella`)
+                            : (isEn ? `Row ${r + 1}, Column ${c + 1}` : `Fila ${r + 1}, Columna ${c + 1}`)
+                    }
                     className={`relative aspect-square flex items-center justify-center overflow-hidden rounded-md text-sm transition-colors ${
                       cell === 1
-                        ? 'bg-[#1c4b37]'
+                        ? 'border border-[#438e66]/50 bg-[#2a6546] shadow-inner'
                         : isPlayer
-                          ? 'bg-amber-400/30 ring-2 ring-amber-300'
+                          ? 'bg-amber-400/35 ring-2 ring-amber-300'
                           : isGoal
-                            ? 'bg-emerald-500/30 ring-2 ring-emerald-400'
+                            ? 'bg-emerald-500/35 ring-2 ring-emerald-400'
                             : isAdjacent
-                              ? 'bg-[#163a2b] hover:bg-emerald-500/30 cursor-pointer'
+                              ? 'bg-[#0e261c] hover:bg-emerald-500/30 cursor-pointer'
                               : isStraightReachable
-                                ? 'bg-[#122e22] hover:bg-emerald-500/20 cursor-pointer'
-                                : 'bg-[#112a1f]'
+                                ? 'bg-[#0b1f17] hover:bg-emerald-500/20 cursor-pointer'
+                                : 'bg-[#081711]'
                     }`}
+                    style={
+                      cell === 1
+                        ? {
+                            backgroundImage:
+                              'repeating-linear-gradient(45deg, #25593d 0px, #25593d 5px, #2f704d 5px, #2f704d 10px)',
+                          }
+                        : undefined
+                    }
                   >
                     {isPlayer && (
                       <Image
@@ -337,20 +371,40 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-3" role="group" aria-label={isEn ? 'Direction controls' : 'Controles de dirección'}>
             <div />
-            <button type="button" onClick={() => moveBy(-1, 0)} aria-label="Arriba" className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white shadow active:scale-95">
-              <ArrowUp className="h-5 w-5" />
+            <button
+              type="button"
+              onClick={() => moveBy(-1, 0)}
+              aria-label={isEn ? 'Move up' : 'Arriba'}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-emerald-300/40 bg-emerald-500 text-slate-950 shadow-lg transition hover:bg-emerald-400 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 sm:h-[68px] sm:w-[68px]"
+            >
+              <ArrowUp className="h-7 w-7 stroke-[2.5]" />
             </button>
             <div />
-            <button type="button" onClick={() => moveBy(0, -1)} aria-label="Izquierda" className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white shadow active:scale-95">
-              <ArrowLeft className="h-5 w-5" />
+            <button
+              type="button"
+              onClick={() => moveBy(0, -1)}
+              aria-label={isEn ? 'Move left' : 'Izquierda'}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-emerald-300/40 bg-emerald-500 text-slate-950 shadow-lg transition hover:bg-emerald-400 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 sm:h-[68px] sm:w-[68px]"
+            >
+              <ArrowLeft className="h-7 w-7 stroke-[2.5]" />
             </button>
-            <button type="button" onClick={() => moveBy(1, 0)} aria-label="Abajo" className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white shadow active:scale-95">
-              <ArrowDown className="h-5 w-5" />
+            <button
+              type="button"
+              onClick={() => moveBy(1, 0)}
+              aria-label={isEn ? 'Move down' : 'Abajo'}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-emerald-300/40 bg-emerald-500 text-slate-950 shadow-lg transition hover:bg-emerald-400 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 sm:h-[68px] sm:w-[68px]"
+            >
+              <ArrowDown className="h-7 w-7 stroke-[2.5]" />
             </button>
-            <button type="button" onClick={() => moveBy(0, 1)} aria-label="Derecha" className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white shadow active:scale-95">
-              <ArrowRight className="h-5 w-5" />
+            <button
+              type="button"
+              onClick={() => moveBy(0, 1)}
+              aria-label={isEn ? 'Move right' : 'Derecha'}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-emerald-300/40 bg-emerald-500 text-slate-950 shadow-lg transition hover:bg-emerald-400 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 sm:h-[68px] sm:w-[68px]"
+            >
+              <ArrowRight className="h-7 w-7 stroke-[2.5]" />
             </button>
           </div>
 
@@ -361,7 +415,7 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
           <button
             type="button"
             onClick={() => resetLevel(level)}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {isEn ? 'Restart level' : 'Reiniciar nivel'}

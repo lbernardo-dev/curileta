@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isAudioEnvironmentSuspended, registerAudioEnvironmentMedia } from '@/lib/audioManager';
 
 type AmbientAppearance =
   | { kind: 'sleigh'; direction: 'ltr' | 'rtl'; id: number }
@@ -24,6 +25,7 @@ function playSantaAudio(
   audioRef: React.MutableRefObject<HTMLAudioElement | null>,
   onBlocked?: () => void,
 ) {
+  if (isAudioEnvironmentSuspended()) return;
   try {
     const audio = getOrCreateSantaAudio(audioRef);
     if (!audio) return;
@@ -57,8 +59,27 @@ export function ChristmasAmbientEvents({
 
   useEffect(() => {
     const audio = getOrCreateSantaAudio(audioRef);
+    if (!audio) return undefined;
+    const unregister = registerAudioEnvironmentMedia(audio, { restoreOnUnsuspend: false });
+    return () => {
+      unregister();
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!active || !motionEnabled) {
+      const audio = audioRef.current;
+      if (audio && !audio.paused) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      return undefined;
+    }
+    const audio = getOrCreateSantaAudio(audioRef);
     const unlockAudio = () => {
-      if (!audio) return;
+      if (!audio || isAudioEnvironmentSuspended()) return;
       try {
         // Unlock the Audio element on the first user gesture so timed appearances can play sound in Safari/Chrome
         audio.muted = true;
@@ -87,7 +108,7 @@ export function ChristmasAmbientEvents({
       window.removeEventListener('keydown', unlockAudio);
       window.removeEventListener('touchstart', unlockAudio);
     };
-  }, []);
+  }, [active, motionEnabled]);
 
   const triggerRandomAppearance = useCallback(() => {
     counterRef.current += 1;

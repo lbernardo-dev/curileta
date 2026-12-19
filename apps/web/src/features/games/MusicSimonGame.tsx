@@ -2,17 +2,12 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Locale } from '@curileta/i18n';
 import { Play, Sparkles } from 'lucide-react';
+import { createSeededRandom, hashStringToSeed } from './core/seededRandom';
+import type { GameComponentProps } from './core/types';
+import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp, playNote } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
-
-interface MusicSimonGameProps {
-  locale: Locale;
-  initialLevel: number;
-  unlockedLevel: number;
-  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
-}
 
 const TOTAL_LEVELS = 18;
 
@@ -23,26 +18,48 @@ const PADS = [
   { id: 3, name: 'Lulú', src: '/images/characters/avatars/lulu.webp', freq: 1046.5, color: 'border-rose-400 bg-rose-500/20', active: 'bg-rose-400 scale-105 ring-4 ring-rose-300' },
 ];
 
-function buildSequence(level: number): number[] {
+function buildSequence(level: number, seqSeed: number): number[] {
   const len = level >= TOTAL_LEVELS - 1 ? 8 + (level - 16) * 2 : Math.min(8, 2 + Math.floor((level - 1) / 2));
+  const rng = createSeededRandom(seqSeed);
   const seq: number[] = [];
-  let s = level * 73 + 17;
   for (let i = 0; i < len; i++) {
-    s = (s * 48271) % 2147483647;
-    seq.push(s % 4);
+    seq.push(Math.floor(rng() * 4));
   }
   return seq;
 }
 
-export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: MusicSimonGameProps) {
+export function MusicSimonGame({
+  locale,
+  initialLevel,
+  unlockedLevel,
+  difficulty = 'explorer',
+  seed,
+  onLevelComplete,
+  onLevelFail,
+  onHudUpdate,
+  paused = false,
+}: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
-  const [sequence, setSequence] = useState<number[]>(() => buildSequence(Math.min(initialLevel, TOTAL_LEVELS)));
+  const [attempt, setAttempt] = useState(0);
+  const seqSeed = seed ?? hashStringToSeed(`music:${level}:${difficulty}:${attempt}`);
+  const [sequence, setSequence] = useState<number[]>(() => buildSequence(Math.min(initialLevel, TOTAL_LEVELS), seqSeed));
   const [phase, setPhase] = useState<'ready' | 'showing' | 'input' | 'won'>('ready');
   const [activePad, setActivePad] = useState<number | null>(null);
   const [stepIdx, setStepIdx] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
   const timersRef = useRef<number[]>([]);
+
+  const session = useGameSession({
+    level,
+    difficulty,
+    paused,
+    supportsTimer: false,
+    supportsLives: true,
+    finished: phase === 'won',
+    onLevelComplete,
+    onLevelFail,
+    onHudUpdate,
+  });
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((t) => window.clearTimeout(t));
@@ -56,7 +73,8 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
       clearTimers();
       setPhase('showing');
       setStepIdx(0);
-      const stepMs = lvl >= TOTAL_LEVELS - 1 ? 360 : 580;
+      const baseStepMs = lvl >= TOTAL_LEVELS - 1 ? 360 : 580;
+      const stepMs = Math.max(260, Math.round(baseStepMs / session.profile.speedMultiplier));
 
       seq.forEach((padId, i) => {
         const t1 = window.setTimeout(() => {
@@ -74,25 +92,29 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
       }, seq.length * stepMs + 320);
       timersRef.current.push(tEnd);
     },
-    [clearTimers],
+    [clearTimers, session.profile.speedMultiplier],
   );
 
   const startLevel = useCallback(
     (lvl: number) => {
-      const seq = buildSequence(lvl);
+      const nextAttempt = attempt + 1;
+      const nextSeed = seed ?? hashStringToSeed(`music:${lvl}:${difficulty}:${nextAttempt}`);
+      const seq = buildSequence(lvl, nextSeed);
+      setAttempt(nextAttempt);
       setLevel(lvl);
       setSequence(seq);
-      setMistakes(0);
+      session.resetSession();
       playSequence(seq, lvl);
     },
-    [playSequence],
+    [attempt, difficulty, playSequence, seed, session],
   );
 
   const pressPad = useCallback(
     (padId: number) => {
-      if (phase !== 'input') return;
+      if (phase !== 'input' || paused) return;
       setActivePad(padId);
-      window.setTimeout(() => setActivePad(null), 200);
+      const activeReset = window.setTimeout(() => setActivePad(null), 200);
+      timersRef.current.push(activeReset);
 
       if (padId === sequence[stepIdx]) {
         playNote(PADS[padId].freq, 0.24);
@@ -101,21 +123,46 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
         if (nextStep === sequence.length) {
           setPhase('won');
           playLevelUp();
-          const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-          onLevelComplete(level, stars, level * 120 + sequence.length * 25);
+          session.finishLevel({
+            basePoints: 120,
+            bonusObjectives: sequence.length,
+            bonusCompleted: session.mistakes === 0,
+          });
         }
       } else {
         playError();
-        setMistakes((m) => m + 1);
         setStepIdx(0);
-        window.setTimeout(() => playSequence(sequence, level), 500);
+        const result = session.recordMistake({ costLife: true });
+        if (!result.failed) {
+          const retry = window.setTimeout(() => playSequence(sequence, level), 500);
+          timersRef.current.push(retry);
+        }
       }
     },
-    [phase, sequence, stepIdx, mistakes, level, onLevelComplete, playSequence],
+    [phase, paused, sequence, stepIdx, session, playSequence, level],
   );
+
+  const resumeRef = useRef({ phase, sequence, level });
+  useEffect(() => {
+    resumeRef.current = { phase, sequence, level };
+  }, [phase, sequence, level]);
+
+  useEffect(() => {
+    if (paused) {
+      clearTimers();
+      const resetTimer = window.setTimeout(() => setActivePad(null), 0);
+      timersRef.current.push(resetTimer);
+      return;
+    }
+    const snapshot = resumeRef.current;
+    if (snapshot.phase === 'showing') {
+      playSequence(snapshot.sequence, snapshot.level);
+    }
+  }, [paused, clearTimers, playSequence]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
@@ -129,7 +176,7 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pressPad, phase, level, startLevel]);
+  }, [pressPad, phase, level, startLevel, paused]);
 
   return (
     <div className="space-y-5">
