@@ -224,6 +224,35 @@ export function useGamesProgress() {
     }));
   }, [apply]);
 
+  const toggleFavorite = useCallback((gameKey: GameKey) => {
+    return apply((current) => {
+      const exists = current.favorites.includes(gameKey);
+      const favorites = exists
+        ? current.favorites.filter((item) => item !== gameKey)
+        : [...current.favorites, gameKey];
+      return { ...current, favorites };
+    });
+  }, [apply]);
+
+  const markGamePlayed = useCallback((gameKey: GameKey) => {
+    return apply((current) => {
+      if (current.lastPlayed[0] === gameKey) return current;
+      const lastPlayed = [gameKey, ...current.lastPlayed.filter((item) => item !== gameKey)].slice(0, 6);
+      return { ...current, lastPlayed };
+    });
+  }, [apply]);
+
+  const setAutoAdvance = useCallback((enabled: boolean) => {
+    return apply((current) => ({ ...current, autoAdvance: enabled }));
+  }, [apply]);
+
+  const markGuideSeen = useCallback((gameKey: GameKey) => {
+    return apply((current) => {
+      if (current.seenGuides.includes(gameKey)) return current;
+      return { ...current, seenGuides: [...current.seenGuides, gameKey] };
+    });
+  }, [apply]);
+
   const recordLevelComplete = useCallback((
     gameKey: GameKey,
     level: number,
@@ -292,6 +321,10 @@ export function useGamesProgress() {
     setNickname,
     toggleMute,
     setDifficulty,
+    toggleFavorite,
+    markGamePlayed,
+    setAutoAdvance,
+    markGuideSeen,
     recordLevelComplete,
     retryLocalSave,
     flushPendingScores,

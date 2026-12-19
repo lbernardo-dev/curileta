@@ -57,6 +57,10 @@ export interface GamesProgressState {
   playerId: string;
   nickname: string;
   audioMuted: boolean;
+  autoAdvance: boolean;
+  favorites: GameKey[];
+  lastPlayed: GameKey[];
+  seenGuides: GameKey[];
   games: Record<GameKey, GameProgressEntry>;
   pendingScores: PendingScore[];
 }
@@ -159,6 +163,10 @@ export function createInitialProgress(playerId: string = createPlayerId()): Game
     playerId: PLAYER_ID_PATTERN.test(playerId) ? playerId : createPlayerId(),
     nickname: '',
     audioMuted: false,
+    autoAdvance: true,
+    favorites: [],
+    lastPlayed: [],
+    seenGuides: [],
     games,
     pendingScores: [],
   };
@@ -218,6 +226,19 @@ function sanitizePendingScore(raw: unknown): PendingScore | null {
   return pending;
 }
 
+function sanitizeGameKeyList(raw: unknown, maxItems: number): GameKey[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<GameKey>();
+  const result: GameKey[] = [];
+  for (const item of raw) {
+    if (!isGameKey(item) || seen.has(item)) continue;
+    seen.add(item);
+    result.push(item);
+    if (result.length >= maxItems) break;
+  }
+  return result;
+}
+
 export function sanitizeProgressState(raw: unknown): GamesProgressState {
   const fallbackPlayerId = createPlayerId();
   if (!isRecord(raw)) return createInitialProgress(fallbackPlayerId);
@@ -227,6 +248,10 @@ export function sanitizeProgressState(raw: unknown): GamesProgressState {
   );
   state.nickname = typeof raw.nickname === 'string' ? raw.nickname.slice(0, 24) : '';
   state.audioMuted = raw.audioMuted === true;
+  state.autoAdvance = raw.autoAdvance !== false;
+  state.favorites = sanitizeGameKeyList(raw.favorites, GAME_KEYS.length);
+  state.lastPlayed = sanitizeGameKeyList(raw.lastPlayed, 6);
+  state.seenGuides = sanitizeGameKeyList(raw.seenGuides, GAME_KEYS.length);
 
   if (isRecord(raw.games)) {
     for (const key of GAME_KEYS) {

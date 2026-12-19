@@ -1463,3 +1463,33 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - Código presente localmente y verificado con pruebas, typecheck, lint, build y smoke HTTP. No se ha probado en dispositivo móvil físico ni con Playwright (previsto para Fase 9).
 - La reanudación automática del audio ambiental al salir del modo juego puede ser bloqueada por políticas de autoplay del navegador si no hay un gesto reciente; en ese caso el usuario puede reactivarlo desde el control habitual.
 - Las mejoras de contenido/dificultad de los 12 juegos, el motor de sesión compartido, el rediseño del centro de juegos, la gamificación y el banner de colaboración siguen planificados en las fases 4–10. No se ha desplegado en producción.
+
+## 56. Plataforma de juegos — Motor compartido, Centro de juegos, Logros y Banner configurable (Fases 4–8)
+
+### Resumen de cambios
+- **Módulos compartidos (`apps/web/src/features/games/core/`):**
+  - `seededRandom.ts`: PRNG Mulberry32, hash FNV-1a y `shuffleWithRng`.
+  - `difficulty.ts`: perfiles `explorer` (5 vidas, sin tiempo, pistas activas, `1.0x`), `adventurer` (3 vidas, tiempo activo, `1.25x`) y `expert` (2 vidas, tiempo estricto, `1.5x`), más sugerencia adaptativa suave (`suggestDifficultyAdjustment`).
+  - `scoring.ts`: cálculo unificado de puntuación (`calculateLevelScore`) y estrellas (`calculateLevelStars`).
+  - `timer.ts`: `GameTimer` basado en timestamps con pausa, reanudación, reinicio y formato `m:ss`.
+  - `achievements.ts`: 10 logros reutilizables evaluados sobre `GamesProgressState`.
+  - `daily.ts`: desafío diario opcional determinista por fecha local, sin rachas ni penalización por ausencia.
+  - `partnerBanner.ts`: configuración `PARTNER_BANNER_CONFIG` activada de forma discreta para **JuegaLindo.com** (`placement: 'hub-footer'`, logo en `apps/web/public/images/partners/juegalindo-logo.png`, URL `https://juegalindo.com`), con validación estricta HTTPS (`isSafePartnerUrl`) y filtro por fechas/idioma (`shouldShowPartnerBanner`).
+- **Persistencia ampliada (`gameProgress.ts`, `useGamesProgress.ts`):**
+  - Campos aditivos compatibles con v1 y v2: `autoAdvance` (boolean, por defecto `true`), `favorites` (`GameKey[]`), `lastPlayed` (`GameKey[]`, máx. 6) y `seenGuides` (`GameKey[]`).
+  - Sin cambios en la tabla `public.game_scores`, sin nuevas migraciones SQL ni variables de entorno.
+- **Centro de juegos (`GamesHub.tsx`):**
+  - Eliminados los 12 imports estáticos de juegos (bundle de `/[locale]/juegos` significativamente más ligero; cada juego se carga dinámicamente en `/[locale]/juegos/[gameId]`).
+  - Unificado sobre `useGamesProgress()` y `GAME_CATALOG`.
+  - Incorpora perfil con apodo local, desafío opcional del día, bloque "Continuar jugando", banner configurable `PartnerBanner`, filtros por categoría y favoritos, modal de logros, panel para familias (progreso por habilidad y ajustes locales de sonido/avance automático) y tabla pública de puntuaciones con reintento de cola.
+- **Partida inmersiva (`ImmersiveGamePlayer.tsx`, `LevelCompleteToast.tsx`, `PartnerBanner.tsx`):**
+  - Barra inferior fija sin scroll (`LevelCompleteToast`) al completar un nivel, con estrellas, puntos, logro recién desbloqueado, botón inmediato de siguiente nivel y cuenta atrás automática configurable de 3 s.
+  - Pasa `difficulty` como prop opcional a cada componente de juego y registra `markGamePlayed`.
+- **Documentación añadida:** `Docs/game-platform-architecture.md`, `Docs/game-platform-configuration.md`, `Docs/game-platform-testing.md` y `Docs/game-platform-development.md`.
+
+### Verificación
+- `npm test` ✅ (77/77, 9 suites; incluye `apps/web/tests/game-core.test.mjs` con 8 pruebas nuevas).
+- `npm run typecheck --workspace=apps/web` ✅.
+- Pendiente de validación final en este bloque: `npm run lint --workspace=apps/web`, `npm run build --workspace=apps/web`, pruebas E2E con Playwright y dispositivos físicos móviles.
+- Estado: código local sin desplegar en producción. La migración `20261219010000_game_platform_v2.sql` sigue pendiente de aplicar en Supabase Production.
+

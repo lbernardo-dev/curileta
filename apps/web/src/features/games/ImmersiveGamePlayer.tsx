@@ -18,6 +18,8 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react';
 import { ConfettiCelebration } from './ConfettiCelebration';
+import { LevelCompleteToast } from './LevelCompleteToast';
+import { ACHIEVEMENTS, getUnlockedAchievementIds } from './core/achievements';
 import { DIFFICULTY_LABELS, GAME_CATALOG_BY_KEY } from './gameCatalog';
 import {
   DIFFICULTIES,
@@ -32,6 +34,7 @@ interface GameComponentProps {
   locale: Locale;
   initialLevel: number;
   unlockedLevel: number;
+  difficulty?: Difficulty;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
   paused?: boolean;
 }
@@ -167,6 +170,8 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
     lastSync,
     toggleMute,
     setDifficulty,
+    markGamePlayed,
+    setAutoAdvance,
     recordLevelComplete,
     retryLocalSave,
     flushPendingScores,
@@ -174,14 +179,32 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
 
   const [celebrating, setCelebrating] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [sessionLevel, setSessionLevel] = useState<number | null>(null);
+  const [completionInfo, setCompletionInfo] = useState<{
+    level: number;
+    nextLevel: number;
+    stars: number;
+    scoreEarned: number;
+    achievementTitle: string | null;
+  } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const unlockedSnapshotRef = useRef<Set<string> | null>(null);
   const canFullscreen = useSyncExternalStore(subscribeFullscreen, getFullscreenEnabled, () => false);
   const fullscreenElement = useSyncExternalStore(subscribeFullscreen, getFullscreenElement, () => null);
   const isFullscreen = Boolean(fullscreenElement && fullscreenElement.id === 'immersive-game-root');
 
   const entry = state.games[gameId];
+  const activeLevel = sessionLevel ?? entry.unlockedLevel;
   const pendingForGame = state.pendingScores.filter((item) => item.gameKey === gameId).length;
   const gameStars = Object.values(entry.starsByLevel).reduce((sum, value) => sum + value, 0);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    markGamePlayed(gameId);
+    if (unlockedSnapshotRef.current === null) {
+      unlockedSnapshotRef.current = new Set(getUnlockedAchievementIds(state));
+    }
+  }, [hydrated, gameId, markGamePlayed, state]);
 
   useEffect(() => {
     const onKeyDownCapture = (event: KeyboardEvent) => {
@@ -223,12 +246,53 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
 
   const handleLevelComplete = useCallback(
     (level: number, stars: number, scoreEarned: number) => {
+      const prevIds = unlockedSnapshotRef.current ?? new Set(getUnlockedAchievementIds(state));
       const result = recordLevelComplete(gameId, level, stars, scoreEarned);
-      if (result.isFinalLevel) setCelebrating(true);
+      const simulatedStars = {
+        ...state.games[gameId].starsByLevel,
+        [level]: Math.max(state.games[gameId].starsByLevel[level] || 0, stars),
+      };
+      const simulatedState = {
+        ...state,
+        games: {
+          ...state.games,
+          [gameId]: {
+            ...state.games[gameId],
+            unlockedLevel: Math.min(catalog.levels, Math.max(state.games[gameId].unlockedLevel, level + 1)),
+            bestScore: Math.max(state.games[gameId].bestScore, scoreEarned),
+            starsByLevel: simulatedStars,
+          },
+        },
+      };
+      const nextIds = getUnlockedAchievementIds(simulatedState);
+      const newlyUnlockedId = nextIds.find((id) => !prevIds.has(id)) ?? null;
+      const newlyUnlocked = newlyUnlockedId ? ACHIEVEMENTS.find((item) => item.id === newlyUnlockedId) : null;
+      unlockedSnapshotRef.current = new Set(nextIds);
+
+      if (result.isFinalLevel) {
+        setCelebrating(true);
+      } else {
+        setCompletionInfo({
+          level,
+          nextLevel: Math.min(catalog.levels, level + 1),
+          stars,
+          scoreEarned,
+          achievementTitle: newlyUnlocked ? (isEn ? newlyUnlocked.titleEn : newlyUnlocked.titleEs) : null,
+        });
+      }
       void flushPendingScores();
     },
-    [flushPendingScores, gameId, recordLevelComplete],
+    [catalog.levels, flushPendingScores, gameId, isEn, recordLevelComplete, state],
   );
+
+  const handleAdvanceLevel = useCallback(() => {
+    setCompletionInfo((current) => {
+      if (current && current.nextLevel > current.level) {
+        setSessionLevel(current.nextLevel);
+      }
+      return null;
+    });
+  }, []);
 
   const GameComponent = GAME_COMPONENTS[gameId];
   const syncInfo = lastSync && (lastSync.gameKey === gameId || lastSync.gameKey === null)
@@ -387,10 +451,11 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
               inert={paused || undefined}
             >
               <GameComponent
-                key={`${gameId}-${entry.difficulty}`}
+                key={`${gameId}-${entry.difficulty}-${activeLevel}`}
                 locale={locale}
-                initialLevel={entry.unlockedLevel}
+                initialLevel={activeLevel}
                 unlockedLevel={entry.unlockedLevel}
+                difficulty={entry.difficulty}
                 onLevelComplete={handleLevelComplete}
                 paused={paused}
               />
@@ -435,6 +500,23 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
           </div>
         </div>
       )}
+
+      <LevelCompleteToast
+        key={`${completionInfo?.level ?? 0}-${state.autoAdvance}`}
+        open={Boolean(completionInfo) && !paused && !celebrating}
+        isEn={isEn}
+        level={completionInfo?.level ?? 1}
+        nextLevel={completionInfo?.nextLevel ?? 1}
+        maxLevels={catalog.levels}
+        stars={completionInfo?.stars ?? 0}
+        scoreEarned={completionInfo?.scoreEarned ?? 0}
+        autoAdvance={state.autoAdvance}
+        countdownSeconds={3}
+        unlockedAchievementTitle={completionInfo?.achievementTitle ?? null}
+        onAdvance={handleAdvanceLevel}
+        onDismiss={() => setCompletionInfo(null)}
+        onToggleAutoAdvance={setAutoAdvance}
+      />
 
       <ConfettiCelebration
         open={celebrating}
