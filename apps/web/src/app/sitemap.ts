@@ -55,6 +55,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
+  const gamePaths = [
+    'labyrinth',
+    'tracing',
+    'words',
+    'colors-numbers',
+    'geography',
+    'arcade',
+    'memory',
+    'music',
+    'pattern',
+    'shadows',
+    'catch',
+    'math-visual',
+  ];
+  for (const gameKey of gamePaths) {
+    for (const locale of locales) {
+      routes.push({
+        url: `${baseUrl}/${locale}/juegos/${gameKey}`,
+        changeFrequency: 'weekly',
+        priority: 0.7,
+        alternates: {
+          languages: {
+            es: `${baseUrl}/es/juegos/${gameKey}`,
+            en: `${baseUrl}/en/juegos/${gameKey}`,
+            'x-default': `${baseUrl}/es/juegos/${gameKey}`,
+          },
+        },
+      });
+    }
+  }
+
   // Rutas dinámicas de personajes
   const characters = await cmsProvider.getCharacters('es').catch(() => []);
   for (const char of characters) {

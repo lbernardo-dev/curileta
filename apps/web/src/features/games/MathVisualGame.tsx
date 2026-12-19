@@ -12,6 +12,7 @@ interface MathVisualGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 const TOTAL_LEVELS = 18;
@@ -75,7 +76,7 @@ function buildPuzzle(level: number): BalancePuzzle {
   return { leftA, leftB, op, icon, answer, options };
 }
 
-export function MathVisualGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: MathVisualGameProps) {
+export function MathVisualGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: MathVisualGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [mistakes, setMistakes] = useState(0);
@@ -111,6 +112,7 @@ export function MathVisualGame({ locale, initialLevel, unlockedLevel, onLevelCom
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
@@ -123,7 +125,7 @@ export function MathVisualGame({ locale, initialLevel, unlockedLevel, onLevelCom
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [puzzle.options, choose, won, level, selectLevel]);
+  }, [puzzle.options, choose, won, level, selectLevel, paused]);
 
   return (
     <div className="space-y-5">

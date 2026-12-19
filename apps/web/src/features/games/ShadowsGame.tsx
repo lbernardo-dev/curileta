@@ -12,6 +12,7 @@ interface ShadowsGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 const TOTAL_LEVELS = 18;
@@ -48,7 +49,7 @@ function getShadowRound(level: number) {
   return { target, options };
 }
 
-export function ShadowsGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: ShadowsGameProps) {
+export function ShadowsGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: ShadowsGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [mistakes, setMistakes] = useState(0);
@@ -85,6 +86,7 @@ export function ShadowsGame({ locale, initialLevel, unlockedLevel, onLevelComple
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
@@ -97,7 +99,7 @@ export function ShadowsGame({ locale, initialLevel, unlockedLevel, onLevelComple
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [round.options, choose, won, level, selectLevel]);
+  }, [round.options, choose, won, level, selectLevel, paused]);
 
   return (
     <div className="space-y-5">

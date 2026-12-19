@@ -11,13 +11,14 @@ interface ArcadeFlightGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 const TOTAL_LEVELS = 18;
 const PLAYER_X = 96;
 const PLAYER_RADIUS = 24;
 
-export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: ArcadeFlightGameProps) {
+export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: ArcadeFlightGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
@@ -82,6 +83,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -105,10 +107,10 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [flap, dive, startLevel, status, level]);
+  }, [flap, dive, startLevel, status, level, paused]);
 
   useEffect(() => {
-    if (status !== 'playing') return;
+    if (status !== 'playing' || paused) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -248,7 +250,7 @@ export function ArcadeFlightGame({ locale, initialLevel, unlockedLevel, onLevelC
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [status, level]);
+  }, [status, level, paused]);
 
   return (
     <div className="space-y-5">

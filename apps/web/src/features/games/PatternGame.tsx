@@ -12,6 +12,7 @@ interface PatternGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 const TOTAL_LEVELS = 18;
@@ -70,7 +71,7 @@ function getLevelPattern(level: number) {
   return { sequence, answer, options };
 }
 
-export function PatternGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: PatternGameProps) {
+export function PatternGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: PatternGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [mistakes, setMistakes] = useState(0);
@@ -106,6 +107,7 @@ export function PatternGame({ locale, initialLevel, unlockedLevel, onLevelComple
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
@@ -118,7 +120,7 @@ export function PatternGame({ locale, initialLevel, unlockedLevel, onLevelComple
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [puzzle.options, choose, won, level, selectLevel]);
+  }, [puzzle.options, choose, won, level, selectLevel, paused]);
 
   return (
     <div className="space-y-5">

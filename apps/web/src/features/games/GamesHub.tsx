@@ -1,9 +1,11 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { Award, Compass, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Play as PlayIcon } from '@phosphor-icons/react';
 import { ArcadeFlightGame } from './ArcadeFlightGame';
 import { CatchGame } from './CatchGame';
 import { ColorsNumbersGame } from './ColorsNumbersGame';
@@ -508,41 +510,56 @@ export function GamesHub({ locale }: { locale: Locale }) {
           const isSelected = activeGame === card.key;
           const starsEarned = Object.values(entry.starsByLevel).reduce((a, b) => a + b, 0);
           return (
-            <button
+            <article
               key={card.key}
-              type="button"
-              onClick={() => {
-                setActiveGame(card.key);
-                setScoreFeedback(null);
-              }}
-              className={`group overflow-hidden rounded-2xl border text-left transition-all duration-300 ${
+              className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${
                 isSelected
                   ? 'border-emerald-400 bg-[#133225] text-white shadow-xl ring-2 ring-emerald-400/40 scale-[1.01]'
                   : 'border-[#313131] bg-[#1F1F1F] text-slate-100 hover:border-emerald-500/50 hover:bg-[#252525]'
               }`}
             >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#12261d]">
-                <Image
-                  src={card.image}
-                  alt={isEn ? card.titleEn : card.titleEs}
-                  fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-amber-300 backdrop-blur-xs">
-                  <Star className="h-3 w-3 fill-current" />
-                  <span>{starsEarned}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveGame(card.key);
+                  setScoreFeedback(null);
+                }}
+                aria-pressed={isSelected}
+                className="block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#12261d]">
+                  <Image
+                    src={card.image}
+                    alt={isEn ? card.titleEn : card.titleEs}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-amber-300 backdrop-blur-xs">
+                    <Star className="h-3 w-3 fill-current" />
+                    <span>{starsEarned}</span>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center justify-between gap-2 px-3.5 py-3">
-                <p className="truncate font-display text-sm font-bold sm:text-base">
-                  {isEn ? card.titleEn : card.titleEs}
-                </p>
-                <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  {isEn ? `Lvl ${entry.unlockedLevel}` : `Niv ${entry.unlockedLevel}`}
-                </span>
-              </div>
-            </button>
+                <div className="flex items-center justify-between gap-2 px-3.5 py-3">
+                  <p className="truncate font-display text-sm font-bold sm:text-base">
+                    {isEn ? card.titleEn : card.titleEs}
+                  </p>
+                  <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    {isEn ? `Lvl ${entry.unlockedLevel}` : `Niv ${entry.unlockedLevel}`}
+                  </span>
+                </div>
+              </button>
+              <Link
+                href={`/${locale}/juegos/${card.key}`}
+                aria-label={isEn
+                  ? `Play ${card.titleEn} in immersive mode`
+                  : `Jugar a ${card.titleEs} en modo inmersivo`}
+                title={isEn ? 'Play immersive' : 'Jugar en modo inmersivo'}
+                className="absolute right-2 top-2 inline-flex min-h-12 min-w-12 items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-lg transition hover:bg-emerald-300 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
+              >
+                <PlayIcon size={18} weight="fill" aria-hidden="true" />
+              </Link>
+            </article>
           );
         })}
       </nav>
@@ -550,6 +567,15 @@ export function GamesHub({ locale }: { locale: Locale }) {
       {/* Active Game + Leaderboard */}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <section key={`${activeGame}-${progressHydrated ? 'hydrated' : 'init'}`} className="game-surface rounded-3xl border border-[#313131] bg-[#12261d] p-5 shadow-2xl sm:p-7">
+          <div className="mb-4 flex justify-end border-b border-white/10 pb-4">
+            <Link
+              href={`/${locale}/juegos/${activeGame}`}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-emerald-400 px-4 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
+            >
+              <PlayIcon size={18} weight="fill" aria-hidden="true" />
+              <span>{isEn ? 'Play immersive' : 'Jugar en modo inmersivo'}</span>
+            </Link>
+          </div>
           {activeGame === 'labyrinth' && (
             <LabyrinthGame
               locale={locale}

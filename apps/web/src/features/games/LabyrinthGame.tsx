@@ -12,6 +12,7 @@ interface LabyrinthGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 interface MazeLevelData {
@@ -73,7 +74,7 @@ function generateMaze(level: number): MazeLevelData {
   return { size, grid, stars };
 }
 
-export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: LabyrinthGameProps) {
+export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: LabyrinthGameProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVEL_SIZES.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
@@ -176,6 +177,7 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (paused) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -200,7 +202,7 @@ export function LabyrinthGame({ locale, initialLevel, unlockedLevel, onLevelComp
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [moveBy, resetLevel, level, won, totalLevels]);
+  }, [moveBy, resetLevel, level, won, totalLevels, paused]);
 
   return (
     <div className="space-y-5">

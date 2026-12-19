@@ -12,6 +12,7 @@ interface ColorsNumbersGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 interface Challenge {
@@ -350,7 +351,7 @@ const LEVELS: Challenge[] = [
   },
 ];
 
-export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: ColorsNumbersGameProps) {
+export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: ColorsNumbersGameProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
@@ -388,6 +389,7 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3'].includes(e.key)) {
@@ -400,7 +402,7 @@ export function ColorsNumbersGame({ locale, initialLevel, unlockedLevel, onLevel
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [item.options, choose, won, level, totalLevels, selectLevel]);
+  }, [item.options, choose, won, level, totalLevels, selectLevel, paused]);
 
   return (
     <div className="space-y-5">

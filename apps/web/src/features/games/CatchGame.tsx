@@ -11,13 +11,14 @@ interface CatchGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 const TOTAL_LEVELS = 18;
 const CANVAS_W = 760;
 const CANVAS_H = 380;
 
-export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: CatchGameProps) {
+export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: CatchGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
@@ -67,6 +68,7 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -92,6 +94,10 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
+      if (paused) {
+        stateRef.current.moveDir = 0;
+        return;
+      }
       if ((e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') && stateRef.current.moveDir === -1) {
         stateRef.current.moveDir = 0;
       } else if ((e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') && stateRef.current.moveDir === 1) {
@@ -105,10 +111,11 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [status, level, startLevel]);
+  }, [status, level, startLevel, paused]);
 
   useEffect(() => {
-    if (status !== 'playing') return;
+    if (status !== 'playing' || paused) return;
+    stateRef.current.moveDir = 0;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -220,7 +227,7 @@ export function CatchGame({ locale, initialLevel, unlockedLevel, onLevelComplete
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [status, level]);
+  }, [status, level, paused]);
 
   const moveWithPointer = (clientX: number) => {
     const canvas = canvasRef.current;

@@ -1,0 +1,447 @@
+'use client';
+
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
+import type { Locale } from '@curileta/i18n';
+import {
+  ArrowClockwise,
+  ArrowLeft,
+  ArrowsIn,
+  ArrowsOut,
+  Pause,
+  Play,
+  SpeakerHigh,
+  SpeakerSlash,
+  Star,
+  Trophy,
+  WarningCircle,
+} from '@phosphor-icons/react';
+import { ConfettiCelebration } from './ConfettiCelebration';
+import { DIFFICULTY_LABELS, GAME_CATALOG_BY_KEY } from './gameCatalog';
+import {
+  DIFFICULTIES,
+  type Difficulty,
+  type GameKey,
+  type LoadProgressWarning,
+  type SaveProgressError,
+} from './gameProgress';
+import { useGamesProgress, type ScoreSyncOutcome } from './useGamesProgress';
+
+interface GameComponentProps {
+  locale: Locale;
+  initialLevel: number;
+  unlockedLevel: number;
+  onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
+}
+
+function subscribeFullscreen(callback: () => void) {
+  if (typeof document === 'undefined') return () => undefined;
+  document.addEventListener('fullscreenchange', callback);
+  return () => document.removeEventListener('fullscreenchange', callback);
+}
+
+function getFullscreenEnabled() {
+  return typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
+}
+
+function getFullscreenElement() {
+  return typeof document !== 'undefined' ? document.fullscreenElement : null;
+}
+
+function GameLoading() {
+  return (
+    <div role="status" aria-live="polite" className="space-y-4 py-4">
+      <div className="h-7 w-2/3 animate-pulse rounded-xl bg-white/10" />
+      <div className="h-4 w-1/2 animate-pulse rounded-lg bg-white/10" />
+      <div className="h-64 w-full animate-pulse rounded-2xl bg-white/10 sm:h-80" />
+      <span className="sr-only">Cargando juego…</span>
+    </div>
+  );
+}
+
+const GAME_COMPONENTS: Record<GameKey, ComponentType<GameComponentProps>> = {
+  labyrinth: dynamic(() => import('./LabyrinthGame').then((m) => m.LabyrinthGame), { ssr: false, loading: GameLoading }),
+  tracing: dynamic(() => import('./TracingGame').then((m) => m.TracingGame), { ssr: false, loading: GameLoading }),
+  words: dynamic(() => import('./WordSentenceGame').then((m) => m.WordSentenceGame), { ssr: false, loading: GameLoading }),
+  'colors-numbers': dynamic(() => import('./ColorsNumbersGame').then((m) => m.ColorsNumbersGame), { ssr: false, loading: GameLoading }),
+  geography: dynamic(() => import('./GeographyGame').then((m) => m.GeographyGame), { ssr: false, loading: GameLoading }),
+  arcade: dynamic(() => import('./ArcadeFlightGame').then((m) => m.ArcadeFlightGame), { ssr: false, loading: GameLoading }),
+  memory: dynamic(() => import('./MemoryGame').then((m) => m.MemoryGame), { ssr: false, loading: GameLoading }),
+  music: dynamic(() => import('./MusicSimonGame').then((m) => m.MusicSimonGame), { ssr: false, loading: GameLoading }),
+  pattern: dynamic(() => import('./PatternGame').then((m) => m.PatternGame), { ssr: false, loading: GameLoading }),
+  shadows: dynamic(() => import('./ShadowsGame').then((m) => m.ShadowsGame), { ssr: false, loading: GameLoading }),
+  catch: dynamic(() => import('./CatchGame').then((m) => m.CatchGame), { ssr: false, loading: GameLoading }),
+  'math-visual': dynamic(() => import('./MathVisualGame').then((m) => m.MathVisualGame), { ssr: false, loading: GameLoading }),
+};
+
+function localSaveErrorText(error: SaveProgressError, isEn: boolean): string {
+  if (error === 'quota') {
+    return isEn
+      ? 'Storage is full. Free some space to keep saving progress on this device.'
+      : 'El almacenamiento del navegador está lleno. Libera espacio para seguir guardando el progreso en este dispositivo.';
+  }
+  return isEn
+    ? 'Progress could not be saved on this device. Check private browsing or available storage, then retry.'
+    : 'No se pudo guardar el progreso en este dispositivo. Revisa la navegación privada o el espacio disponible y vuelve a intentarlo.';
+}
+
+function loadWarningText(warning: LoadProgressWarning, isEn: boolean): string {
+  if (warning === 'corrupt-data') {
+    return isEn
+      ? 'Saved progress could not be read. A recovery copy was kept and a clean profile was started.'
+      : 'No se pudo leer el progreso guardado. Se conservó una copia de recuperación y se inició un perfil limpio.';
+  }
+  if (warning === 'legacy-migration-save-failed') {
+    return isEn
+      ? 'Progress from the previous version was loaded, but it could not be written in the new format yet.'
+      : 'Se cargó el progreso de la versión anterior, pero aún no se pudo escribir en el formato nuevo.';
+  }
+  return isEn
+    ? 'Local storage is not available in this browser. Progress will last only until you close the page.'
+    : 'El almacenamiento local no está disponible en este navegador. El progreso solo durará hasta cerrar la página.';
+}
+
+function syncMessage(outcome: ScoreSyncOutcome, isEn: boolean): { tone: 'success' | 'error' | 'info'; text: string } {
+  switch (outcome) {
+    case 'synced':
+      return {
+        tone: 'success',
+        text: isEn ? 'Score saved to the public leaderboard.' : 'Puntuación guardada en la tabla pública.',
+      };
+    case 'offline':
+      return {
+        tone: 'error',
+        text: isEn
+          ? 'No connection. Your score stays pending and will retry when you are back online.'
+          : 'Sin conexión. Tu puntuación queda pendiente y se reintentará cuando vuelvas a estar en línea.',
+      };
+    case 'network-error':
+      return {
+        tone: 'error',
+        text: isEn
+          ? 'Could not reach the leaderboard. Your score is still saved on this device and queued.'
+          : 'No se pudo conectar con la tabla. Tu puntuación sigue guardada en este dispositivo y en cola.',
+      };
+    case 'rate-limited':
+      return {
+        tone: 'error',
+        text: isEn
+          ? 'Saved too recently. Wait a few seconds and retry; your score is still queued.'
+          : 'Se guardó hace muy poco. Espera unos segundos y reintenta; tu puntuación sigue en cola.',
+      };
+    case 'rejected':
+      return {
+        tone: 'error',
+        text: isEn
+          ? 'The leaderboard rejected this score. It remains queued on this device.'
+          : 'La tabla rechazó esta puntuación. Sigue en cola en este dispositivo.',
+      };
+    case 'server-error':
+      return {
+        tone: 'error',
+        text: isEn
+          ? 'The leaderboard did not confirm the save. Your score is still on this device and queued to retry.'
+          : 'La tabla no confirmó el guardado. Tu puntuación sigue en este dispositivo y en cola para reintentar.',
+      };
+    case 'nothing-pending':
+      return {
+        tone: 'info',
+        text: isEn ? 'There are no pending scores to send.' : 'No hay puntuaciones pendientes por enviar.',
+      };
+  }
+}
+
+export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; locale: Locale }) {
+  const isEn = locale === 'en';
+  const catalog = GAME_CATALOG_BY_KEY[gameId];
+  const gameTitle = isEn ? catalog.titleEn : catalog.titleEs;
+  const {
+    state,
+    hydrated,
+    loadWarning,
+    saveStatus,
+    saveError,
+    savingScore,
+    lastSync,
+    toggleMute,
+    setDifficulty,
+    recordLevelComplete,
+    retryLocalSave,
+    flushPendingScores,
+  } = useGamesProgress();
+
+  const [celebrating, setCelebrating] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canFullscreen = useSyncExternalStore(subscribeFullscreen, getFullscreenEnabled, () => false);
+  const fullscreenElement = useSyncExternalStore(subscribeFullscreen, getFullscreenElement, () => null);
+  const isFullscreen = Boolean(fullscreenElement && fullscreenElement.id === 'immersive-game-root');
+
+  const entry = state.games[gameId];
+  const pendingForGame = state.pendingScores.filter((item) => item.gameKey === gameId).length;
+  const gameStars = Object.values(entry.starsByLevel).reduce((sum, value) => sum + value, 0);
+
+  useEffect(() => {
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (celebrating) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setPaused((current) => !current);
+        return;
+      }
+      if (paused) {
+        event.stopPropagation();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && !celebrating) setPaused(true);
+    };
+    window.addEventListener('keydown', onKeyDownCapture, true);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('keydown', onKeyDownCapture, true);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [celebrating, paused]);
+
+  useEffect(() => () => {
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+    } else {
+      void rootRef.current?.requestFullscreen?.().catch(() => undefined);
+    }
+  }, []);
+
+  const handleLevelComplete = useCallback(
+    (level: number, stars: number, scoreEarned: number) => {
+      const result = recordLevelComplete(gameId, level, stars, scoreEarned);
+      if (result.isFinalLevel) setCelebrating(true);
+      void flushPendingScores();
+    },
+    [flushPendingScores, gameId, recordLevelComplete],
+  );
+
+  const GameComponent = GAME_COMPONENTS[gameId];
+  const syncInfo = lastSync && (lastSync.gameKey === gameId || lastSync.gameKey === null)
+    ? syncMessage(lastSync.outcome, isEn)
+    : null;
+
+  return (
+    <div id="immersive-game-root" ref={rootRef} className="relative flex min-h-dvh flex-col bg-[#07140f] text-white">
+      <header className="sticky top-0 z-40 border-b border-[#1f3a2e] bg-[#0b1d16]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2 sm:px-5">
+          <Link
+            href={`/${locale}/juegos`}
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-[#2a4a3b] bg-[#10281e] px-4 text-sm font-bold text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          >
+            <ArrowLeft size={18} weight="bold" aria-hidden="true" />
+            <span>{isEn ? 'Games' : 'Juegos'}</span>
+          </Link>
+
+          <div className="min-w-0 flex-1 px-1">
+            <h1 className="truncate font-display text-base font-bold sm:text-lg">{gameTitle}</h1>
+            <p className="text-xs font-semibold text-emerald-200/70">
+              {isEn ? `Level ${entry.unlockedLevel} of ${catalog.levels}` : `Nivel ${entry.unlockedLevel} de ${catalog.levels}`}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex min-h-12 items-center gap-1 rounded-full bg-amber-400/15 px-3 text-sm font-bold text-amber-300">
+              <Star size={16} weight="fill" aria-hidden="true" />
+              {gameStars}
+            </span>
+            <span className="hidden min-h-12 items-center gap-1 rounded-full bg-white/5 px-3 text-sm font-bold text-slate-200 sm:inline-flex">
+              <Trophy size={16} weight="fill" className="text-amber-400" aria-hidden="true" />
+              {entry.bestScore}
+            </span>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-pressed={state.audioMuted}
+              aria-label={state.audioMuted
+                ? (isEn ? 'Turn game sound on' : 'Activar sonido del juego')
+                : (isEn ? 'Turn game sound off' : 'Silenciar sonido del juego')}
+              className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-[#2a4a3b] bg-[#10281e] text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            >
+              {state.audioMuted ? <SpeakerSlash size={20} aria-hidden="true" /> : <SpeakerHigh size={20} aria-hidden="true" />}
+            </button>
+            {canFullscreen && (
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-pressed={isFullscreen}
+                aria-label={isFullscreen
+                  ? (isEn ? 'Exit full screen' : 'Salir de pantalla completa')
+                  : (isEn ? 'Enter full screen' : 'Pantalla completa')}
+                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-[#2a4a3b] bg-[#10281e] text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              >
+                {isFullscreen ? <ArrowsIn size={20} aria-hidden="true" /> : <ArrowsOut size={20} aria-hidden="true" />}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setPaused(true)}
+              disabled={celebrating}
+              aria-label={isEn ? 'Pause game' : 'Pausar juego'}
+              className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-[#2a4a3b] bg-[#10281e] text-emerald-100 transition hover:border-emerald-400 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            >
+              <Pause size={20} weight="fill" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-5 sm:py-6">
+        {loadWarning && (
+          <p role="status" className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-100">
+            {loadWarningText(loadWarning, isEn)}
+          </p>
+        )}
+
+        {saveStatus === 'error' && saveError && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-100">
+            <p className="font-semibold">{localSaveErrorText(saveError, isEn)}</p>
+            <button
+              type="button"
+              onClick={() => retryLocalSave()}
+              className="inline-flex min-h-12 items-center rounded-full border border-rose-300/60 px-4 text-xs font-bold text-white transition hover:bg-rose-400/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-200"
+            >
+              {isEn ? 'Retry local save' : 'Reintentar guardado local'}
+            </button>
+          </div>
+        )}
+
+        {!hydrated ? (
+          <section className="rounded-3xl border border-[#1f3a2e] bg-[#0c2018] p-5 sm:p-7" aria-busy="true">
+            <GameLoading />
+          </section>
+        ) : (
+          <section className="game-surface rounded-3xl border border-[#1f3a2e] bg-[#0c2018] p-4 shadow-2xl sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#1f3a2e] pb-4">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                <span>{isEn ? 'Difficulty:' : 'Dificultad:'}</span>
+                <select
+                  value={entry.difficulty}
+                  onChange={(event) => setDifficulty(gameId, event.target.value as Difficulty)}
+                  className="min-h-12 rounded-xl border border-[#2a4a3b] bg-[#10281e] px-3 text-xs font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                >
+                  {DIFFICULTIES.map((difficulty) => (
+                    <option key={difficulty} value={difficulty}>
+                      {isEn ? DIFFICULTY_LABELS[difficulty].en : DIFFICULTY_LABELS[difficulty].es}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-300">
+                  {isEn
+                    ? `Best score: ${entry.bestScore} · ${entry.unlockedLevel}/${catalog.levels} levels`
+                    : `Récord: ${entry.bestScore} · ${entry.unlockedLevel}/${catalog.levels} niveles`}
+                </span>
+                {pendingForGame > 0 && (
+                  <button
+                    type="button"
+                    disabled={savingScore}
+                    onClick={() => void flushPendingScores(true)}
+                    className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-amber-400 px-4 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                  >
+                    <ArrowClockwise size={16} weight="bold" className={savingScore ? 'animate-spin' : ''} aria-hidden="true" />
+                    {savingScore
+                      ? (isEn ? 'Sending…' : 'Enviando…')
+                      : (isEn ? `Retry leaderboard (${pendingForGame})` : `Reintentar tabla (${pendingForGame})`)}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {syncInfo && (
+              <p
+                role={syncInfo.tone === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`mb-4 flex items-start gap-2 rounded-2xl px-4 py-3 text-xs font-semibold ${
+                  syncInfo.tone === 'success'
+                    ? 'bg-emerald-400/10 text-emerald-200'
+                    : syncInfo.tone === 'error'
+                      ? 'bg-amber-400/10 text-amber-100'
+                      : 'bg-white/5 text-slate-200'
+                }`}
+              >
+                {syncInfo.tone === 'error' && <WarningCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />}
+                <span>{syncInfo.text}</span>
+              </p>
+            )}
+
+            <div
+              className={paused ? 'pointer-events-none select-none opacity-25' : undefined}
+              aria-hidden={paused || undefined}
+              inert={paused || undefined}
+            >
+              <GameComponent
+                key={`${gameId}-${entry.difficulty}`}
+                locale={locale}
+                initialLevel={entry.unlockedLevel}
+                unlockedLevel={entry.unlockedLevel}
+                onLevelComplete={handleLevelComplete}
+                paused={paused}
+              />
+            </div>
+          </section>
+        )}
+      </div>
+
+      {paused && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEn ? 'Game paused' : 'Juego en pausa'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07140f]/95 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[#2a4a3b] bg-[#0c2018] p-6 text-center shadow-2xl">
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">
+              {isEn ? 'Paused' : 'En pausa'}
+            </p>
+            <h2 className="font-display text-2xl font-bold text-white">{gameTitle}</h2>
+            <p className="mt-2 text-sm text-slate-300">
+              {isEn ? 'Take a breath. Your progress is right where you left it.' : 'Respira. Tu progreso sigue justo donde lo dejaste.'}
+            </p>
+            <div className="mt-6 space-y-3">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setPaused(false)}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-emerald-400 px-5 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
+              >
+                <Play size={18} weight="fill" aria-hidden="true" />
+                {isEn ? 'Continue playing' : 'Seguir jugando'}
+              </button>
+              <Link
+                href={`/${locale}/juegos`}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#2a4a3b] px-5 text-sm font-bold text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              >
+                <ArrowLeft size={18} weight="bold" aria-hidden="true" />
+                {isEn ? 'Back to games' : 'Volver a juegos'}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ConfettiCelebration
+        open={celebrating}
+        locale={locale}
+        gameTitle={gameTitle}
+        onClose={() => setCelebrating(false)}
+      />
+    </div>
+  );
+}

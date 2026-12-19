@@ -12,6 +12,7 @@ interface TracingGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 interface TraceShape {
@@ -54,7 +55,7 @@ const TRACE_LEVELS: TraceShape[] = [
   { label: '8', titleEs: 'Desafío Final 8', titleEn: 'Final Challenge 8', points: [[0.5, 0.18], [0.7, 0.3], [0.5, 0.48], [0.28, 0.66], [0.5, 0.82], [0.72, 0.66], [0.5, 0.48], [0.3, 0.3], [0.5, 0.18]] },
 ];
 
-export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: TracingGameProps) {
+export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: TracingGameProps) {
   const isEn = locale === 'en';
   const totalLevels = TRACE_LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
@@ -159,6 +160,7 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (e.key.toLowerCase() === 'r') resetTrace(level);
@@ -166,11 +168,11 @@ export function TracingGame({ locale, initialLevel, unlockedLevel, onLevelComple
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [level, completed, totalLevels, resetTrace]);
+  }, [level, completed, totalLevels, resetTrace, paused]);
 
   const handlePointer = (clientX: number, clientY: number, isStart = false) => {
     const canvas = canvasRef.current;
-    if (!canvas || completed) return;
+    if (!canvas || completed || paused) return;
     const rect = canvas.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * canvas.width;
     const y = ((clientY - rect.top) / rect.height) * canvas.height;

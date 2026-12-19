@@ -12,6 +12,7 @@ interface MusicSimonGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 const TOTAL_LEVELS = 18;
@@ -34,7 +35,7 @@ function buildSequence(level: number): number[] {
   return seq;
 }
 
-export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: MusicSimonGameProps) {
+export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: MusicSimonGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [sequence, setSequence] = useState<number[]>(() => buildSequence(Math.min(initialLevel, TOTAL_LEVELS)));
@@ -90,7 +91,7 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
 
   const pressPad = useCallback(
     (padId: number) => {
-      if (phase !== 'input') return;
+      if (phase !== 'input' || paused) return;
       setActivePad(padId);
       const activeReset = window.setTimeout(() => setActivePad(null), 200);
       timersRef.current.push(activeReset);
@@ -113,11 +114,30 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
         timersRef.current.push(retry);
       }
     },
-    [phase, sequence, stepIdx, mistakes, level, onLevelComplete, playSequence],
+    [phase, sequence, stepIdx, mistakes, level, onLevelComplete, playSequence, paused],
   );
+
+  const resumeRef = useRef({ phase, sequence, level });
+  useEffect(() => {
+    resumeRef.current = { phase, sequence, level };
+  }, [phase, sequence, level]);
+
+  useEffect(() => {
+    if (paused) {
+      clearTimers();
+      const resetTimer = window.setTimeout(() => setActivePad(null), 0);
+      timersRef.current.push(resetTimer);
+      return;
+    }
+    const snapshot = resumeRef.current;
+    if (snapshot.phase === 'showing') {
+      playSequence(snapshot.sequence, snapshot.level);
+    }
+  }, [paused, clearTimers, playSequence]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
@@ -131,7 +151,7 @@ export function MusicSimonGame({ locale, initialLevel, unlockedLevel, onLevelCom
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pressPad, phase, level, startLevel]);
+  }, [pressPad, phase, level, startLevel, paused]);
 
   return (
     <div className="space-y-5">

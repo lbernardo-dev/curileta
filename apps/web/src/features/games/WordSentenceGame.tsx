@@ -12,6 +12,7 @@ interface WordSentenceGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 interface WordChallenge {
@@ -58,7 +59,7 @@ function deterministicShuffle<T>(items: T[], seed: number): Array<{ item: T; idx
     .map(({ item, idx }) => ({ item, idx }));
 }
 
-export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: WordSentenceGameProps) {
+export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: WordSentenceGameProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
@@ -105,6 +106,7 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (paused) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
@@ -144,7 +146,7 @@ export function WordSentenceGame({ locale, initialLevel, unlockedLevel, onLevelC
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [won, level, totalLevels, challenge.mode, shuffled, pickedIndices, pickToken, resetLevel]);
+  }, [won, level, totalLevels, challenge.mode, shuffled, pickedIndices, pickToken, resetLevel, paused]);
 
   return (
     <div className="space-y-5">

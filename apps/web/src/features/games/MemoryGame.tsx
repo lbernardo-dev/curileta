@@ -12,6 +12,7 @@ interface MemoryGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 const TOTAL_LEVELS = 18;
@@ -61,7 +62,7 @@ function buildDeck(level: number): CardItem[] {
     .map((x) => x.card);
 }
 
-export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: MemoryGameProps) {
+export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: MemoryGameProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
   const [deck, setDeck] = useState<CardItem[]>(() => buildDeck(Math.min(initialLevel, TOTAL_LEVELS)));
@@ -97,7 +98,7 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
 
   const flipCard = useCallback(
     (idx: number) => {
-      if (locked || won) return;
+      if (locked || won || paused) return;
       const card = deck[idx];
       if (!card || flipped.includes(idx) || matched.includes(card.charId)) return;
 
@@ -139,10 +140,11 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
         }
       }
     },
-    [locked, won, deck, flipped, matched, moves, level, onLevelComplete, isHardFinal, maxMoves, startLevel, clearPendingTimeout],
+    [locked, won, paused, deck, flipped, matched, moves, level, onLevelComplete, isHardFinal, maxMoves, startLevel, clearPendingTimeout],
   );
 
   useEffect(() => {
+    if (paused) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
@@ -151,7 +153,7 @@ export function MemoryGame({ locale, initialLevel, unlockedLevel, onLevelComplet
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [level, won, startLevel]);
+  }, [level, won, startLevel, paused]);
 
   const colsClass = deck.length <= 6 ? 'grid-cols-3' : deck.length <= 12 ? 'grid-cols-4' : 'grid-cols-4 sm:grid-cols-5';
 

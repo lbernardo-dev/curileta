@@ -12,6 +12,7 @@ interface GeographyGameProps {
   initialLevel: number;
   unlockedLevel: number;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
+  paused?: boolean;
 }
 
 interface GeoStop {
@@ -374,7 +375,7 @@ const LEVELS: GeoStop[] = [
   },
 ];
 
-export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComplete }: GeographyGameProps) {
+export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComplete, paused = false }: GeographyGameProps) {
   const isEn = locale === 'en';
   const totalLevels = LEVELS.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
@@ -412,6 +413,7 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (paused) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3'].includes(e.key)) {
@@ -424,7 +426,7 @@ export function GeographyGame({ locale, initialLevel, unlockedLevel, onLevelComp
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stop.options, choose, won, level, totalLevels, selectLevel]);
+  }, [stop.options, choose, won, level, totalLevels, selectLevel, paused]);
 
   return (
     <div className="space-y-5">
