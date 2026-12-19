@@ -998,7 +998,7 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
   }, [focusLocation, locationsList]);
 
   return (
-    <section id="escena-mapa" className="landing-section relative overflow-hidden border-t border-white/10 px-5 pt-page pb-24 text-[var(--landing-ink)] sm:px-8 sm:pb-28 lg:px-12">
+    <section id="escena-mapa" className="landing-section relative overflow-hidden border-t border-white/10 px-5 py-24 text-[var(--landing-ink)] sm:px-8 sm:py-28 lg:px-12">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_38%_at_50%_0%,rgba(132,204,167,0.2),transparent_75%)] dark:bg-[radial-gradient(ellipse_65%_38%_at_50%_0%,rgba(16,185,129,0.1),transparent_75%)]" />
 
       <div className="mx-auto max-w-7xl">
