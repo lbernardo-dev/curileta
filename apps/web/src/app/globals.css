@@ -1178,3 +1178,9 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
   min-width: 48px;
   touch-action: manipulation;
 }
+
+.game-surface :is(button, [role='button'], a, input, select, textarea):focus-visible {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+}

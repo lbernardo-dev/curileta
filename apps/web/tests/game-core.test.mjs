@@ -10,6 +10,7 @@ import { CURILETA_ALBUM_CARDS, getUnlockedAlbumCards } from '../src/features/gam
 import {
   getDifficultyProfile,
   suggestDifficultyAdjustment,
+  trimHintOptions,
 } from '../src/features/games/core/difficulty.ts';
 import {
   calculateLevelScore,
@@ -26,15 +27,26 @@ import {
   getUnlockedAchievementIds,
 } from '../src/features/games/core/achievements.ts';
 import {
+  applyDailyChallengeBonus,
   formatLocalDateKey,
   getDailyChallenge,
 } from '../src/features/games/core/daily.ts';
+import { GAME_CATALOG } from '../src/features/games/gameCatalog.ts';
+import { WORD_LEVELS } from '../src/features/games/core/content/words.ts';
+import { COLORS_NUMBERS_LEVELS } from '../src/features/games/core/content/colorsNumbers.ts';
+import {
+  GEOGRAPHY_LEVELS,
+  STOP_COORDS,
+} from '../src/features/games/core/content/geography.ts';
+import { TRACE_LEVELS } from '../src/features/games/core/content/tracing.ts';
+import { LABYRINTH_LEVEL_SIZES } from '../src/features/games/core/content/labyrinth.ts';
 import {
   PARTNER_BANNER_CONFIG,
   isSafePartnerUrl,
   shouldShowPartnerBanner,
 } from '../src/features/games/core/partnerBanner.ts';
 import {
+  GAME_MAX_LEVELS,
   createInitialProgress,
   sanitizeProgressState,
 } from '../src/features/games/gameProgress.ts';
@@ -73,6 +85,22 @@ test('difficulty profiles scale lives, timer, hints and score multiplier coheren
     suggestDifficultyAdjustment('explorer', { accuracy: 1, mistakes: 0, completedQuickly: true }),
     { suggested: 'adventurer', showExtraHint: false },
   );
+});
+
+test('explorer hints trim one wrong option without removing the answer or mutating input', () => {
+  const options = ['a', 'b', 'c', 'd'];
+  const correct = 'b';
+  const explorer = trimHintOptions(options, (option) => option === correct, 'explorer');
+  const adventurer = trimHintOptions(options, (option) => option === correct, 'adventurer');
+  const expert = trimHintOptions(options, (option) => option === correct, 'expert');
+  const tiny = trimHintOptions(['a', 'b'], (option) => option === 'a', 'explorer');
+
+  assert.deepEqual(options, ['a', 'b', 'c', 'd']);
+  assert.equal(explorer.length, 3);
+  assert.ok(explorer.includes(correct));
+  assert.deepEqual(adventurer, options);
+  assert.deepEqual(expert, options);
+  assert.deepEqual(tiny, ['a', 'b']);
 });
 
 test('scoring and star calculation reward accuracy and clamp within valid bounds', () => {
@@ -146,6 +174,52 @@ test('daily challenge is deterministic per date and uses valid catalog entries',
   assert.ok(first.goalEn.length > 5);
 });
 
+test('daily challenge bonus is granted once per local day for the featured game', () => {
+  const date = new Date(2026, 11, 19);
+  const nextDay = new Date(2026, 11, 20);
+  const daily = getDailyChallenge(date);
+  const nextDaily = getDailyChallenge(nextDay);
+  const otherKey = daily.gameKey === 'labyrinth' ? 'memory' : 'labyrinth';
+  const start = createInitialProgress();
+
+  const ignored = applyDailyChallengeBonus(start, otherKey, date);
+  assert.equal(ignored.awarded, 0);
+  assert.equal(ignored.state, start);
+
+  const first = applyDailyChallengeBonus(start, daily.gameKey, date);
+  assert.equal(first.awarded, daily.rewardStars);
+  assert.equal(first.state.bonusStars, daily.rewardStars);
+  assert.equal(first.state.dailyBonusDate, daily.dateKey);
+  assert.equal(countTotalStars(first.state), daily.rewardStars);
+
+  const repeat = applyDailyChallengeBonus(first.state, daily.gameKey, date);
+  assert.equal(repeat.awarded, 0);
+  assert.equal(repeat.state.bonusStars, daily.rewardStars);
+
+  const next = applyDailyChallengeBonus(first.state, nextDaily.gameKey, nextDay);
+  assert.equal(next.awarded, nextDaily.rewardStars);
+  assert.equal(next.state.bonusStars, daily.rewardStars + nextDaily.rewardStars);
+  assert.equal(next.state.dailyBonusDate, nextDaily.dateKey);
+  assert.equal(countTotalStars(next.state), daily.rewardStars + nextDaily.rewardStars);
+});
+
+test('catalog level counts stay aligned with progress limits and authored level content', () => {
+  assert.equal(GAME_CATALOG.length, 12);
+  assert.equal(Object.keys(GAME_MAX_LEVELS).length, GAME_CATALOG.length);
+  for (const entry of GAME_CATALOG) {
+    assert.equal(entry.levels, GAME_MAX_LEVELS[entry.key], entry.key + ' catalog levels');
+  }
+  assert.equal(WORD_LEVELS.length, GAME_MAX_LEVELS.words);
+  assert.equal(COLORS_NUMBERS_LEVELS.length, GAME_MAX_LEVELS['colors-numbers']);
+  assert.equal(GEOGRAPHY_LEVELS.length, GAME_MAX_LEVELS.geography);
+  assert.equal(TRACE_LEVELS.length, GAME_MAX_LEVELS.tracing);
+  assert.equal(LABYRINTH_LEVEL_SIZES.length, GAME_MAX_LEVELS.labyrinth);
+  assert.equal(GEOGRAPHY_LEVELS.length, 23);
+  for (const stop of GEOGRAPHY_LEVELS) {
+    assert.ok(STOP_COORDS[stop.correctId], 'missing map coords for ' + stop.correctId);
+  }
+});
+
 test('partner banner points to JuegaLindo.com over HTTPS and strictly validates URLs', () => {
   assert.equal(PARTNER_BANNER_CONFIG.enabled, true);
   assert.equal(PARTNER_BANNER_CONFIG.partnerName, 'JuegaLindo.com');
@@ -190,6 +264,28 @@ test('sanitizeProgressState preserves valid favorites, lastPlayed, seenGuides an
   const defaulted = sanitizeProgressState({ version: 2, playerId: 'pl_1234567890abcdef' });
   assert.equal(defaulted.autoAdvance, true);
   assert.deepEqual(defaulted.favorites, []);
+  assert.equal(defaulted.bonusStars, 0);
+  assert.equal(defaulted.dailyBonusDate, null);
+});
+
+test('sanitizer clamps daily bonus fields and preserves valid reward dates', () => {
+  const invalid = sanitizeProgressState({
+    version: 2,
+    playerId: 'pl_1234567890abcdef',
+    bonusStars: -5,
+    dailyBonusDate: '19/12/2026',
+  });
+  assert.equal(invalid.bonusStars, 0);
+  assert.equal(invalid.dailyBonusDate, null);
+
+  const clamped = sanitizeProgressState({
+    version: 2,
+    playerId: 'pl_1234567890abcdef',
+    bonusStars: 99999,
+    dailyBonusDate: '2026-12-19',
+  });
+  assert.equal(clamped.bonusStars, 5000);
+  assert.equal(clamped.dailyBonusDate, '2026-12-19');
 });
 
 test('album unlocks official Curileta cards progressively by total stars', () => {

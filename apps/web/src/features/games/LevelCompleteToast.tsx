@@ -11,6 +11,7 @@ interface LevelCompleteToastProps {
   maxLevels: number;
   stars: number;
   scoreEarned: number;
+  dailyBonusStars?: number;
   autoAdvance: boolean;
   countdownSeconds?: number;
   unlockedAchievementTitle?: string | null;
@@ -31,6 +32,7 @@ export function LevelCompleteToast({
   maxLevels,
   stars,
   scoreEarned,
+  dailyBonusStars = 0,
   autoAdvance,
   countdownSeconds = 3,
   unlockedAchievementTitle,
@@ -90,6 +92,15 @@ export function LevelCompleteToast({
             <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200">
               <Trophy size={14} weight="fill" aria-hidden="true" />
               {isEn ? `Achievement unlocked: ${unlockedAchievementTitle}` : `Logro desbloqueado: ${unlockedAchievementTitle}`}
+            </p>
+          )}
+
+          {dailyBonusStars > 0 && (
+            <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">
+              <Star size={14} weight="fill" aria-hidden="true" />
+              {isEn
+                ? `Daily challenge bonus: +${dailyBonusStars} stars`
+                : `Reto del día: +${dailyBonusStars} estrellas extra`}
             </p>
           )}
 

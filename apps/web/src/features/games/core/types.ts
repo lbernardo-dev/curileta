@@ -17,6 +17,8 @@ export interface GameComponentProps {
   difficulty?: Difficulty;
   seed?: number;
   paused?: boolean;
+  guideSeen?: boolean;
+  onGuideSeen?: () => void;
   onLevelComplete: (level: number, stars: number, scoreEarned: number) => void;
   onLevelFail?: (reason: LevelFailReason) => void;
   onHudUpdate?: (hud: GameHudState) => void;

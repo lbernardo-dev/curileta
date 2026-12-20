@@ -26,7 +26,7 @@ export interface AchievementDefinition {
 }
 
 export function countTotalStars(state: GamesProgressState): number {
-  let total = 0;
+  let total = Math.max(0, state.bonusStars ?? 0);
   for (const key of ALL_GAME_KEYS) {
     for (const stars of Object.values(state.games[key].starsByLevel)) {
       total += stars;

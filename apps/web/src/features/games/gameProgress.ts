@@ -22,8 +22,8 @@ export const GAME_MAX_LEVELS: Record<GameKey, number> = {
   labyrinth: 18,
   tracing: 30,
   words: 24,
-  'colors-numbers': 24,
-  geography: 24,
+  'colors-numbers': 23,
+  geography: 23,
   arcade: 18,
   memory: 18,
   music: 18,
@@ -58,6 +58,10 @@ export interface GamesProgressState {
   nickname: string;
   audioMuted: boolean;
   autoAdvance: boolean;
+  /** Bonus stars earned from optional daily challenges (never lost on reload). */
+  bonusStars: number;
+  /** Local date key of the last claimed daily challenge reward. */
+  dailyBonusDate: string | null;
   favorites: GameKey[];
   lastPlayed: GameKey[];
   seenGuides: GameKey[];
@@ -103,6 +107,7 @@ export const MAX_SCORE = 100_000;
 const PLAYER_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 const CLIENT_SCORE_ID_PATTERN = /^[A-Za-z0-9:_-]{8,128}$/;
 const LEVEL_KEY_PATTERN = /^[1-9][0-9]*$/;
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -164,6 +169,8 @@ export function createInitialProgress(playerId: string = createPlayerId()): Game
     nickname: '',
     audioMuted: false,
     autoAdvance: true,
+    bonusStars: 0,
+    dailyBonusDate: null,
     favorites: [],
     lastPlayed: [],
     seenGuides: [],
@@ -249,6 +256,11 @@ export function sanitizeProgressState(raw: unknown): GamesProgressState {
   state.nickname = typeof raw.nickname === 'string' ? raw.nickname.slice(0, 24) : '';
   state.audioMuted = raw.audioMuted === true;
   state.autoAdvance = raw.autoAdvance !== false;
+  state.bonusStars = clampInteger(raw.bonusStars, 0, 5000, 0);
+  state.dailyBonusDate =
+    typeof raw.dailyBonusDate === 'string' && DATE_KEY_PATTERN.test(raw.dailyBonusDate)
+      ? raw.dailyBonusDate
+      : null;
   state.favorites = sanitizeGameKeyList(raw.favorites, GAME_KEYS.length);
   state.lastPlayed = sanitizeGameKeyList(raw.lastPlayed, 6);
   state.seenGuides = sanitizeGameKeyList(raw.seenGuides, GAME_KEYS.length);

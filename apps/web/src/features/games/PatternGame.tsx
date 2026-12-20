@@ -6,10 +6,12 @@ import { Sparkles } from 'lucide-react';
 import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
 import type { GameComponentProps } from './core/types';
 import { useGameSession } from './core/useGameSession';
+import { trimHintOptions } from './core/difficulty';
 import { playError, playLevelUp } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
+import { GAME_MAX_LEVELS } from './gameProgress';
 
-const TOTAL_LEVELS = 18;
+const TOTAL_LEVELS = GAME_MAX_LEVELS['pattern'];
 
 const TOKENS = [
   { id: 'curileta', name: 'Curileta', src: '/images/characters/avatars/curileta.webp' },
@@ -68,6 +70,8 @@ export function PatternGame({
   onLevelFail,
   onHudUpdate,
   paused = false,
+  guideSeen,
+  onGuideSeen,
 }: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
@@ -77,6 +81,10 @@ export function PatternGame({
 
   const puzzleSeed = seed ?? hashStringToSeed(`pattern:${level}:${difficulty}:${attempt}`);
   const puzzle = useMemo(() => getLevelPattern(level, puzzleSeed), [level, puzzleSeed]);
+  const options = useMemo(
+    () => trimHintOptions(puzzle.options, (opt) => opt.id === puzzle.answer.id, difficulty),
+    [difficulty, puzzle.answer.id, puzzle.options],
+  );
 
   const session = useGameSession({
     level,
@@ -96,8 +104,8 @@ export function PatternGame({
     setAttempt((a) => a + 1);
     setWon(false);
     setWrongId('');
-    session.resetSession();
-  }, [session]);
+    if (lvl === level) session.resetSession();
+  }, [level, session]);
 
   const choose = useCallback(
     (id: string) => {
@@ -125,7 +133,7 @@ export function PatternGame({
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
-        const opt = puzzle.options[Number(e.key) - 1];
+        const opt = options[Number(e.key) - 1];
         if (opt) choose(opt.id);
       } else if ((e.key === 'Enter' || e.key === ' ') && won && level < TOTAL_LEVELS) {
         e.preventDefault();
@@ -134,7 +142,7 @@ export function PatternGame({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [puzzle.options, choose, won, level, selectLevel, paused]);
+  }, [options, choose, won, level, selectLevel, paused]);
 
   return (
     <div className="space-y-5">
@@ -165,6 +173,8 @@ export function PatternGame({
 
       <GameGuidePanel
         locale={locale}
+        guideSeen={guideSeen}
+        onGuideSeen={onGuideSeen}
         steps={[
           { visual: '👀', labelEs: 'Observa el orden en que se repiten los personajes.', labelEn: 'Look at how the characters repeat in order.' },
           { visual: '❓', labelEs: 'Piensa quién debería ir en el hueco del signo «?».', labelEn: 'Figure out who belongs in the “?” spot.' },
@@ -196,8 +206,8 @@ export function PatternGame({
           </div>
         </div>
 
-        <div className={`mx-auto grid max-w-2xl gap-4 ${puzzle.options.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
-          {puzzle.options.map((opt, idx) => {
+        <div className={`mx-auto grid max-w-2xl gap-4 ${options.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+          {options.map((opt, idx) => {
             const isCorrect = won && opt.id === puzzle.answer.id;
             const isWrong = wrongId === opt.id;
             return (

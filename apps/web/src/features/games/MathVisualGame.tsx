@@ -6,10 +6,12 @@ import { Scale, Sparkles } from 'lucide-react';
 import { createSeededRandom, hashStringToSeed, shuffleWithRng } from './core/seededRandom';
 import type { GameComponentProps } from './core/types';
 import { useGameSession } from './core/useGameSession';
+import { trimHintOptions } from './core/difficulty';
 import { playError, playLevelUp } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
+import { GAME_MAX_LEVELS } from './gameProgress';
 
-const TOTAL_LEVELS = 18;
+const TOTAL_LEVELS = GAME_MAX_LEVELS['math-visual'];
 
 interface BalancePuzzle {
   leftA: number;
@@ -76,6 +78,8 @@ export function MathVisualGame({
   onLevelFail,
   onHudUpdate,
   paused = false,
+  guideSeen,
+  onGuideSeen,
 }: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
@@ -85,6 +89,10 @@ export function MathVisualGame({
 
   const puzzleSeed = seed ?? hashStringToSeed(`math:${level}:${difficulty}:${attempt}`);
   const puzzle = useMemo(() => buildPuzzle(level, puzzleSeed), [level, puzzleSeed]);
+  const options = useMemo(
+    () => trimHintOptions(puzzle.options, (value) => value === puzzle.answer, difficulty),
+    [difficulty, puzzle.answer, puzzle.options],
+  );
 
   const session = useGameSession({
     level,
@@ -104,8 +112,8 @@ export function MathVisualGame({
     setAttempt((a) => a + 1);
     setWon(false);
     setWrongVal(null);
-    session.resetSession();
-  }, [session]);
+    if (lvl === level) session.resetSession();
+  }, [level, session]);
 
   const choose = useCallback(
     (val: number) => {
@@ -133,7 +141,7 @@ export function MathVisualGame({
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
-        const val = puzzle.options[Number(e.key) - 1];
+        const val = options[Number(e.key) - 1];
         if (val !== undefined) choose(val);
       } else if ((e.key === 'Enter' || e.key === ' ') && won && level < TOTAL_LEVELS) {
         e.preventDefault();
@@ -142,7 +150,7 @@ export function MathVisualGame({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [puzzle.options, choose, won, level, selectLevel, paused]);
+  }, [options, choose, won, level, selectLevel, paused]);
 
   return (
     <div className="space-y-5">
@@ -182,6 +190,8 @@ export function MathVisualGame({
 
       <GameGuidePanel
         locale={locale}
+        guideSeen={guideSeen}
+        onGuideSeen={onGuideSeen}
         steps={[
           { visual: '🍎➕🍎', labelEs: 'Cuenta las frutas de la izquierda (o quita si ves el signo «−»).', labelEn: 'Count the items on the left (or take away if you see “−”).' },
           { visual: '⚖️', labelEs: 'Busca la bandeja que tiene la misma cantidad.', labelEn: 'Find the tray with the exact matching amount.' },
@@ -216,8 +226,8 @@ export function MathVisualGame({
           </div>
         </div>
 
-        <div className={`mx-auto grid max-w-2xl gap-4 ${puzzle.options.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
-          {puzzle.options.map((opt, idx) => {
+        <div className={`mx-auto grid max-w-2xl gap-4 ${options.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {options.map((opt, idx) => {
             const isCorrect = won && opt === puzzle.answer;
             const isWrong = wrongVal === opt;
             return (
