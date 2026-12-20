@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 
-const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com';
-const siteUrl = rawSiteUrl.replace(/\/$/, '');
-const defaultOgImage = `${siteUrl}/images/hero/curileta-og-1200x630.jpg`;
+import { DEFAULT_OG_IMAGE, SITE_URL } from './site-identity';
+
+const siteUrl = SITE_URL;
+const defaultOgImage = DEFAULT_OG_IMAGE;
 
 export function buildPageMetadata(input: {
   locale: string;

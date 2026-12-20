@@ -169,7 +169,7 @@ export function YouTubeChannelEditor() {
             <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#313131] dark:bg-[#1f1f1f] sm:p-6" aria-labelledby="identity-heading">
               <h2 id="identity-heading" className="text-xl font-bold">Identidad del canal</h2>
               <Field label="Dirección del canal" hint="Debe ser una dirección segura de YouTube. También se usa para el botón de suscripción.">
-                <input className={inputClass} type="url" value={config.youtubeChannelUrl} onChange={(event) => { setConfig((current) => ({ ...current, youtubeChannelUrl: event.target.value })); setSaved(false); }} placeholder="https://www.youtube.com/@curileta" />
+                <input className={inputClass} type="url" value={config.youtubeChannelUrl} onChange={(event) => { setConfig((current) => ({ ...current, youtubeChannelUrl: event.target.value })); setSaved(false); }} placeholder="https://www.youtube.com/@AventurasdeCurileta" />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <ImageUploadField

@@ -6,12 +6,18 @@ import { WallpapersScene } from '@/features/wallpapers/WallpapersScene';
 import { cmsProvider } from '@/lib/cms';
 import { Image as ImageIcon, Sparkles } from 'lucide-react';
 import { InteriorPageHero } from '@/components/InteriorPageHero';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Wallpapers', description: 'Download Curileta illustrations prepared for mobile and desktop screens.' }
-    : { title: 'Fondos de pantalla', description: 'Descarga ilustraciones de Curileta preparadas para móvil y escritorio.' };
+  return buildPageMetadata({
+    locale,
+    path: '/fondos',
+    titleEs: 'Fondos de pantalla gratuitos de Curileta',
+    titleEn: 'Free Curileta wallpapers',
+    descriptionEs: 'Descarga fondos de Curileta para móvil y ordenador, con personajes y destinos del libro.',
+    descriptionEn: 'Download Curileta wallpapers for mobile and desktop, featuring characters and places from the book.',
+  });
 }
 
 export default async function FondosPage({

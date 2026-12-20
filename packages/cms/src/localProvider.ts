@@ -2760,7 +2760,7 @@ export const INITIAL_COLLABORATIONS: CollaborationOpportunity[] = [
 
 export const INITIAL_SETTINGS: SiteSettings = {
   siteName: 'Las Aventuras de Curileta',
-  youtubeChannelUrl: 'https://www.youtube.com/@curileta',
+  youtubeChannelUrl: 'https://www.youtube.com/@AventurasdeCurileta',
   youtubeChannelTitle: { es: 'Canal oficial de Curileta', en: 'Curileta official channel' },
   youtubeChannelDescription: {
     es: 'Aventuras, canciones y vídeos cortos para descubrir el mundo en familia.',

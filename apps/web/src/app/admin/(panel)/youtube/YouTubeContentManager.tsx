@@ -358,7 +358,7 @@ export function YouTubeContentManager() {
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Vídeos y música</h1>
           <p className="mt-3 max-w-2xl text-pretty text-base leading-6 text-slate-600 dark:text-slate-300">Administra episodios, Shorts, videoclips y fichas musicales desde un solo lugar.</p>
         </div>
-        <a href="https://www.youtube.com/@curileta" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#444] dark:hover:bg-[#272727]">
+        <a href="https://www.youtube.com/@AventurasdeCurileta" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-slate-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#444] dark:hover:bg-[#272727]">
           Abrir canal público
         </a>
       </header>

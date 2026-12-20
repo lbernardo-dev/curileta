@@ -10,7 +10,7 @@ export type AnalyticsEvent =
   | { name: 'wallpaper_download'; properties: { slug: string } }
   | { name: 'collaboration_form_submit'; properties: { category: string } }
   | { name: 'newsletter_subscribe'; properties: { audience: 'adult' } }
-  | { name: 'hero_cta_click'; properties: { target: 'episodes' | 'world' | 'book' } }
+  | { name: 'hero_cta_click'; properties: { target: 'episodes' | 'world' | 'book' | 'games' } }
   | { name: 'character_open'; properties: { characterId: string } }
   | { name: 'book_cta_click'; properties: { bookId: string; action: 'details' | 'purchase' } }
   | { name: 'letter_open'; properties: { letterId: string } }

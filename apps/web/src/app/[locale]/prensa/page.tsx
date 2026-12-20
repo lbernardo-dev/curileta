@@ -4,12 +4,18 @@ import { notFound } from 'next/navigation';
 import { isValidLocale, type Locale } from '@curileta/i18n';
 import { ArrowRight, Image as ImageIcon, Mail, Newspaper, Quote, UserRound } from 'lucide-react';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Press and media', description: 'Press enquiries and requests for approved Curileta information and images.' }
-    : { title: 'Prensa y medios', description: 'Consultas de prensa y solicitudes de información e imágenes aprobadas de Curileta.' };
+  return buildPageMetadata({
+    locale,
+    path: '/prensa',
+    titleEs: 'Prensa y medios',
+    titleEn: 'Press and media',
+    descriptionEs: 'Información verificada, imágenes aprobadas y contacto de prensa de Las Aventuras de Curileta.',
+    descriptionEn: 'Verified information, approved images and press contact for Curileta Adventures.',
+  });
 }
 
 export default async function PressPage({ params }: { params: Promise<{ locale: string }> }) {

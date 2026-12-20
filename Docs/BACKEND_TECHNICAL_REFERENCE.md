@@ -1532,3 +1532,22 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - `npm run lint --workspace=apps/web` ✅ (0 errores y 0 avisos; desaparece el aviso previo de `useGameSession.ts`).
 - `npm run build --workspace=apps/web` ✅ (verificado antes de integrar en `main`).
 - Estado: cambios presentes en el repositorio; pendientes de despliegue a producción.
+
+## 65. Identidad pública, marketing familiar y SEO verificable (rama local `mejoras`)
+
+### Alcance y funcionamiento
+- **Fuente única de identidad (`apps/web/src/lib/site-identity.ts`):** centraliza `SITE_URL`, imagen OG por defecto y enlaces oficiales de YouTube, Instagram, Facebook y Pinterest. `resolveOfficialYouTubeUrl()` acepta una URL HTTPS de YouTube configurada en CMS, pero sustituye handles retirados o incorrectos por `https://www.youtube.com/@AventurasdeCurileta`. Lo consumen metadata raíz, helper SEO y pie de página; también se corrigieron fallbacks y placeholders del panel que apuntaban a `@curileta`.
+- **Portada orientada a familias:** el hero comunica edades 3–9, doce juegos sin registro e imprimibles gratuitos; el CTA secundario pasa de explorar el mundo a jugar gratis y registra el objetivo analítico `games` en el contrato tipado de `@curileta/analytics`. El pie enlaza directamente juegos e imprimibles.
+- **Metadata sin consultas innecesarias:** `generateMetadata` de portada deja de consultar personajes y destinos solo para rellenar keywords; usa título y descripción estáticos, canonical, hreflang, Open Graph y Twitter. Fondos, colaboraciones, novedades, prensa y accesibilidad usan `buildPageMetadata`, por lo que heredan canonical, hreflang y tarjetas sociales.
+- **Datos estructurados:** `Organization.sameAs` incluye YouTube, Instagram, Facebook y Pinterest oficiales y el logo apunta a `/icon-192.png`, recurso existente, en lugar de una ruta inexistente.
+- **Precisión editorial:** FAQ, `llms.txt` y `llms-full.txt` describen un único libro publicado, personajes y destinos del canon, recursos gratuitos reales y canales oficiales. Se retiraron afirmaciones no verificadas sobre colección de libros, librerías, personajes inventados y cadencia mensual garantizada.
+- Sin cambios de esquema, migraciones, tablas, buckets, cron, variables de entorno ni manifiesto de instalador/backups.
+
+### Verificación local
+- `npm ci --ignore-scripts` ✅ (1.291 paquetes).
+- `npm test` ✅ (86/86; incluye `apps/web/tests/site-identity-seo.test.mjs`).
+- `npm run typecheck --workspace=apps/web` ✅.
+- `npm run lint --workspace=apps/web` ✅.
+- `npm run build --workspace=apps/web` ✅ (144 páginas; avisos preexistentes de tracing del instalador y lecturas Supabase sin credenciales locales con fallback).
+- Smoke HTTP local en puerto 3102: `/es`, `/es/fondos`, `/es/colaboraciones`, `/es/novedades`, `/es/prensa`, `/llms.txt` y `/sitemap.xml` devolvieron 200; canonical de fondos verificado.
+- Estado: cambios locales en rama `mejoras`, sin PR y sin despliegue. La revisión visual en navegador y la comprobación con credenciales Supabase de producción quedan pendientes de aprobación humana.
