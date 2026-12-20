@@ -2076,6 +2076,47 @@ export const INITIAL_WALLPAPERS: Wallpaper[] = WALLPAPER_SCENES.flatMap((scene) 
 
 export const INITIAL_SEASONAL_EVENTS: SeasonalEvent[] = [
   {
+    id: 'christmas-2026',
+    slug: 'especial-navidad-curileta',
+    name: { es: 'Especial de Navidad de Curileta', en: 'Curileta Christmas Special' },
+    description: {
+      es: 'Cuentos, cartas, juegos e imprimibles de Navidad con Curileta y Pompón.',
+      en: 'Christmas stories, letters, games and printables with Curileta and Pompón.',
+    },
+    tagline: {
+      es: 'Una Navidad de cuentos, nieve y aventuras en familia.',
+      en: 'A Christmas of stories, snow and family adventures.',
+    },
+    themeKey: 'christmas',
+    active: true,
+    startDate: '2026-12-17T00:00:00+01:00',
+    endDate: '2027-01-07T23:59:59+01:00',
+    timeZone: 'Europe/Madrid',
+    bannerImage: '/images/events/christmas/curileta-winter-lights.jpg',
+    heroVideoUrl: '/videos/hero/events/christmas/curileta-christmas.mp4',
+    palette: {
+      accent: '#d96b55', accentStrong: '#a63838', canvasLight: '#f7faf6', surfaceLight: '#edf4ed', textLight: '#17241e',
+      canvasDark: '#081713', surfaceDark: '#181f1b', textDark: '#f2f7f2',
+    },
+    effects: {
+      decorationsEnabled: true,
+      motionEnabled: true,
+      decorations: ['snow', 'garlands', 'stars', 'snowbanks'],
+      decorationCount: 24,
+      decorationSpeed: 'steady',
+      decorationOpacity: 0.5,
+      soundEnabled: false,
+      scareEffectsEnabled: false,
+    },
+    ambientDecorations: {
+      glowColor: 'rgba(217, 107, 85, 0.4)',
+      accentColor: '#d96b55',
+      floatingEmojis: ['❄️', '🎄', '⭐', '🎁'],
+    },
+    featuredWallpapers: [],
+    activities: [],
+  },
+  {
     id: 'halloween-2026',
     slug: 'especial-halloween-calabazas-encantadas',
     name: {
@@ -2760,7 +2801,7 @@ export const INITIAL_COLLABORATIONS: CollaborationOpportunity[] = [
 
 export const INITIAL_SETTINGS: SiteSettings = {
   siteName: 'Las Aventuras de Curileta',
-  youtubeChannelUrl: 'https://www.youtube.com/@curileta',
+  youtubeChannelUrl: 'https://www.youtube.com/@AventurasdeCurileta',
   youtubeChannelTitle: { es: 'Canal oficial de Curileta', en: 'Curileta official channel' },
   youtubeChannelDescription: {
     es: 'Aventuras, canciones y vídeos cortos para descubrir el mundo en familia.',

@@ -15,6 +15,7 @@ import {
 import {
   calculateLevelScore,
   calculateLevelStars,
+  calculateScoreBreakdown,
 } from '../src/features/games/core/scoring.ts';
 import {
   GameTimer,
@@ -115,6 +116,23 @@ test('scoring and star calculation reward accuracy and clamp within valid bounds
   assert.equal(calculateLevelStars({ mistakes: 0, difficulty: 'explorer', bonusCompleted: true }), 3);
   assert.equal(calculateLevelStars({ mistakes: 3, difficulty: 'explorer' }), 2);
   assert.equal(calculateLevelStars({ mistakes: 10, difficulty: 'expert' }), 1);
+
+  const clean = calculateScoreBreakdown({ level: 3, mistakes: 0, bonusObjectives: 2, difficulty: 'adventurer', timeRemainingRatio: 0.5 });
+  assert.equal(clean.cleanBonus, 50);
+  assert.equal(clean.objectiveBonus, 70);
+  assert.equal(clean.timeBonus, 13);
+  assert.equal(clean.total, calculateLevelScore({ level: 3, mistakes: 0, bonusObjectives: 2, difficulty: 'adventurer', timeRemainingRatio: 0.5 }));
+  assert.ok(calculateScoreBreakdown({ level: 1, mistakes: 99 }).total >= 10);
+});
+
+test('every game catalog entry has a real character, skill, objective and scoring guidance', () => {
+  assert.equal(new Set(GAME_CATALOG.map((entry) => entry.key)).size, 12);
+  for (const entry of GAME_CATALOG) {
+    assert.ok(entry.characterName.length > 2, entry.key);
+    assert.match(entry.characterImage, /^\/images\/characters\/avatars\/.+\.webp$/, entry.key);
+    assert.ok(entry.skillEs && entry.skillEn && entry.objectiveEs && entry.objectiveEn, entry.key);
+    assert.ok(entry.scoringTipEs && entry.scoringTipEn && entry.imageAltEs && entry.imageAltEn, entry.key);
+  }
 });
 
 test('GameTimer pauses, resumes, resets and expires accurately using timestamps', () => {

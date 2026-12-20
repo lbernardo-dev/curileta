@@ -10,12 +10,13 @@ import { ArrowUpRight, InstagramLogo, ShieldCheck, YoutubeLogo } from '@phosphor
 import { NauticalCompassMark } from './NauticalCompassMark';
 import { isGoogleAnalyticsConfigured } from '@curileta/analytics';
 import { openAnalyticsPreferences } from './AnalyticsConsentManager';
+import { OFFICIAL_LINKS, resolveOfficialYouTubeUrl } from '@/lib/site-identity';
 
 export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = ({ locale, youtubeChannelUrl }) => {
   const isEn = locale === 'en';
   const pathname = usePathname();
   const isHome = pathname === `/${locale}`;
-  const channelUrl = youtubeChannelUrl?.startsWith('https://') ? youtubeChannelUrl : 'https://www.youtube.com/@curileta';
+  const channelUrl = resolveOfficialYouTubeUrl(youtubeChannelUrl);
   const linkClass = isHome
     ? 'text-sm text-[var(--landing-ink-muted)] transition-colors duration-300 hover:text-[var(--landing-accent-strong)]'
     : 'text-sm text-slate-600 transition hover:text-emerald-800 dark:text-slate-300 dark:hover:text-emerald-300';
@@ -64,7 +65,7 @@ export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = 
                 <YoutubeLogo size={20} weight="fill" aria-hidden="true" />
               </a>
               <a
-                href="https://www.instagram.com/aventurasdecurileta/"
+                href={OFFICIAL_LINKS.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={
@@ -89,6 +90,8 @@ export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = 
               <li><Link href={`/${locale}/autora`} className={linkClass}>{isEn ? 'Authors' : 'Autoras'}</Link></li>
               <li><Link href={`/${locale}/galeria`} className={linkClass}>{isEn ? 'Gallery' : 'Galería'}</Link></li>
               <li><Link href={`/${locale}/videos`} className={linkClass}>{isEn ? 'Videos' : 'Vídeos'}</Link></li>
+              <li><Link href={`/${locale}/juegos`} className={linkClass}>{isEn ? 'Free games' : 'Juegos gratuitos'}</Link></li>
+              <li><Link href={`/${locale}/descargables`} className={linkClass}>{isEn ? 'Free printables' : 'Imprimibles gratuitos'}</Link></li>
               <li><Link href={`/${locale}/canciones`} className={linkClass}>{isEn ? 'Songs' : 'Canciones'}</Link></li>
               <li><Link href={`/${locale}/fondos`} className={linkClass}>{isEn ? 'Wallpapers' : 'Fondos de pantalla'}</Link></li>
               <li><Link href={`/${locale}/novedades`} className={linkClass}>{isEn ? 'News' : 'Novedades'}</Link></li>

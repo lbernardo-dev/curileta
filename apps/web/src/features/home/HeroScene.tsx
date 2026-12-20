@@ -5,7 +5,7 @@ import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import type { SeasonalEvent, SiteSettings } from '@curileta/cms';
-import { ArrowDown, ArrowRight, Compass, MapPin, Pause, Play, Sparkle } from '@phosphor-icons/react';
+import { ArrowDown, ArrowRight, GameController, MapPin, Pause, Play, Sparkle } from '@phosphor-icons/react';
 import { analytics } from '@curileta/analytics';
 import { useSeasonalTheme } from '@/providers/SeasonalThemeProvider';
 import routeData from './heroRoute.json';
@@ -297,8 +297,8 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
 
           <p className="hero-stagger-3 hero-copy-shadow mt-5 max-w-[680px] text-base leading-7 text-white/85 sm:mt-6 sm:text-lg sm:leading-8" style={{ textWrap: 'pretty' }}>
             {tagline || (isEn
-              ? 'Curileta is a Spanish animated series and a collection of illustrated books that turn geography, cultures and friendship into a family expedition.'
-              : 'Curileta es una serie animada española y una colección de libros ilustrados que convierten la geografía, las culturas y la amistad en una expedición para toda la familia.')}
+              ? 'Stories, songs, twelve no-registration games and free printables that turn geography, cultures and friendship into a family expedition for ages 3 to 9.'
+              : 'Cuentos, canciones, doce juegos sin registro e imprimibles gratuitos que convierten la geografía, las culturas y la amistad en una expedición familiar para edades de 3 a 9 años.')}
           </p>
 
           <div className="hero-stagger-4 mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
@@ -312,12 +312,12 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
               <ArrowRight size={18} weight="bold" aria-hidden="true" />
             </Link>
             <Link
-              href={`/${locale}/mundo`}
-              onClick={() => analytics.track({ name: 'hero_cta_click', properties: { target: 'world' } })}
+              href={`/${locale}/juegos`}
+              onClick={() => analytics.track({ name: 'hero_cta_click', properties: { target: 'games' } })}
               className="inline-flex min-h-12 w-fit max-w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-white/40 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07110e] active:scale-[0.98]"
             >
-              <Compass size={18} weight="duotone" aria-hidden="true" />
-              <span>{isEn ? 'Explore the world' : 'Explorar el mundo'}</span>
+              <GameController size={18} weight="duotone" aria-hidden="true" />
+              <span>{isEn ? 'Play free games' : 'Jugar gratis'}</span>
             </Link>
           </div>
 
@@ -327,6 +327,10 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
               {isEn ? 'Route starts in' : 'La ruta empieza en'}
               <strong className="font-semibold text-white">{landmarkTitle}</strong>
             </span>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-white/25 sm:block" />
+            <span>{isEn ? 'Ages 3 to 9' : 'Edades de 3 a 9 años'}</span>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-white/25 sm:block" />
+            <span>{isEn ? '12 games · no registration' : '12 juegos · sin registro'}</span>
             <span aria-hidden="true" className="hidden h-4 w-px bg-white/25 sm:block" />
             <span>
               {isEn

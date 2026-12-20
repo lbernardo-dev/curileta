@@ -32,7 +32,7 @@ export function HomeFaqSection({ locale, nonce }: HomeFaqSectionProps) {
           id: 'what-is-curileta',
           question: 'What is Curileta and what is this Spanish animated series about?',
           answer:
-            'Curileta is an original Spanish animated series and adventure book collection for curious children and families. It follows the expeditions of a small, green lizard explorer and cartographer named Curileta. Alongside her loyal friend Pompon, the guardian of the enchanted forest, she journeys across continents visiting countries like Spain, Mexico, Peru, Egypt, Japan, Australia, and China while discovering geography, cultural diversity, and wildlife.',
+            'Curileta is an original Spanish animated series and illustrated adventure book for curious children and families. It follows the expeditions of a small, green lizard explorer and cartographer named Curileta. Alongside her loyal friend Pompon, the guardian of the enchanted forest, she journeys across continents visiting countries like Spain, Mexico, Peru, Egypt, Japan, Australia, and China while discovering geography, cultural diversity, and wildlife.',
           badge: 'Spanish Series',
         },
         {
@@ -62,12 +62,12 @@ export function HomeFaqSection({ locale, nonce }: HomeFaqSectionProps) {
         },
         {
           id: 'books-and-learning',
-          question: 'Are there also adventure books and educational materials?',
+          question: 'Is there an adventure book and educational material?',
           answer:
-            'Yes. Curileta features a celebrated collection of illustrated hardcover books (available internationally on Amazon and in select bookshops), printable activity sheets, travel postcards, downloadable wallpapers, and educational guides for families.',
+            'Yes. The published book is Las Aventuras de Curileta — La Vuelta al Mundo de una Pequeña Lagartija, available in paperback, hardcover and Kindle editions. The website also offers twelve no-registration games, printable activities and downloadable wallpapers for families.',
           badge: 'Books & Resources',
           actionUrl: `/${locale}/libros`,
-          actionLabel: 'Explore the books',
+          actionLabel: 'See the book',
         },
         {
           id: 'original-production',
@@ -89,7 +89,7 @@ export function HomeFaqSection({ locale, nonce }: HomeFaqSectionProps) {
           id: 'release-schedule',
           question: 'How often are new episodes and songs released?',
           answer:
-            'Our creative studio releases animated episodes, country songs, and interactive letters on a regular monthly schedule. You can follow upcoming milestones in our Universe section or subscribe to the official YouTube channel for immediate premiere notifications.',
+            'New episodes, songs and seasonal stories are announced on this website and the official YouTube channel when they are ready. Families can also explore the published videos, games and printables at any time.',
           badge: 'Premieres',
         },
       ]
@@ -98,7 +98,7 @@ export function HomeFaqSection({ locale, nonce }: HomeFaqSectionProps) {
           id: 'que-es-curileta',
           question: '¿Qué es Curileta y de qué trata la serie animada española?',
           answer:
-            'Curileta es una serie animada española infantil y una colección de libros de aventuras concebida para familias y niños curiosos. Narra las expediciones de una pequeña lagartija exploradora y cartógrafa de piel verde llamada Curileta. Acompañada por su inseparable amigo Pompón, el guardián del bosque encantado, recorre los cinco continentes descubriendo geografía, diversidad cultural, respeto por la naturaleza y el valor de la amistad.',
+            'Curileta es una serie animada española infantil y un libro ilustrado de aventuras concebido para familias y niños curiosos. Narra las expediciones de una pequeña lagartija exploradora y cartógrafa de piel verde llamada Curileta. Acompañada por su inseparable amigo Pompón, el guardián del bosque encantado, recorre los cinco continentes descubriendo geografía, diversidad cultural, respeto por la naturaleza y el valor de la amistad.',
           badge: 'Serie Española',
         },
         {
@@ -128,12 +128,12 @@ export function HomeFaqSection({ locale, nonce }: HomeFaqSectionProps) {
         },
         {
           id: 'libros-y-materiales',
-          question: '¿Curileta cuenta también con libros y material didáctico?',
+          question: '¿Curileta cuenta también con un libro y material didáctico?',
           answer:
-            'Sí. Las Aventuras de Curileta dispone de una colección de libros ilustrados de tapa dura disponibles internacionalmente en Amazon y librerías, además de láminas y recortables para imprimir en casa, cartas interactivas y fondos de pantalla descargables.',
+            'Sí. El libro publicado es Las Aventuras de Curileta — La Vuelta al Mundo de una Pequeña Lagartija, disponible en tapa blanda, tapa dura y Kindle. La web también ofrece doce juegos sin registro, actividades imprimibles y fondos de pantalla para familias.',
           badge: 'Libros y Recursos',
           actionUrl: `/${locale}/libros`,
-          actionLabel: 'Ver libros',
+          actionLabel: 'Ver el libro',
         },
         {
           id: 'produccion-original',
@@ -155,7 +155,7 @@ export function HomeFaqSection({ locale, nonce }: HomeFaqSectionProps) {
           id: 'estrenos-nuevos',
           question: '¿Con qué frecuencia se estrenan nuevas aventuras y canciones?',
           answer:
-            'El universo de Curileta se amplía continuamente con estrenos periódicos de episodios animados, canciones temáticas de nuevos países y cartas interactivas. Puedes seguir la hoja de ruta en nuestra web y suscribirte al canal de YouTube para no perderte ningún estreno.',
+            'Los nuevos episodios, canciones e historias de temporada se anuncian en esta web y en el canal oficial de YouTube cuando están listos. Mientras tanto, las familias pueden explorar los vídeos publicados, los juegos y los imprimibles.',
           badge: 'Estrenos',
         },
       ];

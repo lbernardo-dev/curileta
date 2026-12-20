@@ -4,12 +4,18 @@ import { notFound } from 'next/navigation';
 import { isValidLocale, Locale } from '@curileta/i18n';
 import { Eye, Keyboard, Mail, Monitor } from 'lucide-react';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Accessibility', description: 'Accessibility information and a direct channel for reporting barriers on the Curileta website.' }
-    : { title: 'Accesibilidad', description: 'Información de accesibilidad y un canal directo para comunicar barreras en la web de Curileta.' };
+  return buildPageMetadata({
+    locale,
+    path: '/accesibilidad',
+    titleEs: 'Accesibilidad',
+    titleEn: 'Accessibility',
+    descriptionEs: 'Información de accesibilidad y canal directo para comunicar barreras en la web de Curileta.',
+    descriptionEn: 'Accessibility information and a direct channel for reporting barriers on the Curileta website.',
+  });
 }
 
 export default async function AccessibilityPage({ params }: { params: Promise<{ locale: string }> }) {

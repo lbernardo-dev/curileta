@@ -5,12 +5,18 @@ import { cmsProvider } from '@/lib/cms';
 import { isValidLocale, type Locale } from '@curileta/i18n';
 import { ArrowRight, Award, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Mail, Newspaper } from 'lucide-react';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'Partnerships', description: 'Ways publishers, educators, media teams and brands can propose a Curileta collaboration.' }
-    : { title: 'Colaboraciones', description: 'Vías para proponer colaboraciones con Curileta desde editoriales, centros educativos, medios y marcas.' };
+  return buildPageMetadata({
+    locale,
+    path: '/colaboraciones',
+    titleEs: 'Colaboraciones con Curileta',
+    titleEn: 'Partner with Curileta',
+    descriptionEs: 'Propuestas para editoriales, centros educativos, medios y organizaciones que quieran acercar cuentos y geografía a las familias.',
+    descriptionEn: 'Partnership ideas for publishers, schools, media and organisations bringing stories and geography to families.',
+  });
 }
 
 export default async function CollaborationsPage({ params }: { params: Promise<{ locale: string }> }) {

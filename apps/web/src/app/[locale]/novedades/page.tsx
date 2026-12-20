@@ -11,12 +11,18 @@ import { getBookCoverImage } from '@/lib/book-art';
 import { getBookCatalogSettings } from '@/lib/book-catalog.server';
 import { isBookPublished, mergeBookCatalog } from '@/lib/book-catalog';
 import { getRequestTimestamp } from '@/lib/request-time.server';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return locale === 'en'
-    ? { title: 'News and updates', description: 'Published books and active seasonal stories from the Curileta universe.' }
-    : { title: 'Novedades', description: 'Libros publicados e historias de temporada activas del universo Curileta.' };
+  return buildPageMetadata({
+    locale,
+    path: '/novedades',
+    titleEs: 'Novedades de Curileta',
+    titleEn: 'Curileta news and updates',
+    descriptionEs: 'Libro publicado, historias de temporada y novedades oficiales de Las Aventuras de Curileta.',
+    descriptionEn: 'Published book, seasonal stories and official updates from Curileta Adventures.',
+  });
 }
 
 export default async function NewsPage({ params }: { params: Promise<{ locale: string }> }) {

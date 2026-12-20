@@ -28,7 +28,18 @@ export interface ScoreCalculationInput {
  * Computes a consistent, bounded level score that rewards completion,
  * accuracy and bonus objectives over pure speed.
  */
-export function calculateLevelScore(input: ScoreCalculationInput): number {
+export interface ScoreBreakdown {
+  base: number;
+  accuracyPenalty: number;
+  objectiveBonus: number;
+  cleanBonus: number;
+  timeBonus: number;
+  difficultyMultiplier: number;
+  total: number;
+}
+
+/** Transparent score breakdown shown to families; completion always earns points. */
+export function calculateScoreBreakdown(input: ScoreCalculationInput): ScoreBreakdown {
   const level = Math.max(1, Math.trunc(input.level));
   const basePoints = Math.max(10, Math.trunc(input.basePoints ?? 100));
   const mistakes = Math.max(0, Math.trunc(input.mistakes ?? 0));
@@ -41,8 +52,27 @@ export function calculateLevelScore(input: ScoreCalculationInput): number {
   const timeRatio = Math.max(0, Math.min(1, input.timeRemainingRatio ?? 0));
   const gentleTimeBonus = Math.round(timeRatio * 25);
 
-  const total = Math.round((rawBase - accuracyPenalty + objectiveBonus + gentleTimeBonus) * multiplier);
-  return Math.max(10, Math.min(MAX_SCORE, total));
+  const cleanBonus = mistakes === 0 ? 50 : mistakes === 1 ? 20 : 0;
+  const total = Math.max(
+    10,
+    Math.min(
+      MAX_SCORE,
+      Math.round((rawBase - accuracyPenalty + objectiveBonus + cleanBonus + gentleTimeBonus) * multiplier),
+    ),
+  );
+  return {
+    base: rawBase,
+    accuracyPenalty,
+    objectiveBonus,
+    cleanBonus,
+    timeBonus: gentleTimeBonus,
+    difficultyMultiplier: multiplier,
+    total,
+  };
+}
+
+export function calculateLevelScore(input: ScoreCalculationInput): number {
+  return calculateScoreBreakdown(input).total;
 }
 
 /**

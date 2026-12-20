@@ -74,7 +74,7 @@ export const YouTubeScene: React.FC<YouTubeSceneProps> = ({
   }, [favoriteStorageValue]);
   const isEn = locale === 'en';
   const configuredChannelUrl = settings?.youtubeChannelUrl;
-  const channelUrl = configuredChannelUrl?.startsWith('https://') ? configuredChannelUrl : 'https://www.youtube.com/@curileta';
+  const channelUrl = configuredChannelUrl?.startsWith('https://') ? configuredChannelUrl : 'https://www.youtube.com/@AventurasdeCurileta';
   const subscribeUrl = `${channelUrl}${channelUrl.includes('?') ? '&' : '?'}sub_confirmation=1`;
   const favoriteSet = useMemo(() => new Set(favoriteSlugs), [favoriteSlugs]);
 

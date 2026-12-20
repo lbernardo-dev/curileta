@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 
-const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com';
-const siteUrl = rawSiteUrl.replace(/\/$/, '');
-const defaultOgImage = `${siteUrl}/images/hero/curileta-og-1200x630.jpg`;
+import { DEFAULT_OG_IMAGE, SITE_URL } from './site-identity';
+
+const siteUrl = SITE_URL;
+const defaultOgImage = DEFAULT_OG_IMAGE;
 
 const descriptions = {
-  es: 'Web oficial de Curileta: serie animada infantil original en español y libros de aventuras para familias. Descubre episodios, canciones, dibujos y viajes por el mundo.',
-  en: 'Official website of Curileta: original Spanish animated series and world adventure books for families. Discover episodes, songs, drawings and trips around the world.',
+  es: 'Web oficial de Curileta: serie animada infantil original en español y un libro de aventuras, juegos sin registro e imprimibles gratuitos para familias.',
+  en: 'Official website of Curileta: original Spanish animated series and an adventure book, no-registration games and free printables for families.',
 } as const;
 
 const defaults = {

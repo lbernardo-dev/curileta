@@ -56,9 +56,12 @@ export function generateOrganizationSchema(siteUrl: string) {
     name: 'Las Aventuras de Curileta',
     alternateName: ['Curileta', 'Curileta Oficial'],
     url: siteUrl,
-    logo: `${siteUrl}/images/curileta-logo.png`,
+    logo: `${siteUrl}/icon-192.png`,
     sameAs: [
       'https://www.youtube.com/@AventurasdeCurileta',
+      'https://www.instagram.com/aventurasdecurileta/',
+      'https://www.facebook.com/p/Las-Aventuras-de-Curileta-61597580498024/',
+      'https://www.pinterest.com/lasaventurasdecurileta/',
     ],
   };
 }
@@ -146,8 +149,8 @@ export function generateSeriesSchema(series: {
     description:
       series.description ||
       (isEn
-        ? 'Original Spanish animated series and adventure books for children and families. Follow explorer Curileta and Pompon as they travel across continents discovering geography, wildlife, diverse cultures and friendship.'
-        : 'Serie animada española original y libros infantiles de aventuras y viajes por el mundo. Sigue a la exploradora Curileta y a Pompón por los cinco continentes descubriendo geografía, naturaleza, culturas y valores de amistad.'),
+        ? 'Original Spanish animated series, children’s adventure book, no-registration games and free printables for families. Follow explorer Curileta and Pompon as they travel across continents discovering geography, wildlife, diverse cultures and friendship.'
+        : 'Serie animada española original, libro infantil de aventuras, juegos sin registro e imprimibles gratuitos. Sigue a la exploradora Curileta y a Pompón por los cinco continentes descubriendo geografía, naturaleza, culturas y valores de amistad.'),
     inLanguage: [language],
     countryOfOrigin: {
       '@type': 'Country',

@@ -88,66 +88,16 @@ export async function generateMetadata({
   const isEn = locale === 'en';
   const baseUrl = siteUrl.replace(/\/$/, '');
   const socialImageUrl = `${baseUrl}/images/hero/curileta-og-1200x630.jpg`;
-
-  const activeLocale: Locale = locale === 'en' ? 'en' : 'es';
-  const [characters, locations] = await Promise.all([
-    cmsProvider.getCharacters(activeLocale),
-    getPublicDestinations(activeLocale),
-  ]);
-  const charNames = characters.map((c) => c.name);
-  const locationNames = locations.map((l) => l.name[activeLocale] || l.name.es);
-  const countryNames = Array.from(new Set(locations.map((l) => l.country[activeLocale] || l.country.es)));
-
   const title = isEn
-    ? 'Curileta — Spanish Animated Series, World Travel & Children’s Books | Official Site'
-    : 'Curileta — Serie Animada Española, Viajes por el Mundo y Libros Infantiles | Web Oficial';
+    ? 'Curileta — Spanish Stories, Songs, Games and Printables for Ages 3 to 9'
+    : 'Curileta — Cuentos, canciones, juegos e imprimibles para niños de 3 a 9 años';
   const description = isEn
-    ? `Official website of Curileta: original Spanish animated series and world adventure books. Follow Curileta, Pompon, ${charNames.slice(0, 4).join(', ')} and friends across ${countryNames.slice(0, 5).join(', ')} and the five continents.`
-    : `Web oficial de Curileta: serie animada española original y libros infantiles de aventuras. Sigue a Curileta, Pompón, ${charNames.slice(0, 4).join(', ')} y todos sus amigos en sus viajes por ${countryNames.slice(0, 5).join(', ')} y los cinco continentes.`;
+    ? 'Watch Curileta stories and songs, play twelve educational games with no registration, download free printables and discover the illustrated adventure book.'
+    : 'Mira cuentos y canciones de Curileta, juega a doce juegos educativos sin registro, descarga imprimibles gratuitos y descubre su libro ilustrado de aventuras.';
 
   return {
-    title: {
-      absolute: title,
-    },
+    title: { absolute: title },
     description,
-    keywords: isEn
-      ? [
-          'Curileta',
-          'Spanish animated series',
-          'Curileta series',
-          'animated series for kids',
-          'children animated series',
-          'Curileta Adventures',
-          'world travel cartoon',
-          'geography for kids',
-          'family animation',
-          'Curileta episodes',
-          'children adventure books',
-          'Pompon',
-          ...charNames,
-          ...countryNames,
-          ...locationNames.slice(0, 15),
-        ]
-      : [
-          'Curileta',
-          'serie animada española',
-          'serie animada infantil',
-          'serie de animación española',
-          'dibujos animados en español',
-          'Las Aventuras de Curileta',
-          'viajes por el mundo para niños',
-          'geografía para niños',
-          'serie animada para niños',
-          'episodios de Curileta',
-          'dibujos animados infantiles',
-          'canciones infantiles Curileta',
-          'libros infantiles de aventuras',
-          'Pompón',
-          ...charNames,
-          ...charNames.map((name) => `personaje ${name} Curileta`),
-          ...countryNames,
-          ...locationNames.slice(0, 15),
-        ],
     alternates: {
       canonical: `${baseUrl}/${locale}`,
       languages: {
@@ -164,16 +114,13 @@ export async function generateMetadata({
       description,
       url: `${baseUrl}/${locale}`,
       siteName: isEn ? 'Curileta Adventures' : 'Las Aventuras de Curileta',
-      images: [
-        {
-          url: socialImageUrl,
-          width: 1200,
-          height: 630,
-          alt: isEn
-            ? 'Curileta - Animated Series and Books Official Website'
-            : 'Curileta - Serie Animada y Libros Oficiales',
-        },
-      ],
+      locale: isEn ? 'en_US' : 'es_ES',
+      images: [{
+        url: socialImageUrl,
+        width: 1200,
+        height: 630,
+        alt: isEn ? 'Curileta and Pompon on a world adventure' : 'Curileta y Pompón en una aventura por el mundo',
+      }],
     },
     twitter: {
       card: 'summary_large_image',
