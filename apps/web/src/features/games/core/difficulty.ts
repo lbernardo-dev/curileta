@@ -55,6 +55,29 @@ export function getDifficultyProfile(difficulty: Difficulty): DifficultyProfile 
   return DIFFICULTY_PROFILES[difficulty] ?? DIFFICULTY_PROFILES.explorer;
 }
 
+/**
+ * For profiles with hints enabled (Explorer), gently remove one wrong choice
+ * from a multiple-choice list so younger children compare fewer distractors.
+ * Never removes the correct answer and never mutates the input array.
+ */
+export function trimHintOptions<T>(
+  options: readonly T[],
+  isCorrect: (option: T) => boolean,
+  difficulty: Difficulty,
+): T[] {
+  const profile = getDifficultyProfile(difficulty);
+  if (!profile.hintsEnabled || options.length <= 2) return [...options];
+  let removeIndex = -1;
+  for (let i = options.length - 1; i >= 0; i -= 1) {
+    if (!isCorrect(options[i]!)) {
+      removeIndex = i;
+      break;
+    }
+  }
+  if (removeIndex < 0) return [...options];
+  return options.filter((_, index) => index !== removeIndex);
+}
+
 export interface AdaptivePerformanceSample {
   accuracy: number; // 0..1
   mistakes: number;

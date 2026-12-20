@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Locale } from '@curileta/i18n';
 import { BookOpen, ChevronDown, ChevronUp, HelpCircle, Users } from 'lucide-react';
 
@@ -24,12 +24,28 @@ interface GameGuidePanelProps {
   steps: TutorialStep[];
   parentGuide: ParentGuideInfo;
   defaultOpenKids?: boolean;
+  guideSeen?: boolean;
+  onGuideSeen?: () => void;
 }
 
-export function GameGuidePanel({ locale, steps, parentGuide, defaultOpenKids = true }: GameGuidePanelProps) {
+export function GameGuidePanel({
+  locale,
+  steps,
+  parentGuide,
+  defaultOpenKids = true,
+  guideSeen = false,
+  onGuideSeen,
+}: GameGuidePanelProps) {
   const isEn = locale === 'en';
-  const [kidsOpen, setKidsOpen] = useState(defaultOpenKids);
+  const [kidsOpen, setKidsOpen] = useState(() => defaultOpenKids && !guideSeen);
   const [parentsOpen, setParentsOpen] = useState(false);
+  const reportedSeenRef = useRef(false);
+
+  useEffect(() => {
+    if (!kidsOpen || reportedSeenRef.current) return;
+    reportedSeenRef.current = true;
+    onGuideSeen?.();
+  }, [kidsOpen, onGuideSeen]);
 
   return (
     <div className="space-y-2.5">
@@ -38,7 +54,7 @@ export function GameGuidePanel({ locale, steps, parentGuide, defaultOpenKids = t
           type="button"
           onClick={() => setKidsOpen((v) => !v)}
           aria-expanded={kidsOpen}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+          className={`inline-flex min-h-12 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
             kidsOpen
               ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
               : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
@@ -53,7 +69,7 @@ export function GameGuidePanel({ locale, steps, parentGuide, defaultOpenKids = t
           type="button"
           onClick={() => setParentsOpen((v) => !v)}
           aria-expanded={parentsOpen}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+          className={`inline-flex min-h-12 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
             parentsOpen
               ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200'
               : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'

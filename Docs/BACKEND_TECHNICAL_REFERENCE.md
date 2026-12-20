@@ -1191,7 +1191,7 @@ Con base en los marcos de auditoría de `ai-seo` (optimización para Google AI O
   - **Cartas (`/admin/cartas`, `LettersManager.tsx`, `letters.validation.ts`, `LettersScene.tsx`):** `LetterItem` incorpora `audioUrl` y `audioPath`; solo las cartas con audio subido muestran el reproductor «Escuchar carta narrada».
   - **Capítulos de libros (`/admin/libros`, `BookCatalogEditor.tsx`, `book-catalog.server.ts`, `/api/admin/book-catalog`, `libros/[slug]/page.tsx`):** `book_catalog_settings` añade la columna `book_chapters` (`jsonb`) con lectura segura ante entornos sin migrar; solo los libros con capítulos narrados activan la sección «Escucha los capítulos del libro».
 - **Zona de Juegos Infantiles (`/[locale]/juegos`, `GamesHub.tsx`, `apps/web/src/app/api/games/scores/route.ts`):**
-  - 6 juegos multi-nivel con Web Audio API, Canvas 2D y guardado de progreso local (`curileta-games-progress-v1`): Laberintos (6 niveles), Trazos Mágicos (10 niveles), Palabras y Oraciones (8 niveles), Colores y Números (8 niveles), Atlas Secreto (8 niveles) y Vuelo de Curileta (6 niveles).
+  - La versión inicial incluía 6 juegos multi-nivel con Web Audio API, Canvas 2D y guardado local (`curileta-games-progress-v1`): Laberintos (6), Trazos Mágicos (10), Palabras y Oraciones (8), Colores y Números (8), Atlas Secreto (8) y Vuelo de Curileta (6). Esta cifra quedó ampliada a 12 juegos y nuevos niveles en las secciones 54, 56 (persistencia v2) y 61–64.
   - Migración `supabase/migrations/20261218010000_book_chapters_and_game_scores.sql`: añade `book_chapters` a `book_catalog_settings` y crea `public.game_scores` con RLS habilitado y lectura/escritura controlada vía `/api/games/scores` (sin registro ni PII).
 - **Espaciado en `/libros` (`apps/web/src/app/[locale]/libros/page.tsx`):** añadido `pb-16 sm:pb-24` al contenedor del catálogo antes de `AuthorLandingFeature`.
 
@@ -1464,7 +1464,7 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - La reanudación automática del audio ambiental al salir del modo juego puede ser bloqueada por políticas de autoplay del navegador si no hay un gesto reciente; en ese caso el usuario puede reactivarlo desde el control habitual.
 - Las mejoras de contenido/dificultad de los 12 juegos, el motor de sesión compartido, el rediseño del centro de juegos, la gamificación y el banner de colaboración siguen planificados en las fases 4–10. No se ha desplegado en producción.
 
-## 56. Plataforma de juegos — Motor compartido, Centro de juegos, Logros y Banner configurable (Fases 4–8)
+## 63. Plataforma de juegos — Motor compartido, Centro de juegos, Logros y Banner configurable (Fases 4–8)
 
 ### Resumen de cambios
 - **Módulos compartidos (`apps/web/src/features/games/core/`):**
@@ -1500,3 +1500,35 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - Pendiente: validación en dispositivos físicos móviles; la migración `20261219010000` ya figura aplicada en la base remota enlazada (`supabase migration list`).
 - Estado: rama `feat/game-platform-v2` subida a `origin`; despliegue a producción pendiente de publicación manual.
 
+
+
+## 64. Pulido de juegos infantiles: pistas por dificultad, sesión compartida y guía visual en Trazos
+
+### Alcance y funcionamiento
+- **Dificultad y pistas (`apps/web/src/features/games/core/difficulty.ts`):**
+  - Nuevo helper `trimHintOptions(options, isCorrect, difficulty)`: con `explorer` (`hintsEnabled: true`) elimina una única opción incorrecta (nunca la respuesta correcta ni la última disponible si solo quedan dos) para reducir la carga de comparación de los más pequeños; en `adventurer` y `expert` deja la lista intacta. No muta el arreglo original.
+  - Integrado en los juegos de opción múltiple `ColorsNumbersGame`, `GeographyGame`, `MathVisualGame`, `PatternGame` y `ShadowsGame`, incluyendo la navegación numérica por teclado y la rejilla adaptada a 2, 3, 4 o 6 opciones. En `ColorsNumbersGame` y `GeographyGame` el barajado determinista se mantiene y la poda se aplica después del barajado.
+  - `TracingGame` aprovecha `hintsEnabled` para mostrar un halo de camino más ancho y un punto guía más grande en `explorer`.
+- **Sesión compartida (`apps/web/src/features/games/core/useGameSession.ts`):**
+  - El reinicio por cambio de nivel o dificultad se resuelve mediante ajuste de estado en render y un efecto de ciclo de vida de refs/temporizador, eliminando el `setState` síncrono dentro de un efecto (aviso de lint) y el doble reinicio que provocaban los juegos al llamar también a `resetSession()`.
+  - Los juegos solo llaman a `session.resetSession()` cuando reintentan el mismo nivel; al cambiar de nivel la sesión se reinicia sola.
+  - El intervalo del temporizador lee siempre el `GameTimer` activo en `timerRef` y se reengancha cuando cambia la ronda/nivel/dificultad, evitando que el temporizador de una ronda anterior expire en la nueva.
+- **Trazos Mágicos (`apps/web/src/features/games/TracingGame.tsx`):**
+  - Migrado a `useGameSession` (sin vidas ni temporizador; misma puntuación/estrellas y HUD) y a un helper único de dificultad para radio de acierto y porcentaje objetivo.
+  - Lienzo HiDPI con halo ambientado del camino, flecha de dirección en el punto verde de inicio, marca de meta, resaltado del siguiente punto por recorrer y repintado fiable al borrar o reintentar el mismo nivel.
+  - «Trazar siguiente tramo» avanza solo los siguientes puntos no visitados en orden, manteniendo el refuerzo positivo accesible.
+- **Mensajes compartidos (`GamesHub.tsx`, `gameMessages.ts`):**
+  - `GamesHub` deja de duplicar `localSaveErrorText`, `loadWarningText` y `syncMessage` y consume las funciones compartidas; se recuperan los mensajes específicos de verificación de progreso y reintento en cola.
+- **Limpieza menor (`core/content/labyrinth.ts`):** eliminado un `;;` accidental que no alteraba el valor exportado.
+
+### Archivos afectados
+- Modificados: `core/difficulty.ts`, `core/useGameSession.ts`, `ColorsNumbersGame.tsx`, `GeographyGame.tsx`, `MathVisualGame.tsx`, `PatternGame.tsx`, `ShadowsGame.tsx`, `WordSentenceGame.tsx`, `LabyrinthGame.tsx`, `TracingGame.tsx`, `GamesHub.tsx`, `core/content/labyrinth.ts`, `apps/web/tests/game-core.test.mjs`.
+- Nuevos (ya presentes en el árbol de trabajo): `gameMessages.ts`, `core/canvas.ts`, `core/content/{colorsNumbers,geography,labyrinth,tracing,words}.ts`.
+- Sin cambios en migraciones SQL, tablas, buckets, cron, variables de entorno ni manifiesto de instalador/backups.
+
+### Verificación
+- `npm test` ✅ (82/82 pruebas tras añadir la prueba de `trimHintOptions`).
+- `npm run typecheck` ✅ (todos los workspaces).
+- `npm run lint --workspace=apps/web` ✅ (0 errores y 0 avisos; desaparece el aviso previo de `useGameSession.ts`).
+- `npm run build --workspace=apps/web` ✅ (verificado antes de integrar en `main`).
+- Estado: cambios presentes en el repositorio; pendientes de despliegue a producción.

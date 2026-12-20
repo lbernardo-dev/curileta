@@ -16,6 +16,7 @@ import {
   type SaveProgressResult,
 } from './gameProgress';
 import { setGameAudioMuted } from './gameAudio';
+import { applyDailyChallengeBonus } from './core/daily';
 
 export type ScoreSyncOutcome =
   | 'synced'
@@ -35,6 +36,7 @@ export interface LevelCompletionResult {
   saveResult: SaveProgressResult;
   pendingScore: PendingScore;
   isFinalLevel: boolean;
+  dailyBonusStars: number;
 }
 
 export function useGamesProgress() {
@@ -269,12 +271,15 @@ export function useGamesProgress() {
       difficulty,
     });
 
+    let dailyBonusStars = 0;
     const saveResult = apply((current) => {
       const entry = current.games[gameKey];
       const prevStars = entry.starsByLevel[level] || 0;
       const nextUnlocked = Math.min(maxLevels, Math.max(entry.unlockedLevel, level + 1));
+      const daily = applyDailyChallengeBonus(current, gameKey);
+      dailyBonusStars = daily.awarded;
       return {
-        ...current,
+        ...daily.state,
         games: {
           ...current.games,
           [gameKey]: {
@@ -295,6 +300,7 @@ export function useGamesProgress() {
       saveResult,
       pendingScore,
       isFinalLevel: level >= maxLevels,
+      dailyBonusStars,
     };
   }, [apply]);
 

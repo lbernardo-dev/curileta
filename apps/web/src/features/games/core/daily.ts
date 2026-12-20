@@ -1,4 +1,4 @@
-import type { GameKey } from '../gameProgress';
+import type { GameKey, GamesProgressState } from '../gameProgress';
 
 function createSeededRandom(seed: number): () => number {
   let state = seed >>> 0;
@@ -75,5 +75,30 @@ export function getDailyChallenge(date: Date = new Date()): DailyChallenge {
     goalEs: entry.goalEs,
     goalEn: entry.goalEn,
     rewardStars: 3,
+  };
+}
+
+/**
+ * Grants the optional daily challenge reward once per local day when the
+ * player finishes any level of the featured game. Purely additive: it never
+ * subtracts stars or blocks play.
+ */
+export function applyDailyChallengeBonus(
+  state: GamesProgressState,
+  completedGameKey: GameKey,
+  date: Date = new Date(),
+): { state: GamesProgressState; awarded: number; dailyChallenge: DailyChallenge } {
+  const dailyChallenge = getDailyChallenge(date);
+  if (completedGameKey !== dailyChallenge.gameKey || state.dailyBonusDate === dailyChallenge.dateKey) {
+    return { state, awarded: 0, dailyChallenge };
+  }
+  return {
+    state: {
+      ...state,
+      bonusStars: (state.bonusStars ?? 0) + dailyChallenge.rewardStars,
+      dailyBonusDate: dailyChallenge.dateKey,
+    },
+    awarded: dailyChallenge.rewardStars,
+    dailyChallenge,
   };
 }

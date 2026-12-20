@@ -8,6 +8,7 @@ import type { GameComponentProps } from './core/types';
 import { useGameSession } from './core/useGameSession';
 import { playLevelUp, playSparkle, playTap } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
+import { LABYRINTH_LEVEL_SIZES } from './core/content/labyrinth';
 
 interface MazeLevelData {
   size: number;
@@ -15,10 +16,9 @@ interface MazeLevelData {
   stars: Array<{ r: number; c: number }>;
 }
 
-const LEVEL_SIZES = [7, 7, 9, 9, 11, 11, 11, 13, 13, 13, 15, 15, 15, 17, 17, 19, 23, 25];
 
 function generateMaze(level: number, seed: number): MazeLevelData {
-  const size = LEVEL_SIZES[Math.min(level - 1, LEVEL_SIZES.length - 1)];
+  const size = LABYRINTH_LEVEL_SIZES[Math.min(level - 1, LABYRINTH_LEVEL_SIZES.length - 1)];
   const rand = createSeededRandom(seed);
   const grid = Array.from({ length: size }, () => Array(size).fill(1));
   const dirs = [[0, 2], [2, 0], [0, -2], [-2, 0]];
@@ -69,9 +69,11 @@ export function LabyrinthGame({
   onLevelFail,
   onHudUpdate,
   paused = false,
+  guideSeen,
+  onGuideSeen,
 }: GameComponentProps) {
   const isEn = locale === 'en';
-  const totalLevels = LEVEL_SIZES.length;
+  const totalLevels = LABYRINTH_LEVEL_SIZES.length;
   const [level, setLevel] = useState(Math.min(initialLevel, totalLevels));
   const [attempt, setAttempt] = useState(0);
   const mazeSeed = seed ?? hashStringToSeed(`labyrinth:${level}:${difficulty}:${attempt}`);
@@ -101,8 +103,8 @@ export function LabyrinthGame({
     setCollectedStars([]);
     setMoves(0);
     setWon(false);
-    session.resetSession();
-  }, [session]);
+    if (targetLevel === level) session.resetSession();
+  }, [level, session]);
 
   const moveBy = useCallback(
     (dr: number, dc: number) => {
@@ -254,6 +256,8 @@ export function LabyrinthGame({
 
       <GameGuidePanel
         locale={locale}
+        guideSeen={guideSeen}
+        onGuideSeen={onGuideSeen}
         steps={[
           { visual: '⌨️👆', labelEs: 'Usa las flechas, WASD o toca cualquier casilla del pasillo.', labelEn: 'Use Arrow keys, WASD, or tap any cell along an open path.' },
           { visual: '⭐', labelEs: 'Recoge las estrellas doradas del camino para sumar más puntos.', labelEn: 'Collect golden stars along the way for bonus points.' },

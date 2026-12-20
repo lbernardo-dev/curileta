@@ -8,8 +8,10 @@ import { createSeededRandom, hashStringToSeed } from './core/seededRandom';
 import type { GameComponentProps } from './core/types';
 import { playError, playLevelUp, playSparkle } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
+import { GAME_MAX_LEVELS } from './gameProgress';
+import { createHiDpiCanvasSurface } from './core/canvas';
 
-const TOTAL_LEVELS = 18;
+const TOTAL_LEVELS = GAME_MAX_LEVELS['catch'];
 const CANVAS_W = 760;
 const CANVAS_H = 380;
 
@@ -23,6 +25,8 @@ export function CatchGame({
   onLevelFail,
   onHudUpdate,
   paused = false,
+  guideSeen,
+  onGuideSeen,
 }: GameComponentProps) {
   const isEn = locale === 'en';
   const profile = useMemo(() => getDifficultyProfile(difficulty), [difficulty]);
@@ -135,8 +139,9 @@ export function CatchGame({
     stateRef.current.moveDir = 0;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const surface = createHiDpiCanvasSurface(canvas, CANVAS_W, CANVAS_H);
+    if (!surface) return;
+    const { ctx } = surface;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -257,7 +262,10 @@ export function CatchGame({
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      surface.dispose();
+    };
   }, [difficulty, level, maxLives, paused, profile.speedMultiplier, status]);
 
   const moveWithPointer = (clientX: number) => {
@@ -311,6 +319,8 @@ export function CatchGame({
 
       <GameGuidePanel
         locale={locale}
+        guideSeen={guideSeen}
+        onGuideSeen={onGuideSeen}
         steps={[
           { visual: '⬅️➡️', labelEs: 'Mueve a Pompón con flechas, A/D, deslizando o los botones.', labelEn: 'Move Pompón with arrows, A/D, dragging, or buttons.' },
           { visual: '🍎⭐', labelEs: 'Atrapa frutas, estrellas y sellos postales del cielo.', labelEn: 'Catch falling fruits, stars, and stamps.' },

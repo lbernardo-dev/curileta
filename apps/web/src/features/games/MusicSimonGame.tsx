@@ -8,8 +8,9 @@ import type { GameComponentProps } from './core/types';
 import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp, playNote } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
+import { GAME_MAX_LEVELS } from './gameProgress';
 
-const TOTAL_LEVELS = 18;
+const TOTAL_LEVELS = GAME_MAX_LEVELS['music'];
 
 const PADS = [
   { id: 0, name: 'Curileta', src: '/images/characters/avatars/curileta.webp', freq: 523.25, color: 'border-emerald-400 bg-emerald-500/20', active: 'bg-emerald-400 scale-105 ring-4 ring-emerald-300' },
@@ -38,6 +39,8 @@ export function MusicSimonGame({
   onLevelFail,
   onHudUpdate,
   paused = false,
+  guideSeen,
+  onGuideSeen,
 }: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
@@ -209,6 +212,8 @@ export function MusicSimonGame({
 
       <GameGuidePanel
         locale={locale}
+        guideSeen={guideSeen}
+        onGuideSeen={onGuideSeen}
         steps={[
           { visual: '🎵', labelEs: 'Pulsa «Escuchar melodía» y mira qué amigos brillan.', labelEn: 'Press “Listen” and watch which friends light up.' },
           { visual: '👆🎹', labelEs: 'Toca los mismos amigos (o teclas 1–4) en el mismo orden.', labelEn: 'Tap the same friends (or keys 1–4) in the exact order.' },

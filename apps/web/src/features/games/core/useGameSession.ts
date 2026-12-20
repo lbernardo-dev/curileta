@@ -54,14 +54,28 @@ export function useGameSession(options: UseGameSessionOptions): GameSessionContr
     ? Math.max(15, Math.round((options.baseTimeSeconds ?? 60) * profile.timeMultiplier))
     : 0;
 
+  const sessionKey = `${options.level}:${difficulty}:${maxLives}:${timed ? durationSeconds : 0}`;
+
   const [lives, setLives] = useState<number>(maxLives);
   const [mistakes, setMistakes] = useState<number>(0);
   const [failedReason, setFailedReason] = useState<LevelFailReason | null>(null);
   const [timeRemainingMs, setTimeRemainingMs] = useState<number | null>(timed ? durationSeconds * 1000 : null);
+  const [round, setRound] = useState(0);
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
+
+  // Reset visible state during render when the level or difficulty changes,
+  // instead of triggering a synchronous setState inside an effect.
+  if (prevSessionKey !== sessionKey) {
+    setPrevSessionKey(sessionKey);
+    setLives(maxLives);
+    setMistakes(0);
+    setFailedReason(null);
+    setTimeRemainingMs(timed ? durationSeconds * 1000 : null);
+  }
 
   const livesRef = useRef(lives);
   const mistakesRef = useRef(mistakes);
-  const failedRef = useRef<LevelFailReason | null>(null);
+  const failedRef = useRef<LevelFailReason | null>(failedReason);
   const completedRef = useRef(false);
   const timerRef = useRef<GameTimer | null>(null);
 
@@ -75,6 +89,23 @@ export function useGameSession(options: UseGameSessionOptions): GameSessionContr
     onHudUpdateRef.current = options.onHudUpdate;
   }, [options.onLevelFail, options.onLevelComplete, options.onHudUpdate]);
 
+  // Recreate refs and timer whenever a new round starts (new level, difficulty
+  // change, or manual retry via resetSession).
+  useEffect(() => {
+    livesRef.current = maxLives;
+    mistakesRef.current = 0;
+    failedRef.current = null;
+    completedRef.current = false;
+
+    if (timed) {
+      const nextTimer = new GameTimer(durationSeconds);
+      nextTimer.start();
+      timerRef.current = nextTimer;
+    } else {
+      timerRef.current = null;
+    }
+  }, [sessionKey, round, maxLives, timed, durationSeconds]);
+
   const resetSession = useCallback(() => {
     livesRef.current = maxLives;
     mistakesRef.current = 0;
@@ -83,31 +114,23 @@ export function useGameSession(options: UseGameSessionOptions): GameSessionContr
     setLives(maxLives);
     setMistakes(0);
     setFailedReason(null);
-    if (timed) {
-      const nextTimer = new GameTimer(durationSeconds);
-      nextTimer.start();
-      timerRef.current = nextTimer;
-      setTimeRemainingMs(durationSeconds * 1000);
-    } else {
-      timerRef.current = null;
-      setTimeRemainingMs(null);
-    }
+    setTimeRemainingMs(timed ? durationSeconds * 1000 : null);
+    setRound((value) => value + 1);
   }, [durationSeconds, maxLives, timed]);
 
   useEffect(() => {
-    resetSession();
-  }, [options.level, difficulty, resetSession]);
-
-  useEffect(() => {
+    if (!timed) return;
     const timer = timerRef.current;
-    if (!timer || !timed) return;
+    if (!timer) return;
     if (options.paused || options.finished || failedRef.current || completedRef.current) {
       timer.pause();
       return;
     }
     timer.resume();
     const intervalId = window.setInterval(() => {
-      const snapshot = timer.getSnapshot();
+      const activeTimer = timerRef.current;
+      if (!activeTimer) return;
+      const snapshot = activeTimer.getSnapshot();
       setTimeRemainingMs(snapshot.remainingMs);
       if (snapshot.isExpired && !failedRef.current && !completedRef.current) {
         failedRef.current = 'timeout';
@@ -118,7 +141,7 @@ export function useGameSession(options: UseGameSessionOptions): GameSessionContr
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [options.finished, options.paused, timed]);
+  }, [options.finished, options.paused, timed, sessionKey, round]);
 
   useEffect(() => {
     onHudUpdateRef.current?.({

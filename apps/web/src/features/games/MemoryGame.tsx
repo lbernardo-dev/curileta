@@ -8,8 +8,9 @@ import type { GameComponentProps } from './core/types';
 import { useGameSession } from './core/useGameSession';
 import { playError, playLevelUp, playSparkle, playTap } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
+import { GAME_MAX_LEVELS } from './gameProgress';
 
-const TOTAL_LEVELS = 18;
+const TOTAL_LEVELS = GAME_MAX_LEVELS['memory'];
 
 const CHARACTER_POOL = [
   { id: 'curileta', name: 'Curileta', src: '/images/characters/avatars/curileta.webp' },
@@ -64,6 +65,8 @@ export function MemoryGame({
   onLevelFail,
   onHudUpdate,
   paused = false,
+  guideSeen,
+  onGuideSeen,
 }: GameComponentProps) {
   const isEn = locale === 'en';
   const [level, setLevel] = useState(Math.min(initialLevel, TOTAL_LEVELS));
@@ -216,6 +219,8 @@ export function MemoryGame({
 
       <GameGuidePanel
         locale={locale}
+        guideSeen={guideSeen}
+        onGuideSeen={onGuideSeen}
         steps={[
           { visual: '🃏', labelEs: 'Toca dos cartas para darles la vuelta.', labelEn: 'Tap two cards to flip them over.' },
           { visual: '🦎🦎', labelEs: 'Si sale el mismo amigo de Curileta, ¡se quedan abiertas!', labelEn: 'If they match, the pair stays face up!' },

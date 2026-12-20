@@ -8,10 +8,14 @@ import { createSeededRandom, hashStringToSeed } from './core/seededRandom';
 import type { GameComponentProps } from './core/types';
 import { playError, playJump, playLevelUp, playSparkle } from './gameAudio';
 import { GameGuidePanel } from './GameGuidePanel';
+import { GAME_MAX_LEVELS } from './gameProgress';
+import { createHiDpiCanvasSurface } from './core/canvas';
 
-const TOTAL_LEVELS = 18;
+const TOTAL_LEVELS = GAME_MAX_LEVELS['arcade'];
 const PLAYER_X = 96;
 const PLAYER_RADIUS = 24;
+const CANVAS_W = 760;
+const CANVAS_H = 360;
 
 export function ArcadeFlightGame({
   locale,
@@ -23,6 +27,8 @@ export function ArcadeFlightGame({
   onLevelFail,
   onHudUpdate,
   paused = false,
+  guideSeen,
+  onGuideSeen,
 }: GameComponentProps) {
   const isEn = locale === 'en';
   const profile = useMemo(() => getDifficultyProfile(difficulty), [difficulty]);
@@ -130,8 +136,9 @@ export function ArcadeFlightGame({
     if (status !== 'playing' || paused) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const surface = createHiDpiCanvasSurface(canvas, CANVAS_W, CANVAS_H);
+    if (!surface) return;
+    const { ctx } = surface;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -157,8 +164,8 @@ export function ArcadeFlightGame({
       if (s.playerY < 30) {
         s.playerY = 30;
         s.velocityY = Math.max(0, s.velocityY * 0.3);
-      } else if (s.playerY > canvas.height - 30) {
-        s.playerY = canvas.height - 30;
+      } else if (s.playerY > CANVAS_H - 30) {
+        s.playerY = CANVAS_H - 30;
         s.velocityY = -2.2;
       }
 
@@ -169,25 +176,25 @@ export function ArcadeFlightGame({
         const cloudChance = level >= TOTAL_LEVELS - 1 ? 0.48 : Math.min(0.4, 0.18 + level * 0.015);
         const isCloud = allowCloud && rngRef.current() < cloudChance;
         s.items.push({
-          x: canvas.width + 28,
-          y: 44 + rngRef.current() * (canvas.height - 88),
+          x: CANVAS_W + 28,
+          y: 44 + rngRef.current() * (CANVAS_H - 88),
           kind: isCloud ? 'cloud' : 'star',
         });
       }
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
-      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
       grad.addColorStop(0, '#0c271d');
       grad.addColorStop(1, '#153e2e');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
       // Subtle decorative clouds/stars in background
       ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
       for (let i = 0; i < 6; i++) {
-        const bgX = ((i * 155 - s.elapsedFrames * 0.6) % (canvas.width + 80) + canvas.width + 80) % (canvas.width + 80) - 40;
-        const bgY = 36 + (i * 53) % (canvas.height - 72);
+        const bgX = ((i * 155 - s.elapsedFrames * 0.6) % (CANVAS_W + 80) + CANVAS_W + 80) % (CANVAS_W + 80) - 40;
+        const bgY = 36 + (i * 53) % (CANVAS_H - 72);
         ctx.beginPath();
         ctx.arc(bgX, bgY, 2.5, 0, Math.PI * 2);
         ctx.fill();
@@ -279,7 +286,10 @@ export function ArcadeFlightGame({
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      surface.dispose();
+    };
   }, [difficulty, level, maxLives, paused, profile.speedMultiplier, status]);
 
   return (
@@ -316,6 +326,8 @@ export function ArcadeFlightGame({
 
       <GameGuidePanel
         locale={locale}
+        guideSeen={guideSeen}
+        onGuideSeen={onGuideSeen}
         steps={[
           { visual: '⌨️👆', labelEs: 'Pulsa Espacio, Flecha arriba o toca la pantalla para subir.', labelEn: 'Press Space, Up arrow, or tap the screen to fly up.' },
           { visual: '✉️', labelEs: 'Atrapa las cartas doradas para sumar puntos.', labelEn: 'Catch the golden letters to score points.' },
@@ -342,8 +354,8 @@ export function ArcadeFlightGame({
 
         <canvas
           ref={canvasRef}
-          width={760}
-          height={360}
+          width={CANVAS_W}
+          height={CANVAS_H}
           onPointerDown={(e) => {
             e.preventDefault();
             flap();
