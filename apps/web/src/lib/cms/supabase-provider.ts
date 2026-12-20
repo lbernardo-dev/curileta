@@ -160,7 +160,11 @@ export class SupabaseCMSProvider implements CMSProvider {
   }
 
   async getSeasonalEvents(locale?: string): Promise<SeasonalEvent[]> {
-    return (await this.list<SeasonalEvent>('seasonalEvent')) ?? this.fallback.getSeasonalEvents(locale);
+    const managed = await this.list<SeasonalEvent>('seasonalEvent');
+    // Preview/local without Supabase env (or an empty CMS table) must still
+    // show the date-driven seasonal theme instead of silently losing it.
+    if (!managed?.length) return this.fallback.getSeasonalEvents(locale);
+    return managed;
   }
 
   async getLetters(): Promise<LetterItem[]> {

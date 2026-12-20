@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
@@ -318,6 +319,13 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
     setAttemptCount((count) => count + 1);
   }, []);
 
+  const handleRestartLevel = useCallback(() => {
+    setFailureInfo(null);
+    setHudState(null);
+    setPaused(false);
+    setAttemptCount((count) => count + 1);
+  }, []);
+
   const GameComponent = GAME_COMPONENTS[gameId];
   const syncInfo = lastSync && (lastSync.gameKey === gameId || lastSync.gameKey === null)
     ? syncMessage(lastSync.outcome, isEn)
@@ -443,6 +451,31 @@ export function ImmersiveGamePlayer({ gameId, locale }: { gameId: GameKey; local
           </section>
         ) : (
           <section className="game-surface rounded-3xl border border-[#1f3a2e] bg-[#0c2018] p-4 shadow-2xl sm:p-6">
+            <div className="mb-4 grid gap-3 rounded-3xl border border-emerald-400/20 bg-[#091812] p-4 sm:grid-cols-[auto_1fr_auto] sm:items-center">
+              <div className="relative h-20 w-20 overflow-hidden rounded-3xl bg-white">
+                <Image src={catalog.characterImage} alt={isEn ? catalog.imageAltEn : catalog.imageAltEs} fill sizes="80px" className="object-cover" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-300">{isEn ? `Mission with ${catalog.characterName}` : `Misión con ${catalog.characterName}`}</p>
+                <h2 className="mt-1 font-display text-xl font-bold text-white">{isEn ? catalog.objectiveEn : catalog.objectiveEs}</h2>
+                <p className="mt-1 text-sm text-emerald-100/80">{isEn ? catalog.skillEn : catalog.skillEs} · {isEn ? catalog.ageEn : catalog.ageEs} · {catalog.sessionMinutes}</p>
+                <p className="mt-2 text-xs font-semibold text-amber-100">
+                  {isEn
+                    ? 'Scoring: finish for base points, +50 clean bonus, +35 per extra goal, gentle time bonus. Mistakes subtract a little, never your stars.'
+                    : 'Puntuación: terminar da la base, +50 por nivel limpio, +35 por objetivo extra y bonus suave por tiempo. Los errores restan poco, nunca tus estrellas.'}
+                </p>
+              </div>
+              <button type="button" onClick={handleRestartLevel} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#2a4a3b] px-4 text-sm font-bold text-emerald-100 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
+                <ArrowCounterClockwise size={18} weight="bold" aria-hidden="true" />
+                {isEn ? 'Restart level' : 'Reiniciar nivel'}
+              </button>
+              <div className="sm:col-span-3">
+                <div className="flex justify-between text-xs font-bold text-emerald-200/80"><span>{isEn ? `Level ${activeLevel} of ${catalog.levels}` : `Nivel ${activeLevel} de ${catalog.levels}`}</span><span>{gameStars}/{catalog.levels * 3} ★</span></div>
+                <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((activeLevel / catalog.levels) * 100)} aria-label={isEn ? 'Game progress' : 'Progreso del juego'} className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.round((activeLevel / catalog.levels) * 100)}%` }} />
+                </div>
+              </div>
+            </div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#1f3a2e] pb-4">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
                 <span>{isEn ? 'Difficulty:' : 'Dificultad:'}</span>

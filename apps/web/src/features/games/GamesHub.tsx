@@ -98,6 +98,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
   } = useGamesProgress();
 
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [query, setQuery] = useState('');
   const [leaderboardGame, setLeaderboardGame] = useState<GameKey>('labyrinth');
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [loadingScores, setLoadingScores] = useState(false);
@@ -116,12 +117,18 @@ export function GamesHub({ locale }: { locale: Locale }) {
   );
 
   const filteredGames = useMemo(() => {
-    if (filter === 'all') return GAME_CATALOG;
-    if (filter === 'favorites') {
-      return GAME_CATALOG.filter((entry) => state.favorites.includes(entry.key));
-    }
-    return GAME_CATALOG.filter((entry) => entry.category === filter);
-  }, [filter, state.favorites]);
+    const byFilter = filter === 'all'
+      ? GAME_CATALOG
+      : filter === 'favorites'
+        ? GAME_CATALOG.filter((entry) => state.favorites.includes(entry.key))
+        : GAME_CATALOG.filter((entry) => entry.category === filter);
+    const needle = query.trim().toLocaleLowerCase(isEn ? 'en' : 'es');
+    if (!needle) return byFilter;
+    return byFilter.filter((entry) => [
+      entry.titleEs, entry.titleEn, entry.characterName, entry.skillEs, entry.skillEn,
+      entry.objectiveEs, entry.objectiveEn,
+    ].join(' ').toLocaleLowerCase(isEn ? 'en' : 'es').includes(needle));
+  }, [filter, isEn, query, state.favorites]);
 
   const continueGames = useMemo(
     () => state.lastPlayed.map((key) => GAME_CATALOG_BY_KEY[key]).filter(Boolean).slice(0, 4),
@@ -343,6 +350,21 @@ export function GamesHub({ locale }: { locale: Locale }) {
 
       {/* Category & Favorites Filter */}
       <section aria-label={isEn ? 'Games catalog' : 'Catálogo de juegos'} className="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-md">
+            <span className="text-xs font-bold text-emerald-200/80">{isEn ? 'Search by game, friend or skill' : 'Busca por juego, amigo o habilidad'}</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={isEn ? 'Try memory, Pompón, numbers…' : 'Prueba memoria, Pompón, números…'}
+              className="h-12 w-full rounded-2xl border border-[#2a4a3b] bg-[#091812] px-4 text-sm font-semibold text-white placeholder:text-emerald-200/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            />
+          </label>
+          <p role="status" aria-live="polite" className="text-sm font-bold text-emerald-100/80">
+            {isEn ? `${filteredGames.length} of ${GAME_CATALOG.length} games` : `${filteredGames.length} de ${GAME_CATALOG.length} juegos`}
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {(Object.keys(CATEGORY_LABELS) as FilterKey[]).map((key) => {
             const active = filter === key;
@@ -374,7 +396,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
             </p>
             <button
               type="button"
-              onClick={() => setFilter('all')}
+              onClick={() => { setFilter('all'); setQuery(''); }}
               className="mt-4 inline-flex min-h-12 items-center rounded-full bg-emerald-400 px-5 text-sm font-bold text-slate-950"
             >
               {isEn ? 'Show all games' : 'Ver todos los juegos'}
@@ -396,7 +418,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#091812]">
                     <Image
                       src={entry.image}
-                      alt={isEn ? entry.titleEn : entry.titleEs}
+                      alt={isEn ? entry.imageAltEn : entry.imageAltEs}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className="object-cover transition duration-500 group-hover:scale-105"
@@ -417,6 +439,12 @@ export function GamesHub({ locale }: { locale: Locale }) {
                         aria-hidden="true"
                       />
                     </button>
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-[#091812]/85 py-1 pl-1 pr-3 text-xs font-bold text-white backdrop-blur">
+                      <span className="relative h-8 w-8 overflow-hidden rounded-full bg-white">
+                        <Image src={entry.characterImage} alt="" fill sizes="32px" className="object-cover" />
+                      </span>
+                      {isEn ? `With ${entry.characterName}` : `Con ${entry.characterName}`}
+                    </span>
                   </div>
 
                   <div className="flex flex-1 flex-col p-5">
@@ -426,15 +454,22 @@ export function GamesHub({ locale }: { locale: Locale }) {
                       </span>
                       <span className="inline-flex items-center gap-1 text-amber-300">
                         <Star size={14} weight="fill" aria-hidden="true" />
-                        {hydrated ? starsEarned : 0}
+                        {hydrated ? `${starsEarned}/${entry.levels * 3}` : `0/${entry.levels * 3}`}
                       </span>
                     </div>
 
                     <h3 className="mt-3 font-display text-lg font-bold text-white">
                       {isEn ? entry.titleEn : entry.titleEs}
                     </h3>
-                    <p className="mt-1 flex-1 text-sm text-emerald-100/75">
+                    <p className="mt-1 text-sm text-emerald-100/75">
                       {isEn ? entry.descriptionEn : entry.descriptionEs}
+                    </p>
+                    <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-xl bg-[#091812] px-3 py-2"><dt className="font-bold text-emerald-300">{isEn ? 'Skill' : 'Habilidad'}</dt><dd className="mt-0.5 font-semibold text-white">{isEn ? entry.skillEn : entry.skillEs}</dd></div>
+                      <div className="rounded-xl bg-[#091812] px-3 py-2"><dt className="font-bold text-emerald-300">{isEn ? 'Age and time' : 'Edad y tiempo'}</dt><dd className="mt-0.5 font-semibold text-white">{isEn ? entry.ageEn : entry.ageEs} · {entry.sessionMinutes}</dd></div>
+                    </dl>
+                    <p className="mt-3 flex-1 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-100">
+                      <strong>{isEn ? 'Goal: ' : 'Objetivo: '}</strong>{isEn ? entry.objectiveEn : entry.objectiveEs}. {isEn ? entry.scoringTipEn : entry.scoringTipEs}.
                     </p>
 
                     <div className="mt-4">
@@ -444,9 +479,9 @@ export function GamesHub({ locale }: { locale: Locale }) {
                             ? `Level ${progress.unlockedLevel}/${entry.levels}`
                             : `Nivel ${progress.unlockedLevel}/${entry.levels}`}
                         </span>
-                        <span>{isEn ? DIFFICULTY_LABELS[progress.difficulty].en : DIFFICULTY_LABELS[progress.difficulty].es}</span>
+                        <span>{percent}% · {isEn ? DIFFICULTY_LABELS[progress.difficulty].en : DIFFICULTY_LABELS[progress.difficulty].es}{progress.bestScore > 0 ? ` · ${progress.bestScore} pts` : ''}</span>
                       </div>
-                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#091812]">
+                      <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={isEn ? `${entry.titleEn} progress` : `Progreso en ${entry.titleEs}`} className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#091812]">
                         <div className="h-full rounded-full bg-emerald-400 transition-all duration-500" style={{ width: `${percent}%` }} />
                       </div>
                     </div>
@@ -456,7 +491,7 @@ export function GamesHub({ locale }: { locale: Locale }) {
                       className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-emerald-400 px-5 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
                     >
                       <Play size={16} weight="fill" aria-hidden="true" />
-                      <span>{isEn ? 'Play now' : 'Jugar ahora'}</span>
+                      <span>{progress.unlockedLevel > 1 || starsEarned > 0 ? (isEn ? `Continue level ${progress.unlockedLevel}` : `Continuar nivel ${progress.unlockedLevel}`) : (isEn ? 'Play now' : 'Jugar ahora')}</span>
                     </Link>
                   </div>
                 </article>

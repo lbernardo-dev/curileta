@@ -1551,3 +1551,11 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - `npm run build --workspace=apps/web` ✅ (144 páginas; avisos preexistentes de tracing del instalador y lecturas Supabase sin credenciales locales con fallback).
 - Smoke HTTP local en puerto 3102: `/es`, `/es/fondos`, `/es/colaboraciones`, `/es/novedades`, `/es/prensa`, `/llms.txt` y `/sitemap.xml` devolvieron 200; canonical de fondos verificado.
 - Estado: cambios locales en rama `mejoras`, sin PR y sin despliegue. La revisión visual en navegador y la comprobación con credenciales Supabase de producción quedan pendientes de aprobación humana.
+
+## 66. Juegos visibles, scoring transparente, SEO por juego y fallback Navidad
+
+- Catálogo de 12 juegos enriquecido con personaje real, avatar oficial, habilidad, edad, duración, objetivo, consejo de puntuación y alt ES/EN. Hub con buscador, conteo accesible, tarjetas con personaje/habilidad/edad/objetivo, estrellas sobre máximo, récord, porcentaje y CTA continuar. Jugador con misión, personaje, explicación de scoring, progreso y reinicio de nivel.
+- `calculateScoreBreakdown` expone base, penalización, bonus de objetivos, bonus limpio (+50 sin errores, +20 con uno), bonus suave de tiempo y multiplicador; `calculateLevelScore` usa ese desglose. Completar siempre da puntos y errores nunca quitan estrellas ya ganadas.
+- SEO: `/juegos` título/descripción orientados a búsqueda, ItemList y FAQPage JSON-LD, guía crawlable con enlaces internos a los 12 juegos y FAQ visible. Cada `/juegos/[gameId]` usa imagen OG propia, descripción con edad/personaje/niveles, VideoGame JSON-LD gratuito 3–9, texto sobre el juego y enlaces relacionados.
+- Navidad preview: el fallback local solo tenía Halloween caducado; si Preview no lee Supabase o la tabla CMS está vacía, el tema desaparecía. Se añade evento fallback Navidad 2026-12-17 a 2027-01-07 Europe/Madrid con banner/vídeo reales, nieve, guirnaldas, estrellas y snowbanks. Si Supabase gestionado está configurado, manda el panel; no se pisa una desactivación administrativa.
+- Sin cambios de esquema, migraciones, tablas, buckets, cron, variables ni instalador/backups.
