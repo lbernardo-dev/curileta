@@ -506,8 +506,8 @@ export function CanonicalBookEditor({
             hint="WebP o JPEG (máx. 8 MB). Se actualizará en portada, catálogo, ficha y Open Graph."
             target="book-cover"
             value={effectiveCoverUrl}
-            onChange={(url) => patch({ coverImageUrl: url })}
-            onPathChange={(path) => patch({ coverImagePath: path })}
+            onChange={() => undefined}
+            onValueChange={(url, path) => patch({ coverImageUrl: url || undefined, coverImagePath: path || undefined })}
             onUploadingChange={trackUploading}
             preserveOnUnmount
           />
@@ -543,8 +543,8 @@ export function CanonicalBookEditor({
             hint="WebP o JPEG (máx. 8 MB). Visible en la ficha detallada del libro."
             target="book-back-cover"
             value={effectiveBackCoverUrl}
-            onChange={(url) => patch({ backCoverImageUrl: url })}
-            onPathChange={(path) => patch({ backCoverImagePath: path })}
+            onChange={() => undefined}
+            onValueChange={(url, path) => patch({ backCoverImageUrl: url || undefined, backCoverImagePath: path || undefined })}
             onUploadingChange={trackUploading}
             preserveOnUnmount
           />
@@ -640,8 +640,8 @@ export function CanonicalBookEditor({
                 hint="Recomendado 1600×980 WebP/JPEG."
                 target="book-aplus"
                 value={panel.src}
-                onChange={(src) => updateAPlusPanel(index, (item) => ({ ...item, src }))}
-                onPathChange={(path) => updateAPlusPanel(index, (item) => ({ ...item, path }))}
+                onChange={() => undefined}
+                onValueChange={(src, path) => updateAPlusPanel(index, (item) => ({ ...item, src, path }))}
                 onUploadingChange={trackUploading}
                 preserveOnUnmount
               />
