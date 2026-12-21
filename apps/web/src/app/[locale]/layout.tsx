@@ -14,6 +14,7 @@ import { SeasonalThemeProvider } from '@/providers/SeasonalThemeProvider';
 import { ExperienceModeProvider } from '@/providers/ExperienceModeProvider';
 import { getManagedBaseTheme, getThemeControlState } from '@/lib/events.server';
 import { resolveYouTubeChannelSettings } from '@/lib/youtube-channel-settings.server';
+import { getSiteSocialSettings } from '@/lib/social-links.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,10 +43,11 @@ export default async function LocaleLayout({
 
   const nonce = (await headers()).get('x-nonce') || undefined;
 
-  const [activeEvent, baseSettings, baseTheme] = await Promise.all([
+  const [activeEvent, baseSettings, baseTheme, socialResult] = await Promise.all([
     cmsProvider.getActiveEvent(locale),
     cmsProvider.getSiteSettings(locale),
     getBaseThemeWhenSelected(),
+    getSiteSocialSettings(),
   ]);
   const settings = await resolveYouTubeChannelSettings(baseSettings);
 
@@ -81,7 +83,11 @@ export default async function LocaleLayout({
             }}
           />
         ) : null}
-        <ExperienceChrome locale={locale as Locale} youtubeChannelUrl={settings.youtubeChannelUrl}>
+        <ExperienceChrome
+          locale={locale as Locale}
+          youtubeChannelUrl={settings.youtubeChannelUrl}
+          socialProfiles={socialResult.settings.profiles}
+        >
           <main id="main-content" className="flex-grow">
             {children}
           </main>

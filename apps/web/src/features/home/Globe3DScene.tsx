@@ -33,6 +33,7 @@ interface Globe3DSceneProps {
   locale: Locale;
   locations?: Location[];
   milestones?: NarrativeMilestone[];
+  headingAs?: 'h1' | 'h2';
 }
 
 const MONUMENT_NAME_EN: Record<string, string> = {
@@ -105,7 +106,9 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
   locale,
   locations: initialLocations = [],
   milestones = [],
+  headingAs = 'h2',
 }) => {
+  const HeadingTag = headingAs;
   const copy = (es: string, en: string) => locale === 'en' ? en : es;
   const mountRef = useRef<HTMLDivElement>(null);
   const [selectedId, setSelectedId] = useState<string>('espana-inicio');
@@ -1012,12 +1015,12 @@ export const Globe3DScene: React.FC<Globe3DSceneProps> = ({
             <span className="h-1 w-1 rounded-full bg-amber-500" />
             <span>{locationsList.length} {locale === 'en' ? 'stops' : 'paradas'}</span>
           </div>
-          <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-[-0.045em] text-[#19382e] dark:text-white sm:text-5xl md:text-6xl">
+          <HeadingTag className="font-display text-3xl font-semibold leading-[1.04] tracking-[-0.045em] text-[#19382e] dark:text-white sm:text-5xl md:text-6xl">
             {copy('El mapa cobra vida.', 'Her map comes to life.')}
-            <span className="mt-1 block text-emerald-300">
+            <span className="mt-1 block text-emerald-800 dark:text-emerald-300">
               {copy('Cada parada guarda una historia.', 'Every stop holds a story.')}
             </span>
-          </h2>
+          </HeadingTag>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[#53675c] dark:text-slate-300 sm:mt-5 sm:text-lg sm:leading-7">
             {copy(
               'Gira el globo y elige una parada. El monumento de ese capítulo aparece en 3D sobre su coordenada y se ilumina mientras la ruta del libro se va trazando.',

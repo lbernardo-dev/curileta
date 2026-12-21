@@ -1,11 +1,15 @@
 import { ContentImage } from '@/components/ContentImage';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Feather } from 'lucide-react';
 import { isValidLocale } from '@curileta/i18n';
+import { generateBreadcrumbSchema, generateCollectionPageSchema } from '@curileta/seo';
 import { getAuthorPages } from '@/lib/author-pages.server';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 import { InteriorPageHero } from '@/components/InteriorPageHero';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -23,11 +27,33 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function AuthorsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
   const authors = await getAuthorPages();
   const isEn = locale === 'en';
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Authors' : 'Autoras', url: `${SITE_URL}/${locale}/autora` },
+  ]);
+  const collectionSchema = generateCollectionPageSchema({
+    name: isEn ? 'Curileta Authors' : 'Autoras de Curileta',
+    description: isEn
+      ? 'Meet the authors and illustrators who bring Curileta books to life.'
+      : 'Conoce a las autoras e ilustradoras que dan vida a los libros de Curileta.',
+    url: `${SITE_URL}/${locale}/autora`,
+    items: authors.map((author) => ({
+      name: author.name[locale] || author.name.es,
+      url: `${SITE_URL}/${locale}/autora/${author.slug}`,
+      description: author.biography[locale] || author.biography.es,
+      image: author.portrait_url
+        ? (author.portrait_url.startsWith('http') ? author.portrait_url : `${SITE_URL}${author.portrait_url}`)
+        : undefined,
+    })),
+  });
 
   return (
     <section className="min-h-[70vh] bg-[#f8f6ef] pt-page pb-16 text-slate-900 dark:bg-[#181818] dark:text-white sm:pb-24">
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(collectionSchema) }} />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <InteriorPageHero
           icon={<Feather className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}

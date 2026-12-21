@@ -16,7 +16,7 @@ export interface BackupTableSpec {
   incrementalColumn?: 'updated_at' | 'created_at' | 'day';
 }
 
-export const SCHEMA_VERSION = '20261219010000';
+export const SCHEMA_VERSION = '20261221020000';
 
 export const REQUIRED_STORAGE_BUCKETS = [
   { id: 'curileta-site-media', label: 'Biblioteca de medios y audios', public: false },
@@ -151,7 +151,33 @@ export const INSTALLER_ENV_FIELDS: InstallerEnvField[] = [
     required: false,
     secret: true,
     placeholder: 're_...',
-    description: 'Envío de notificaciones por correo desde el formulario de contacto.',
+    description: 'Envío de notificaciones por correo y newsletter (cuando NEWSLETTER_PROVIDER=resend o auto).',
+  },
+  {
+    key: 'NEWSLETTER_PROVIDER',
+    label: 'Proveedor de Newsletter (auto | resend | brevo)',
+    step: 'integrations',
+    required: false,
+    defaultValue: 'auto',
+    placeholder: 'auto',
+    description: 'Permite cambiar entre Resend y Brevo sin tocar código.',
+  },
+  {
+    key: 'BREVO_API_KEY',
+    label: 'Brevo API Key (opcional)',
+    step: 'integrations',
+    required: false,
+    secret: true,
+    placeholder: 'xkeysib-...',
+    description: 'Alternativa gratuita para newsletter (hasta 300 envíos/día).',
+  },
+  {
+    key: 'BREVO_SENDER_EMAIL',
+    label: 'Correo remitente en Brevo (opcional)',
+    step: 'integrations',
+    required: false,
+    placeholder: 'hola@curileta.com',
+    description: 'Remitente verificado en Brevo; si se omite, reutiliza CONTACT_FROM_EMAIL.',
   },
   {
     key: 'CONTACT_FROM_EMAIL',
@@ -218,7 +244,8 @@ export const BACKUP_TABLES: BackupTableSpec[] = [
   { table: 'admin_profiles', label: 'Perfiles administrativos', onConflict: 'user_id' },
   { table: 'admin_security_settings', label: 'Puerta secreta de administración', onConflict: 'setting_key' },
   { table: 'youtube_channel_settings', label: 'Configuración canal YouTube', onConflict: 'setting_key' },
-  { table: 'book_catalog_settings', label: 'Catálogo y capítulos de libros', onConflict: 'setting_key' },
+  { table: 'site_social_links', label: 'Redes sociales oficiales', onConflict: 'setting_key' },
+  { table: 'book_catalog_settings', label: 'Catálogo, fichas y capítulos de libros', onConflict: 'setting_key' },
   { table: 'image_frame_settings', label: 'Encuadres de imagen', onConflict: 'target_key' },
   { table: 'managed_content_entries', label: 'Contenido editorial', onConflict: 'id', incrementalColumn: 'updated_at' },
   { table: 'managed_destinations', label: 'Destinos del atlas', onConflict: 'id', incrementalColumn: 'updated_at' },
@@ -232,6 +259,9 @@ export const BACKUP_TABLES: BackupTableSpec[] = [
   { table: 'home_upcoming_episode_characters', label: 'Personajes próximo episodio', onConflict: 'id', incrementalColumn: 'updated_at' },
   { table: 'contact_forms', label: 'Formularios de contacto', onConflict: 'id', incrementalColumn: 'updated_at' },
   { table: 'contact_submissions', label: 'Consultas de contacto', onConflict: 'id', incrementalColumn: 'created_at' },
+  { table: 'newsletter_settings', label: 'Configuración de newsletter', onConflict: 'setting_key' },
+  { table: 'newsletter_subscribers', label: 'Suscriptores de newsletter', onConflict: 'id', incrementalColumn: 'updated_at' },
+  { table: 'newsletter_campaigns', label: 'Campañas de newsletter', onConflict: 'id', incrementalColumn: 'updated_at' },
   { table: 'analytics_daily', label: 'Analítica diaria', onConflict: 'day,event_name,path,locale', incrementalColumn: 'day' },
   { table: 'analytics_geo_daily', label: 'Analítica geográfica diaria', onConflict: 'day,country_code,city', incrementalColumn: 'day' },
   { table: 'game_scores', label: 'Puntuaciones de juegos', onConflict: 'id', incrementalColumn: 'created_at' },

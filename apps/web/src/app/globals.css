@@ -397,8 +397,8 @@ html:is([data-seasonal-theme], [data-site-base-theme]) {
   --interactive-focus: var(--seasonal-accent);
   --border-subtle: color-mix(in srgb, var(--seasonal-accent) 16%, var(--seasonal-surface-light));
   --border-strong: color-mix(in srgb, var(--seasonal-accent) 32%, var(--seasonal-surface-light));
-  --text-secondary: color-mix(in srgb, var(--seasonal-text-light) 76%, var(--seasonal-canvas-light));
-  --text-muted: color-mix(in srgb, var(--seasonal-text-light) 58%, var(--seasonal-canvas-light));
+  --text-secondary: color-mix(in srgb, var(--seasonal-text-light) 78%, var(--seasonal-canvas-light));
+  --text-muted: color-mix(in srgb, var(--seasonal-text-light) 64%, var(--seasonal-canvas-light));
   --seasonal-text-accent: var(--seasonal-accent-strong);
   --color-curileta-green: var(--seasonal-accent-strong);
   --color-curileta-green-light: var(--seasonal-accent);
@@ -408,13 +408,13 @@ html:is([data-seasonal-theme], [data-site-base-theme]) {
 }
 
 html.dark:is([data-seasonal-theme], [data-site-base-theme]) {
-  --background-elevated: color-mix(in srgb, var(--seasonal-surface-dark) 82%, white);
-  --background-accent: color-mix(in srgb, var(--seasonal-accent) 22%, var(--seasonal-canvas-dark));
-  --border-subtle: color-mix(in srgb, var(--seasonal-accent) 24%, var(--seasonal-surface-dark));
-  --border-strong: color-mix(in srgb, var(--seasonal-accent) 44%, var(--seasonal-surface-dark));
-  --text-secondary: color-mix(in srgb, var(--seasonal-text-dark) 76%, var(--seasonal-canvas-dark));
-  --text-muted: color-mix(in srgb, var(--seasonal-text-dark) 58%, var(--seasonal-canvas-dark));
-  --seasonal-text-accent: color-mix(in srgb, var(--seasonal-accent) 70%, white);
+  --background-elevated: color-mix(in srgb, var(--seasonal-surface-dark) 92%, white);
+  --background-accent: color-mix(in srgb, var(--seasonal-accent) 18%, var(--seasonal-canvas-dark));
+  --border-subtle: color-mix(in srgb, var(--seasonal-accent) 22%, var(--seasonal-surface-dark));
+  --border-strong: color-mix(in srgb, var(--seasonal-accent) 40%, var(--seasonal-surface-dark));
+  --text-secondary: color-mix(in srgb, var(--seasonal-text-dark) 82%, var(--seasonal-canvas-dark));
+  --text-muted: color-mix(in srgb, var(--seasonal-text-dark) 68%, var(--seasonal-canvas-dark));
+  --seasonal-text-accent: color-mix(in srgb, var(--seasonal-accent) 78%, white);
 }
 
 html:is([data-seasonal-theme], [data-site-base-theme]) body {
@@ -425,20 +425,21 @@ html.dark:is([data-seasonal-theme], [data-site-base-theme]) body {
   background-color: var(--seasonal-canvas-dark);
 }
 
-/* Shared public page and card surfaces. */
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
+/* Shared public page and card surfaces. Scope light-only overrides so dark sections (.dark / .landing-dark)
+   never lose contrast or turn washed-out gray when the user selects Light mode on <html>. */
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
   [class~="bg-[#faf9f4]"], [class~="bg-[#f8f6ef]"], [class~="bg-[#f7f8f3]"],
   [class~="bg-[#fbfcf8]"], [class~="bg-slate-50"], [class~="bg-gray-50"]
-) {
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
   background-color: var(--background-canvas);
 }
 
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
   [class~="bg-white"], [class~="bg-[#fffdf8]"], [class~="bg-[#f0eee6]"],
   [class~="bg-[#f1f3eb]"], [class~="bg-[#f2f3ec]"], [class~="bg-[#f3f6f3]"],
   [class~="bg-[#f4f3ec]"], [class~="bg-[#eef2ea]"], [class~="bg-[#eff2ec]"],
   [class~="bg-[#e9efe4]"], [class~="bg-slate-100"], [class~="bg-slate-200"]
-) {
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
   background-color: var(--background-elevated);
 }
 
@@ -458,84 +459,73 @@ html.dark:is([data-seasonal-theme], [data-site-base-theme]) :is(
   background-color: var(--background-elevated);
 }
 
-/* Brand green and gold controls follow the selected event accent. */
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
-  [class~="bg-[#1c493b]"], [class~="bg-[#174438]"], [class~="bg-[#205844]"],
-  [class~="bg-emerald-600"], [class~="bg-emerald-700"], [class~="bg-emerald-800"]
-) {
+/* Brand green primary buttons follow the selected event accent (darkened for guaranteed AA white-text contrast).
+   Preserve semantic amber/emerald status chips and dark surfaces so button/badge contrast never breaks. */
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
+  [class~="bg-[#1c493b]"], [class~="bg-[#174438]"], [class~="bg-[#205844]"]
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
+  background-color: color-mix(in srgb, var(--seasonal-accent-strong) 82%, black);
+}
+
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
+  [class~="hover:bg-[#27634e]"]
+):not(.dark, .dark *, .landing-dark, .landing-dark *):hover {
   background-color: var(--seasonal-accent-strong);
 }
 
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
-  [class~="hover:bg-[#27634e]"], [class~="hover:bg-emerald-700"], [class~="hover:bg-emerald-800"]
-):hover {
-  background-color: var(--seasonal-accent);
-}
-
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
   [class~="bg-emerald-50"], [class~="bg-emerald-100"], [class~="bg-amber-50"],
-  [class~="bg-amber-500/10"], [class~="bg-amber-950/40"], [class~="bg-amber-950/70"],
-  [class~="bg-rose-50"], [class~="bg-rose-950/40"], [class~="bg-sky-50"]
-) {
+  [class~="bg-rose-50"], [class~="bg-sky-50"]
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
   background-color: var(--background-accent);
 }
 
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
-  [class~="bg-amber-200"], [class~="bg-amber-300"], [class~="bg-amber-400"],
-  [class~="bg-amber-500"], [class~="bg-amber-700"], [class~="bg-amber-950"],
-  [class~="bg-emerald-400"], [class~="bg-emerald-950"]
-) {
-  background-color: var(--seasonal-accent);
-}
-
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
   [class~="text-[#20352c]"], [class~="text-[#254537]"], [class~="text-[#302a1c]"],
   [class~="text-[#352c1b]"], [class~="text-[#3e5548]"], [class~="text-[#486454]"],
   [class~="text-[#4b5846]"], [class~="text-[#4d5f54]"], [class~="text-[#54472c]"],
-  [class~="text-[#594c32]"], [class~="text-[#5c6b61]"], [class~="text-[#647268]"],
-  [class~="text-[#665630]"], [class~="text-[#675b41]"], [class~="text-[#6b5722]"],
-  [class~="text-[#71603b]"], [class~="text-[#718076]"], [class~="text-[#718078]"],
-  [class~="text-[#74643b]"], [class~="text-[#775b1c]"], [class~="text-[#867345]"],
-  [class~="text-[#8e7a4f]"], [class~="text-[#9b6332]"], [class~="text-slate-900"],
-  [class~="text-slate-800"], [class~="text-gray-900"]
-) {
+  [class~="text-[#594c32]"], [class~="text-[#665630]"], [class~="text-[#675b41]"],
+  [class~="text-[#6b5722]"], [class~="text-[#71603b]"], [class~="text-[#74643b]"],
+  [class~="text-[#775b1c]"], [class~="text-[#867345]"], [class~="text-[#8e7a4f]"],
+  [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-gray-900"]
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
   color: var(--text-primary);
 }
 
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
   [class~="text-slate-700"], [class~="text-slate-600"], [class~="text-slate-500"],
   [class~="text-[#5c6b61]"], [class~="text-[#647268]"], [class~="text-[#718076]"],
   [class~="text-[#718078]"]
-) {
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
   color: var(--text-secondary);
 }
 
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
-  [class~="text-[var(--seasonal-accent-strong)]"], [class~="text-emerald-700"],
-  [class~="text-emerald-800"], [class~="text-emerald-900"], [class~="text-emerald-950"],
-  [class~="text-emerald-300"], [class~="text-emerald-400"], [class~="text-emerald-500"],
-  [class~="text-emerald-600"], [class~="text-emerald-100"], [class~="text-emerald-200"],
-  [class~="text-amber-100"], [class~="text-amber-200"], [class~="text-amber-300"],
-  [class~="text-amber-400"], [class~="text-amber-500"], [class~="text-amber-600"],
-  [class~="text-amber-700"], [class~="text-sky-300"], [class~="text-sky-400"],
-  [class~="text-purple-400"], [class~="text-indigo-400"], [class~="text-[#9b6332]"]
-) {
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
+  [class~="text-[var(--seasonal-accent-strong)]"]
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
   color: var(--seasonal-text-accent);
 }
 
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
+  [class~="text-emerald-700"], [class~="text-emerald-800"], [class~="text-emerald-900"],
+  [class~="text-amber-700"], [class~="text-[#9b6332]"]
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
+  color: var(--seasonal-text-accent);
+}
+
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
   [class~="hover:text-emerald-700"], [class~="hover:text-emerald-800"],
   [class~="hover:text-emerald-600"], [class~="hover:text-amber-700"]
-):hover {
+):not(.dark, .dark *, .landing-dark, .landing-dark *):hover {
   color: var(--seasonal-text-accent);
 }
 
-html:is([data-seasonal-theme], [data-site-base-theme]) :is(
+html:not(.dark):is([data-seasonal-theme], [data-site-base-theme]) :is(
   [class~="border-slate-100"], [class~="border-slate-200"], [class~="border-[#cbd6c8]"],
   [class~="border-[#cfd9d1]"], [class~="border-[#dbe1d4]"], [class~="border-[#e2e7dd]"],
   [class~="border-[#e5e9df]"], [class~="border-[#e7eae2]"], [class~="border-emerald-100"],
-  [class~="border-emerald-300"], [class~="border-emerald-700"], [class~="border-emerald-800"]
-) {
+  [class~="border-emerald-300"]
+):not(.dark, .dark *, .landing-dark, .landing-dark *) {
   border-color: var(--border-subtle);
 }
 
@@ -821,6 +811,18 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
   color-scheme: dark;
   background-color: var(--landing-canvas);
   color: var(--landing-ink);
+  --background-canvas: #07110e;
+  --background-primary: #0c1d17;
+  --background-secondary: #12211c;
+  --background-elevated: #182a23;
+  --text-primary: #f8faf7;
+  --text-secondary: #cbd5e1;
+  --text-muted: #a7b8af;
+  --border-subtle: rgba(248, 250, 247, 0.14);
+  --border-strong: rgba(248, 250, 247, 0.28);
+  --seasonal-surface-dark: #12211c;
+  --seasonal-canvas-dark: #07110e;
+  --seasonal-text-dark: #f8faf7;
 }
 
 .landing-section {
@@ -1013,10 +1015,10 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
   }
 }
 
-.hero-stagger-1 { animation: hero-fade-up 700ms cubic-bezier(0.32, 0.72, 0, 1) 60ms both; }
-.hero-stagger-2 { animation: hero-fade-up 750ms cubic-bezier(0.32, 0.72, 0, 1) 140ms both; }
-.hero-stagger-3 { animation: hero-fade-up 750ms cubic-bezier(0.32, 0.72, 0, 1) 220ms both; }
-.hero-stagger-4 { animation: hero-fade-up 750ms cubic-bezier(0.32, 0.72, 0, 1) 300ms both; }
+.hero-stagger-1 { animation: hero-fade-up 450ms cubic-bezier(0.32, 0.72, 0, 1) 0ms both; }
+.hero-stagger-2 { animation: hero-fade-up 500ms cubic-bezier(0.32, 0.72, 0, 1) 40ms both; }
+.hero-stagger-3 { animation: hero-fade-up 500ms cubic-bezier(0.32, 0.72, 0, 1) 80ms both; }
+.hero-stagger-4 { animation: hero-fade-up 500ms cubic-bezier(0.32, 0.72, 0, 1) 120ms both; }
 
 @keyframes curileta-breathe {
   0%, 100% { transform: translate3d(0, 0, 0); }
@@ -1040,11 +1042,11 @@ html[data-seasonal-theme="christmas"] main :is(article, .rounded-2xl, .rounded-3
 /* Interior pages: first section always clears the fixed header (seasonal banner included). */
 @layer utilities {
   .pt-page {
-    padding-top: calc(var(--site-header-h) + 32px);
+    padding-top: calc(var(--site-header-h) + 46px);
   }
   @media (min-width: 640px) {
     .pt-page {
-      padding-top: calc(var(--site-header-h) + 48px);
+      padding-top: calc(var(--site-header-h) + 60px);
     }
   }
 }

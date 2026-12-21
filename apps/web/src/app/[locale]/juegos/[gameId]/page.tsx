@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { isValidLocale, type Locale } from '@curileta/i18n';
+import { generateBreadcrumbSchema } from '@curileta/seo';
 import { GAME_CATALOG_BY_KEY } from '@/features/games/gameCatalog';
 import { GAME_KEYS, type GameKey } from '@/features/games/gameProgress';
 import { ImmersiveGamePlayer } from '@/features/games/ImmersiveGamePlayer';
 import Link from 'next/link';
 import { GAME_CATALOG } from '@/features/games/gameCatalog';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
 import { SITE_URL } from '@/lib/site-identity';
 
@@ -26,8 +29,8 @@ export async function generateMetadata({
   return buildPageMetadata({
     locale,
     path: `/juegos/${gameId}`,
-    titleEs: `${catalog.titleEs} | Juegos de Curileta`,
-    titleEn: `${catalog.titleEn} | Curileta Games`,
+    titleEs: `${catalog.titleEs} — Juego gratis`,
+    titleEn: `${catalog.titleEn} — Free game`,
     descriptionEs: `${catalog.descriptionEs} Juego infantil gratis sin registro para ${catalog.ageEs}, con ${catalog.characterName}. ${catalog.levels} niveles, estrellas y progreso guardado en el dispositivo.`,
     descriptionEn: `${catalog.descriptionEn} Free kids game without registration for ${catalog.ageEn}, with ${catalog.characterName}. ${catalog.levels} levels, stars and progress saved on the device.`,
     imageUrl: catalog.image,
@@ -41,10 +44,16 @@ export default async function ImmersiveGamePage({
 }) {
   const { locale, gameId } = await params;
   if (!isValidLocale(locale) || !isGameKey(gameId)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const isEn = locale === 'en';
   const catalog = GAME_CATALOG_BY_KEY[gameId];
   const related = GAME_CATALOG.filter((game) => game.key !== gameId && game.category === catalog.category).slice(0, 3);
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Games' : 'Juegos', url: `${SITE_URL}/${locale}/juegos` },
+    { name: isEn ? catalog.titleEn : catalog.titleEs, url: `${SITE_URL}/${locale}/juegos/${gameId}` },
+  ]);
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -61,8 +70,9 @@ export default async function ImmersiveGamePage({
     author: { '@type': 'Organization', name: 'Las Aventuras de Curileta', url: SITE_URL },
   };
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+    <div className="dark bg-[#07140f] text-white">
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(schema) }} />
       <ImmersiveGamePlayer gameId={gameId} locale={locale as Locale} />
       <section className="bg-[#07140f] px-5 pb-16 text-white sm:px-8">
         <div className="mx-auto max-w-6xl rounded-3xl border border-[#1f3a2e] bg-[#0c2018] p-6">
@@ -84,6 +94,6 @@ export default async function ImmersiveGamePage({
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }

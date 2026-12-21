@@ -1,9 +1,11 @@
 import { ContentImage } from '@/components/ContentImage';
 import React from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { locales, Locale, isValidLocale } from '@curileta/i18n';
+import { generateBreadcrumbSchema, generateProfilePageSchema } from '@curileta/seo';
 import { cmsProvider } from '@/lib/cms';
 import { getCharacterImageAspectRatio } from '@/lib/character-image';
 import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
@@ -13,6 +15,9 @@ import { CharacterPassportSpread } from '@/components/CharacterPassportSpread';
 import { getCharacterFavoriteRankings } from '@/lib/character-favorites.server';
 import { getPublicDestinations } from '@/lib/destinations.server';
 import { CuriletaMainProfile } from '@/features/characters/CuriletaMainProfile';
+import { serializeJsonForScript } from '@/lib/json-ld';
+import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 import {
   Sparkles,
   ArrowLeft,
@@ -49,17 +54,22 @@ export async function generateMetadata({
     return { title: locale === 'en' ? 'Character not found' : 'Personaje no encontrado' };
   }
 
-  const desc = character.slug === 'curileta'
-    ? (locale === 'en'
-      ? 'Meet Curileta, the little explorer. Follow her route, discover the friends she meets and open her field notebook.'
-      : 'Conoce a Curileta, la pequeña exploradora. Sigue su ruta, descubre a quienes encuentra y abre su cuaderno de campo.')
-    : character.shortDescription[locale] || character.shortDescription.es;
-  return {
-    title: locale === 'en'
-      ? `${character.name} — Official Explorer Passport`
-      : `${character.name} — Pasaporte Oficial de Explorador`,
-    description: desc,
-  };
+  const descEs = character.slug === 'curileta'
+    ? 'Conoce a Curileta, la pequeña exploradora. Sigue su ruta, descubre a quienes encuentra y abre su cuaderno de campo.'
+    : character.shortDescription.es;
+  const descEn = character.slug === 'curileta'
+    ? 'Meet Curileta, the little explorer. Follow her route, discover the friends she meets and open her field notebook.'
+    : (character.shortDescription.en || character.shortDescription.es);
+
+  return buildPageMetadata({
+    locale,
+    path: `/personajes/${character.slug}`,
+    titleEs: `${character.name} — Pasaporte de Explorador`,
+    titleEn: `${character.name} — Explorer Passport`,
+    descriptionEs: descEs,
+    descriptionEn: descEn,
+    imageUrl: character.mainImage?.url,
+  });
 }
 
 export default async function CharacterDetailPage({
@@ -73,6 +83,7 @@ export default async function CharacterDetailPage({
   if (!isValidLocale(locale)) {
     notFound();
   }
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const [character, locations, books, videos, milestones, rankings] = await Promise.all([
     cmsProvider.getCharacterBySlug(slug, locale),
@@ -112,25 +123,48 @@ export default async function CharacterDetailPage({
   ] : [];
   const growthArea = [...stats].sort((left, right) => left.value - right.value)[0];
 
+  const isEn = locale === 'en';
+  const charImageUrl = character.mainImage?.url
+    ? (character.mainImage.url.startsWith('http') ? character.mainImage.url : `${SITE_URL}${character.mainImage.url}`)
+    : undefined;
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Characters' : 'Personajes', url: `${SITE_URL}/${locale}/personajes` },
+    { name: character.name, url: `${SITE_URL}/${locale}/personajes/${character.slug}` },
+  ]);
+  const profileSchema = generateProfilePageSchema({
+    name: character.name,
+    description: shortDesc,
+    url: `${SITE_URL}/${locale}/personajes/${character.slug}`,
+    image: charImageUrl,
+    jobTitle: roleText,
+  });
+
   if (character.slug === 'curileta') {
     const characters = await cmsProvider.getCharacters(locale);
     const storyCrew = characters.filter((item) => item.slug !== character.slug);
     return (
-      <CuriletaMainProfile
-        locale={locale as Locale}
-        character={character}
-        locations={locations}
-        books={books}
-        episodes={relatedEpisodes}
-        milestones={storyMoments}
-        characters={storyCrew}
-        initialRankings={rankings}
-      />
+      <>
+        <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+        <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(profileSchema) }} />
+        <CuriletaMainProfile
+          locale={locale as Locale}
+          character={character}
+          locations={locations}
+          books={books}
+          episodes={relatedEpisodes}
+          milestones={storyMoments}
+          characters={storyCrew}
+          initialRankings={rankings}
+        />
+      </>
     );
   }
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={rankings}>
+    <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+    <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(profileSchema) }} />
     <div className="pt-page pb-16 sm:pb-24 bg-slate-950 text-white min-h-screen relative overflow-hidden">
       {/* Resplandor ambiental */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(16,185,129,0.12),transparent)] pointer-events-none" />

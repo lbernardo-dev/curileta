@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { generateBreadcrumbSchema } from '@curileta/seo';
 import { cmsProvider } from '@/lib/cms';
 import { isValidLocale, type Locale } from '@curileta/i18n';
 import { ArrowRight, CalendarDays, Clock3, Mail, Sparkles } from 'lucide-react';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
 import { ShareActions } from '@/components/ShareActions';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -23,7 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function EventsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
   const isEn = locale === 'en';
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Events' : 'Eventos', url: `${SITE_URL}/${locale}/eventos` },
+  ]);
   const event = await cmsProvider.getActiveEvent(locale);
   const specialChapter = event?.specialChapter;
   const dateLocale = isEn ? 'en-GB' : 'es-ES';
@@ -39,6 +48,7 @@ export default async function EventsPage({ params }: { params: Promise<{ locale:
         : 'Aquí aparecerán los capítulos especiales y encuentros públicos cuando se anuncien. Las temporadas también pueden traer nuevas actividades a la web.'}
       icon={<CalendarDays className="h-4 w-4" />}
     >
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
       {event ? (
         <SitePageCard className="overflow-hidden !p-0">
           <div className="relative overflow-hidden bg-[var(--background-secondary)]">

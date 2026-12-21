@@ -1,5 +1,6 @@
 import type { Book } from '@curileta/cms';
 import { CURILETA_BOOK_SLUG } from '@/lib/amazon-marketplace';
+import type { CanonicalBookOverride } from '@/lib/book-catalog';
 
 const bookAssetRoot = '/images/books/las-aventuras-de-curileta';
 
@@ -71,6 +72,16 @@ export const CURILETA_BOOK_APLUS = [
 export function getBookCoverImage(
   book: Pick<Book, 'id' | 'slug' | 'coverImage'>,
 ): Book['coverImage'] {
+  // Respect admin-uploaded or overridden covers even on the main published book.
+  const currentUrl = book.coverImage?.url?.trim();
+  const isCustomCover = Boolean(currentUrl)
+    && !currentUrl.endsWith('/images/books/curileta-cover.webp')
+    && !currentUrl.endsWith('/coming-soon-cover.svg');
+
+  if (isCustomCover) {
+    return book.coverImage;
+  }
+
   if (book.slug !== CURILETA_BOOK_SLUG && book.id !== CURILETA_BOOK_SLUG) {
     return book.coverImage;
   }
@@ -78,8 +89,50 @@ export function getBookCoverImage(
   return {
     url: `${bookAssetRoot}/portada.webp`,
     alt: {
-      es: 'Portada publicada de Las Aventuras de Curileta, con Curileta, Pompón y sus amigos listos para viajar.',
-      en: 'Published cover of The Adventures of Curileta, with Curileta, Pompón and their friends ready to travel.',
+      es: book.coverImage?.alt?.es || 'Portada publicada de Las Aventuras de Curileta, con Curileta, Pompón y sus amigos listos para viajar.',
+      en: book.coverImage?.alt?.en || 'Published cover of The Adventures of Curileta, with Curileta, Pompón and their friends ready to travel.',
     },
   };
+}
+
+export function getBookBackCoverImage(override?: CanonicalBookOverride) {
+  if (override?.backCoverImageUrl) {
+    return {
+      src: override.backCoverImageUrl,
+      width: 1600,
+      height: 2560,
+      alt: {
+        es: override.backCoverImageAlt?.es || CURILETA_BOOK_BACK_COVER.alt.es,
+        en: override.backCoverImageAlt?.en || CURILETA_BOOK_BACK_COVER.alt.en,
+      },
+    };
+  }
+  return {
+    ...CURILETA_BOOK_BACK_COVER,
+    alt: {
+      es: override?.backCoverImageAlt?.es || CURILETA_BOOK_BACK_COVER.alt.es,
+      en: override?.backCoverImageAlt?.en || CURILETA_BOOK_BACK_COVER.alt.en,
+    },
+  };
+}
+
+export function getBookAPlusPanels(override?: CanonicalBookOverride) {
+  if (override?.aPlusPanels && override.aPlusPanels.length > 0) {
+    return override.aPlusPanels
+      .filter((panel) => Boolean(panel.src))
+      .map((panel) => ({
+        src: panel.src,
+        width: panel.width || 1200,
+        height: panel.height || 740,
+        title: {
+          es: panel.title.es || 'Ilustración del libro',
+          en: panel.title.en || panel.title.es || 'Book illustration',
+        },
+        alt: {
+          es: panel.alt.es || panel.title.es || 'Ilustración A+ del libro',
+          en: panel.alt.en || panel.title.en || panel.alt.es || 'Book A+ illustration',
+        },
+      }));
+  }
+  return CURILETA_BOOK_APLUS;
 }

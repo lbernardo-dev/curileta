@@ -89,6 +89,20 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
       </SitePageCard>
 
       <SitePageCard>
+        <h2 className="font-display text-xl font-semibold">{isEn ? 'Optional family newsletter (adults 18+ only · COPPA)' : 'Boletín familiar opcional (solo adultos 18+ · COPPA)'}</h2>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+          {isEn
+            ? 'Our optional email newsletter with stories, letters and postcards from Curileta is strictly for adults, parents, legal guardians and educators (18+). We do not knowingly collect email addresses or personal data from children under 13 (COPPA) or under the applicable digital age of consent in the EU. Every signup requires explicit unchecked adult and privacy checkboxes, mandatory double opt in confirmation before sending any story, and includes a one click unsubscribe link (RFC 8058). We store only the email address, language preference, subscription status, consent timestamp and version, without open tracking pixels or advertising cookies. Delivery uses a configurable email processor (Resend or Brevo) solely to send the messages you confirmed.'
+            : 'Nuestro boletín opcional con historias, cartas y postales de Curileta está dirigido exclusivamente a personas adultas, madres, padres, tutores legales y docentes (18+). No recopilamos de forma consciente correos ni datos personales de menores de 13 años (COPPA) ni de menores por debajo de la edad de consentimiento digital aplicable en la UE. Cada alta exige casillas explícitas sin premarcar de mayoría de edad y privacidad, doble confirmación (double opt-in) obligatoria antes de enviar cualquier historia e incluye enlace de baja en un clic (RFC 8058). Solo guardamos el correo electrónico, idioma preferido, estado, fecha y versión del consentimiento, sin píxeles de seguimiento de aperturas ni cookies publicitarias. El envío se realiza mediante un proveedor de correo configurable (Resend o Brevo) únicamente para remitir los mensajes confirmados.'}
+        </p>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+          {isEn
+            ? 'If a parent or guardian believes a minor submitted an email without permission, please write to lasaventurasdecurileta@gmail.com and we will delete the record promptly.'
+            : 'Si una madre, padre o tutor cree que un menor ha facilitado un correo sin permiso, puede escribir a lasaventurasdecurileta@gmail.com para eliminarlo de inmediato.'}
+        </p>
+      </SitePageCard>
+
+      <SitePageCard>
         <h2 className="font-display text-xl font-semibold">{isEn ? 'Purpose, rights and contact' : 'Finalidad, derechos y contacto'}</h2>
         <p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
           {isEn

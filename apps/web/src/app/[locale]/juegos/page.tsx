@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { isValidLocale, type Locale } from '@curileta/i18n';
+import { generateBreadcrumbSchema } from '@curileta/seo';
 import { Gamepad2, Sparkles } from 'lucide-react';
 import { InteriorPageHero } from '@/components/InteriorPageHero';
 import Link from 'next/link';
 import { GamesHub } from '@/features/games/GamesHub';
 import { GAME_CATALOG } from '@/features/games/gameCatalog';
 import { SITE_URL } from '@/lib/site-identity';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -24,7 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function GamesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
   const isEn = locale === 'en';
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Games' : 'Juegos', url: `${SITE_URL}/${locale}/juegos` },
+  ]);
   const itemList = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -55,7 +63,7 @@ export default async function GamesPage({ params }: { params: Promise<{ locale: 
   };
 
   return (
-    <div className="min-h-screen bg-[#0c1d17] px-5 pb-24 pt-page text-white sm:px-8 lg:px-12">
+    <div className="dark min-h-screen bg-[#0c1d17] px-5 pb-24 pt-page text-white sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
         <InteriorPageHero
           icon={<Gamepad2 className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />}
@@ -68,8 +76,9 @@ export default async function GamesPage({ params }: { params: Promise<{ locale: 
             : 'Avanza nivel a nivel con laberintos, trazos de letras, armar palabras y oraciones, colores, números, geografía y vuelo arcade.'}
         />
 
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
+        <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+        <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(itemList) }} />
+        <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(faq) }} />
         <GamesHub locale={locale as Locale} />
 
         <section aria-labelledby="games-guide-title" className="mt-12 rounded-3xl border border-[#1f3a2e] bg-[#0f241c] p-6 sm:p-8">
@@ -96,6 +105,20 @@ export default async function GamesPage({ params }: { params: Promise<{ locale: 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <div><h3 className="font-bold text-white">{isEn ? 'Are they free and without registration?' : '¿Son gratis y sin registro?'}</h3><p className="mt-1 text-sm text-emerald-100/75">{isEn ? 'Yes. Progress, stars and favorites stay on this device.' : 'Sí. El progreso, las estrellas y los favoritos quedan en este dispositivo.'}</p></div>
             <div><h3 className="font-bold text-white">{isEn ? 'How does scoring work?' : '¿Cómo funciona la puntuación?'}</h3><p className="mt-1 text-sm text-emerald-100/75">{isEn ? 'Finishing earns base points. Accuracy, clean levels and extra goals add bonuses; speed is never required.' : 'Terminar da puntos base. La precisión, el nivel limpio y los objetivos extra suman bonus; la velocidad nunca es obligatoria.'}</p></div>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3 border-t border-[#1f3a2e] pt-5">
+            <Link href={`/${locale}/aprender/juegos-educativos-sin-registro`} className="inline-flex min-h-10 items-center rounded-full border border-[#2a4a3b] px-4 text-xs font-semibold text-emerald-100 transition hover:border-emerald-400">
+              {isEn ? 'Guide to educational games' : 'Guía de juegos educativos'}
+            </Link>
+            <Link href={`/${locale}/aprender/geografia-para-ninos`} className="inline-flex min-h-10 items-center rounded-full border border-[#2a4a3b] px-4 text-xs font-semibold text-emerald-100 transition hover:border-emerald-400">
+              {isEn ? 'Geography for kids' : 'Geografía para niños'}
+            </Link>
+            <Link href={`/${locale}/aprender/lectura-y-letras`} className="inline-flex min-h-10 items-center rounded-full border border-[#2a4a3b] px-4 text-xs font-semibold text-emerald-100 transition hover:border-emerald-400">
+              {isEn ? 'Letters and reading' : 'Lectura y letras'}
+            </Link>
+            <Link href={`/${locale}/aprender`} className="inline-flex min-h-10 items-center rounded-full bg-emerald-400 px-4 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300">
+              {isEn ? 'All learning guides' : 'Todas las guías educativas'}
+            </Link>
           </div>
         </section>
       </div>

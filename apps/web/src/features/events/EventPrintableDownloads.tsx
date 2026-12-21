@@ -127,7 +127,7 @@ export function EventPrintableDownloads({ resources, locale }: { resources: Even
               <div className="flex items-center gap-2">
                 <a
                   href={`/api/event-printables/${encodeURIComponent(previewResource.slug)}/download?locale=${locale}`}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--seasonal-accent-strong)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--seasonal-accent-strong)_80%,black)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isEn ? 'Download' : 'Descargar'}</span>
@@ -199,11 +199,11 @@ function PrintableGroup({
                   ) : (
                     <Sparkles className="h-7 w-7 text-[var(--seasonal-accent-strong)] dark:text-[var(--seasonal-accent)]" aria-hidden="true" />
                   )}
-                  <span className="mt-1.5 rounded bg-[var(--seasonal-accent)]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--seasonal-accent-strong)] dark:text-[var(--seasonal-accent)]">
+                  <span className="mt-1.5 rounded bg-[var(--seasonal-accent)]/15 px-1.5 py-0.5 text-xs font-bold uppercase text-[var(--seasonal-accent-strong)] dark:text-[var(--seasonal-accent)]">
                     PDF A4
                   </span>
                 </div>
-                <span className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
                   #{String(idx + 1).padStart(2, '0')}
                 </span>
                 <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--seasonal-accent-strong)] dark:text-[var(--seasonal-accent)]">
@@ -221,7 +221,7 @@ function PrintableGroup({
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <a
                     href={`/api/event-printables/${encodeURIComponent(resource.slug)}/download?locale=${locale}`}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--seasonal-accent-strong)] px-3.5 py-2 text-xs font-semibold text-white transition-all duration-300 hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--seasonal-accent)]"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[color-mix(in_srgb,var(--seasonal-accent-strong)_80%,black)] px-3.5 py-2 text-xs font-semibold text-white transition-all duration-300 hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--seasonal-accent)]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isEn ? 'Download PDF' : 'Descargar PDF'}</span>

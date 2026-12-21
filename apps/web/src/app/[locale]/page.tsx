@@ -76,6 +76,10 @@ import { HomeDownloadablesSection } from '@/features/home/HomeDownloadablesSecti
 import { HomeGamesPromoSection } from '@/features/home/HomeGamesPromoSection';
 import { HomeRiddlesSection } from '@/features/home/HomeRiddlesSection';
 import { HomeUpcomingEpisodeSection } from '@/features/home/HomeUpcomingEpisodeSection';
+import { getSiteSocialSettings } from '@/lib/social-links.server';
+import { HomeSocialSection } from '@/features/home/HomeSocialSection';
+import { getNewsletterSettings } from '@/lib/newsletter/newsletter.server';
+import { HomeNewsletterSection } from '@/features/home/HomeNewsletterSection';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com';
 
@@ -103,8 +107,6 @@ export async function generateMetadata({
       languages: {
         es: `${baseUrl}/es`,
         en: `${baseUrl}/en`,
-        'es-ES': `${baseUrl}/es`,
-        'en-US': `${baseUrl}/en`,
         'x-default': `${baseUrl}/es`,
       },
     },
@@ -160,6 +162,8 @@ export default async function HomePage({
     characterMasks,
     downloadables,
     seasonalRiddles,
+    socialResult,
+    newsletterResult,
   ] = await Promise.all([
     getPublicDestinations(locale),
     cmsProvider.getCharacters(locale),
@@ -180,6 +184,8 @@ export default async function HomePage({
     getPublishedCharacterMasks(),
     listPublicDownloadables({ locale }),
     listPublicSeasonalRiddles(),
+    getSiteSocialSettings(),
+    getNewsletterSettings(),
   ]);
 
   const displayBooks = mergeBookCatalog(books, bookCatalogSettings);
@@ -347,6 +353,16 @@ export default async function HomePage({
               )}
             </React.Fragment>
           ))}
+        <Reveal delay={100}>
+          <HomeNewsletterSection
+            locale={locale as Locale}
+            enabled={newsletterResult.settings.enabled}
+            frequency={newsletterResult.settings.frequency}
+          />
+        </Reveal>
+        <Reveal delay={120}>
+          <HomeSocialSection locale={locale as Locale} profiles={socialResult.settings.profiles} />
+        </Reveal>
       </article>
     </CharacterFavoritesProvider>
   );

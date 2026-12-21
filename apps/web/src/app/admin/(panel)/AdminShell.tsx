@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ComponentType } from 'react';
-import { YoutubeLogo } from '@phosphor-icons/react';
+import { ShareNetwork, YoutubeLogo } from '@phosphor-icons/react';
 import type { AdminIdentity } from '@/lib/supabase/admin';
 import {
   LayoutDashboard,
@@ -67,6 +67,7 @@ const navigationGroups: NavGroup[] = [
     category: 'Vídeos & Estrenos',
     items: [
       { href: '/admin/youtube', label: 'Canal de YouTube', icon: YoutubeLogo, roles: ['owner', 'admin', 'editor'] },
+      { href: '/admin/redes', label: 'Redes y difusión', icon: ShareNetwork, roles: ['owner', 'admin', 'editor'] },
       { href: '/admin/proximo-episodio', label: 'Próximo episodio', icon: Tv, roles: ['owner', 'admin', 'editor'] },
     ],
   },
@@ -83,6 +84,7 @@ const navigationGroups: NavGroup[] = [
     category: 'Comunidad & Seguridad',
     items: [
       { href: '/admin/consultas', label: 'Bandeja de consultas', icon: Inbox, roles: ['owner', 'admin'] },
+      { href: '/admin/newsletter', label: 'Newsletter y envíos', icon: Mail, roles: ['owner', 'admin'] },
       { href: '/admin/leads', label: 'Oportunidades', icon: Target, roles: ['owner', 'admin'] },
       { href: '/admin/forms', label: 'Formularios', icon: ClipboardList, roles: ['owner', 'admin'] },
       { href: '/admin/equipo', label: 'Equipo y permisos', icon: Users, roles: ['owner'] },
@@ -153,7 +155,7 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
             </button>
           </div>
 
-          <div className="relative mt-4 hidden lg:block">
+          <div className="relative mt-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             <input
               type="search"
@@ -176,7 +178,7 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
 
               return (
                 <div key={group.category} className="shrink-0 space-y-1 lg:shrink">
-                  <p className="hidden px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400 lg:block">
+                  <p className="hidden px-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 lg:block">
                     {group.category}
                   </p>
                   <div className="flex gap-1.5 lg:flex-col lg:gap-1">
@@ -220,7 +222,7 @@ export function AdminShell({ identity, children }: { identity: AdminIdentity; ch
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{identity.displayName}</p>
-                  <p className="truncate text-[11px] font-medium text-emerald-700 dark:text-emerald-400">{roleLabel}</p>
+                  <p className="truncate text-xs font-medium text-emerald-700 dark:text-emerald-400">{roleLabel}</p>
                 </div>
               </div>
               <button

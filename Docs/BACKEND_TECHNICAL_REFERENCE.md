@@ -1559,3 +1559,47 @@ Este bloque cierra los cinco ítems P0/P1 pendientes tras la sección 59, elimin
 - SEO: `/juegos` título/descripción orientados a búsqueda, ItemList y FAQPage JSON-LD, guía crawlable con enlaces internos a los 12 juegos y FAQ visible. Cada `/juegos/[gameId]` usa imagen OG propia, descripción con edad/personaje/niveles, VideoGame JSON-LD gratuito 3–9, texto sobre el juego y enlaces relacionados.
 - Navidad preview: el fallback local solo tenía Halloween caducado; si Preview no lee Supabase o la tabla CMS está vacía, el tema desaparecía. Se añade evento fallback Navidad 2026-12-17 a 2027-01-07 Europe/Madrid con banner/vídeo reales, nieve, guirnaldas, estrellas y snowbanks. Si Supabase gestionado está configurado, manda el panel; no se pisa una desactivación administrativa.
 - Sin cambios de esquema, migraciones, tablas, buckets, cron, variables ni instalador/backups.
+
+## 67. Edición completa del libro publicado, panel de redes sociales y mejoras de administración
+
+### Alcance y funcionamiento
+- **Edición completa de libros canónicos/publicados (`/admin/libros`, `/api/admin/book-catalog`):**
+  - Se añade soporte de `book_overrides` (`jsonb` en `public.book_catalog_settings`) para editar desde el panel cualquier libro publicado (incluido `las-aventuras-de-curileta`): título (ES/EN), subtítulo (ES/EN), sinopsis/descripción (ES/EN), formato (ES/EN), distintivo/badge (ES/EN), autoría, editorial, edad recomendada, número de páginas, fecha de publicación, estado editorial (`published`/`coming-soon`), ISBN-13, idiomas, enlaces de compra, **portada frontal** (subida + alt ES/EN + restaurar original), **contraportada** (subida + alt ES/EN + restaurar original) y **paneles A+** (añadir, editar, reordenar, eliminar, subir imagen + título y alt ES/EN).
+  - `mergeBookCatalog()` aplica `bookOverrides` antes de devolver libros al frontend y `getBookCoverImage()`, `getBookBackCoverImage()` y `getBookAPlusPanels()` en `apps/web/src/lib/book-art.ts` priorizan los recursos configurados desde el panel con fallback a los archivos locales originales.
+  - `getBookCatalogSettings()` incluye fallback escalonado si la columna `book_overrides` (o `book_chapters`) aún no existe en Supabase.
+  - `PUT /api/admin/book-catalog` valida URLs HTTPS, rutas de Storage autorizadas (`books/covers`, `books/back-covers`, `books/aplus`, `books/upcoming`), limpia imágenes huérfanas, registra la acción en `admin_audit_log` y revalida rutas públicas + `/sitemap.xml`.
+- **Gestión centralizada de redes sociales dinámicas y difusión (`/admin/redes`, `/api/admin/social-links`):**
+  - Nueva tabla `public.site_social_links` (RLS habilitado, acceso solo `service_role`) con columna `profiles` (`jsonb`) para crear, editar, reordenar y eliminar hasta **24 perfiles sociales dinámicos** (YouTube validado con `resolveOfficialYouTubeUrl`, Instagram, Facebook, Pinterest, TikTok, X, Threads, LinkedIn, WhatsApp, Telegram, Spotify, Podcast, Twitch, Discord, Bluesky o Web/Otro), eligiendo su icono Phosphor (`SocialNetworkIcon.tsx`) y activando por separado **Activa**, **Publicar en la landing** (`HomeSocialSection`) y **Mostrar en el pie** (`Footer`).
+  - Mantiene compatibilidad hacia atrás con la columna `links` (`buildLegacyLinksFromProfiles`), hashtags por defecto y textos base de difusión ES/EN.
+  - El `Footer` público y la landing (`HomeSocialSection` en `apps/web/src/app/[locale]/page.tsx`) consumen `profiles` desde `getSiteSocialSettings()`, manteniendo `DEFAULT_SOCIAL_PROFILES` / `OFFICIAL_LINKS` como fallback seguro.
+  - `/admin/redes` incluye métricas reales de `content_share_*` (por canal y rutas más compartidas desde `analytics_daily`) y un generador rápido de publicaciones bilingüe con enlace UTM y botones de copia/difusión directa.
+- **Mejoras de UX y gestión de registros en el panel:**
+  - `AdminShell.tsx`: enlace a `/admin/redes`, buscador de secciones visible también en móvil y etiquetas legibles `text-xs`.
+  - `AdminDashboardClient.tsx`: estados de consultas traducidos al español y accesos directos a `/admin/redes` y `/admin/consultas`.
+  - `BookCatalogEditor.tsx`: buscador en vivo de obras adicionales, aviso `beforeunload` ante cambios sin guardar y bloque principal `CanonicalBookEditor`.
+  - `SubmissionsTable.tsx`: botón de **exportación CSV** del listado filtrado (con protección frente a inyección de fórmulas en hojas de cálculo).
+  - `sistema/page.tsx`: añadida la tabla `site_social_links` a `requiredTables`.
+
+### Archivos y migraciones afectados
+- Nueva migración (**pendiente de aplicar en Supabase**): `supabase/migrations/20261221010000_book_overrides_and_social_links.sql`.
+- Manifiesto e instalador actualizados: `apps/web/src/lib/installer-manifest.ts` (`SCHEMA_VERSION = '20261221010000'`, tabla `site_social_links` añadida a `BACKUP_TABLES`).
+- Nuevos prefijos de Storage permitidos (mismo bucket `curileta-site-media`): `books/covers`, `books/back-covers`, `books/aplus` en `ImageUploadField.tsx`, `api/admin/media/upload/route.ts`, `api/admin/media/discard/route.ts` y `lib/site-media.server.ts`.
+- Nuevos módulos: `lib/social-links.ts`, `lib/social-links.server.ts`, `components/admin/CanonicalBookEditor.tsx`, `app/api/admin/social-links/route.ts`, `app/admin/(panel)/redes/page.tsx`, `app/admin/(panel)/redes/SocialSettingsEditor.tsx`.
+- Sin nuevas variables de entorno, buckets ni cron jobs.
+
+### Estado
+- Cambios implementados localmente en `main`; pendientes de aplicar migración `20261221010000_book_overrides_and_social_links.sql` en Supabase y de desplegar en Vercel.
+
+## 68. Hub de SEO de descubrimiento infantil (`/aprender`) y Newsletter COPPA/RGPD intercambiable (Resend / Brevo)
+
+### Hub editorial de descubrimiento (`/aprender`)
+- Nuevas rutas bilingües `apps/web/src/app/[locale]/aprender/page.tsx` y `apps/web/src/app/[locale]/aprender/[tema]/page.tsx` alimentadas por `apps/web/src/features/learning/learningTopics.ts` con 6 guías enfocadas en búsquedas no-marca: `cuentos-de-viajes`, `geografia-para-ninos`, `juegos-educativos-sin-registro`, `actividades-para-imprimir`, `lectura-y-letras` y `valores-y-amistad`.
+- Emiten `BreadcrumbList`, `CollectionPage`, `LearningResource` y `FAQPage` JSON-LD con `nonce`. Incluidas en `apps/web/src/app/sitemap.ts` (14 nuevas URLs ES/EN con imágenes), `llms.txt`, `llms-full.txt`, `Footer` y enlaces internos desde `/juegos`.
+
+### Newsletter familiar COPPA/RGPD con proveedor intercambiable (`/admin/newsletter`)
+- **Proveedores intercambiables (`apps/web/src/lib/newsletter/providers.ts`):** soporta **Resend** (`RESEND_API_KEY` + `CONTACT_FROM_EMAIL`) y **Brevo** (`BREVO_API_KEY` + `BREVO_SENDER_EMAIL`/`CONTACT_FROM_EMAIL`), seleccionables mediante `NEWSLETTER_PROVIDER` (`auto`/`resend`/`brevo`) o desde `/admin/newsletter`.
+- **Cumplimiento COPPA y RGPD:** alta exclusiva para adultos (18+), casillas sin premarcar de mayoría de edad y privacidad, **doble opt-in obligatorio** (expira en 48 h, token SHA-256 en DB), **baja en un clic** (token HMAC-SHA256 + `List-Unsubscribe` / `List-Unsubscribe-Post` RFC 8058), cero píxeles de seguimiento, rate limiting, honeypot y verificación Turnstile cuando está configurado.
+- **Endpoints:** `POST /api/newsletter/subscribe`, `GET /api/newsletter/confirm`, `GET/POST /api/newsletter/unsubscribe`, `GET /api/cron/newsletter-dispatch` (protegido por `CRON_SECRET`, programado `0 8 * * *` en `apps/web/vercel.json`) y `GET/PUT/POST /api/admin/newsletter`.
+- **Migración SQL (**pendiente de aplicar en Supabase**):** `supabase/migrations/20261221020000_newsletter_system.sql` (`newsletter_settings`, `newsletter_subscribers`, `newsletter_campaigns` con RLS y acceso exclusivo `service_role`).
+- **Manifiesto, sistema y textos legales actualizados:** `installer-manifest.ts` (`SCHEMA_VERSION = '20261221020000'`, `NEWSLETTER_PROVIDER`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` y las 3 tablas en `BACKUP_TABLES`), `apps/web/src/app/admin/(panel)/sistema/page.tsx` (`requiredTables`), `apps/web/src/app/[locale]/privacidad/page.tsx` y `apps/web/src/app/[locale]/cookies/page.tsx`.
+- **Estado:** código implementado localmente en `main`; pendiente de aplicar la migración `20261221020000_newsletter_system.sql` en Supabase, activar el switch desde `/admin/newsletter` y desplegar en Vercel.

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
+import { generateBreadcrumbSchema } from '@curileta/seo';
 import { cmsProvider } from '@/lib/cms';
 import { isValidLocale, type Locale } from '@curileta/i18n';
 import { ArrowRight, BookOpen, CalendarDays, Newspaper, Sparkles } from 'lucide-react';
@@ -11,7 +13,9 @@ import { getBookCoverImage } from '@/lib/book-art';
 import { getBookCatalogSettings } from '@/lib/book-catalog.server';
 import { isBookPublished, mergeBookCatalog } from '@/lib/book-catalog';
 import { getRequestTimestamp } from '@/lib/request-time.server';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -29,7 +33,12 @@ export default async function NewsPage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
   await connection();
+  const nonce = (await headers()).get('x-nonce') || undefined;
   const isEn = locale === 'en';
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'News' : 'Novedades', url: `${SITE_URL}/${locale}/novedades` },
+  ]);
   const [baseBooks, event, catalogSettings] = await Promise.all([cmsProvider.getBooks(locale), cmsProvider.getActiveEvent(locale), getBookCatalogSettings()]);
   const books = mergeBookCatalog(baseBooks, catalogSettings);
   const now = getRequestTimestamp();
@@ -49,6 +58,7 @@ export default async function NewsPage({ params }: { params: Promise<{ locale: s
       icon={<Newspaper className="h-4 w-4" />}
       width="wide"
     >
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
       {event && (
         <Link href={'/' + locale + '/eventos'} className="group block">
           <SitePageCard className="flex flex-col gap-5 border-l-4 border-l-[var(--seasonal-accent-strong)] transition hover:shadow-md sm:flex-row sm:items-center sm:justify-between">

@@ -171,7 +171,7 @@ export function ChristmasAmbientEvents({
       <div
         key={`sleigh-${appearance.id}`}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-2 z-[16] overflow-hidden motion-reduce:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-1 z-[16] overflow-hidden opacity-90 motion-reduce:hidden"
       >
         <div
           className={`inline-flex flex-col items-center ${isRtl ? 'animate-santa-sleigh-rtl' : 'animate-santa-sleigh-ltr'}`}
@@ -183,7 +183,7 @@ export function ChristmasAmbientEvents({
               playSantaAudio(audioRef);
             }}
             tabIndex={-1}
-            className="pointer-events-auto mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/90 bg-gradient-to-r from-[#fffaf0] to-[#fef3c7] px-3.5 py-1 text-xs font-bold text-[#7c2d12] shadow-lg transition-transform hover:scale-105"
+            className="pointer-events-auto mb-1 inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-[#fffaf0] px-3 py-1 text-xs font-bold text-[#7c2d12] shadow-md transition-transform hover:scale-105"
           >
             <span>🎅</span>
             <span>{isEn ? 'Ho, ho, ho! Merry Christmas!' : '¡Jo, jo, jo! ¡Feliz Navidad!'}</span>

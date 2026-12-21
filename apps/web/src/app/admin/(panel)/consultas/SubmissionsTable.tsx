@@ -118,12 +118,50 @@ export function SubmissionsTable() {
       .some((value) => value.toLocaleLowerCase('es').includes(normalizedQuery));
   });
 
+  function exportCsv() {
+    const escapeCell = (value: unknown) => {
+      const str = String(value ?? '');
+      // Defend against spreadsheet formula injection
+      const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${safe.replaceAll('"', '""')}"`;
+    };
+    const header = ['Fecha', 'Nombre', 'Correo', 'Organización', 'Categoría', 'Estado', 'Idioma', 'Mensaje'];
+    const rows = filteredSubmissions.map((item) => [
+      item.created_at,
+      item.name,
+      item.email,
+      item.company || '',
+      item.category || '',
+      statusLabels[item.status],
+      item.locale,
+      item.message,
+    ]);
+    const csv = [header, ...rows].map((row) => row.map(escapeCell).join(',')).join('\r\n');
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `curileta-consultas-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Bandeja de entrada</p>
-        <h1 className="text-balance mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Consultas</h1>
-        <p className="text-pretty mt-3 max-w-2xl text-base leading-6 text-slate-600 dark:text-slate-300">Revisa los mensajes enviados por personas adultas y actualiza su estado.</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Bandeja de entrada</p>
+          <h1 className="text-balance mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Consultas</h1>
+          <p className="text-pretty mt-3 max-w-2xl text-base leading-6 text-slate-600 dark:text-slate-300">Revisa los mensajes enviados por personas adultas, actualiza su estado o exporta el listado filtrado.</p>
+        </div>
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={filteredSubmissions.length === 0}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-emerald-700 px-5 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/60 dark:text-emerald-200 dark:hover:bg-[#272727]"
+        >
+          Exportar CSV ({filteredSubmissions.length})
+        </button>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">

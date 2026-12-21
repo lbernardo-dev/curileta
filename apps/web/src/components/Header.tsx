@@ -127,30 +127,31 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
       <SkipLink targetId="main-content" label={t.accessibility.skipToContent} />
       <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-6 w-full" />
       <header ref={headerRef} className="fixed top-0 inset-x-0 z-50 pointer-events-none flex flex-col">
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto relative">
           <SeasonalBanner locale={locale} />
+          <SeasonalHeaderTrim />
         </div>
-        <div className="px-3 pt-2.5 sm:px-4 sm:pt-3">
+        <div className="px-3 pt-2 sm:px-4 sm:pt-3">
         <div
-          className={`pointer-events-auto mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 rounded-full border px-3 sm:px-5 backdrop-blur-2xl transition-all duration-500 sm:h-[4.25rem] ${pillClassName}`}
+          className={`pointer-events-auto mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 rounded-full border px-3 sm:px-4 xl:gap-3 xl:px-5 backdrop-blur-2xl transition-all duration-500 sm:h-[4.25rem] ${pillClassName}`}
         >
           <Link
             href={`/${locale}`}
             onClick={handleBrandClick}
-            className="group flex shrink-0 items-center gap-2.5 rounded-full p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)]"
+            className="group flex shrink-0 items-center gap-2 rounded-full p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)]"
           >
             <NauticalCompassMark />
             <div className="flex flex-col">
-              <span className={`font-display text-lg font-semibold leading-none tracking-tight sm:text-xl ${headerText}`}>
+              <span className={`font-display text-base font-semibold leading-none tracking-tight sm:text-lg xl:text-xl ${headerText}`}>
                 Curileta<span className="text-amber-400">.</span>
               </span>
-              <span className={`mt-1 text-xs font-medium uppercase tracking-[0.13em] ${headerMuted}`}>
+              <span className={`mt-0.5 text-xs font-medium uppercase tracking-[0.08em] ${headerMuted}`}>
                 {isEn ? 'Adventures' : 'Las Aventuras'}
               </span>
             </div>
           </Link>
 
-          <nav aria-label={isEn ? 'Main navigation' : 'Navegación principal'} className="hidden items-center gap-0.5 lg:flex">
+          <nav aria-label={isEn ? 'Main navigation' : 'Navegación principal'} className="hidden min-w-0 items-center gap-0 lg:flex xl:gap-0.5">
             {navLinks.map((link) => {
               const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
               return (
@@ -158,14 +159,14 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 ${
+                  className={`whitespace-nowrap shrink-0 rounded-full px-2 py-1.5 text-xs font-medium transition-colors duration-200 xl:px-3 xl:py-2 xl:text-sm ${
                     active
                       ? isDarkPage
                         ? 'bg-white/15 text-white'
                         : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                       : isDarkPage
-                        ? 'text-white/70 hover:bg-white/10 hover:text-white'
-                        : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 dark:text-slate-300 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300'
+                        ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                        : 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300'
                   }`}
                 >
                   {link.label}
@@ -174,14 +175,14 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
             })}
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
             {!isHome && <ThemeToggle locale={locale} />}
             <LocaleSwitcher currentLocale={locale} />
             <Link
               href={`/${locale}/libros/las-aventuras-de-curileta`}
-              className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] ${
+              className={`inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] xl:gap-2 xl:px-4 ${
                 isDarkPage
-                  ? 'border border-[var(--landing-accent)]/50 bg-[var(--landing-accent)]/10 text-[var(--landing-accent-strong)] hover:bg-[var(--landing-accent)] hover:text-[#14231c]'
+                  ? 'border border-[var(--landing-accent)]/60 bg-[var(--landing-accent)]/15 text-[var(--landing-accent-strong)] hover:bg-[var(--landing-accent)] hover:text-[#14231c]'
                   : 'bg-[#1c493b] text-white hover:bg-[#27634e]'
               }`}
             >
@@ -295,7 +296,6 @@ export const Header: React.FC<{ locale: Locale }> = ({ locale }) => {
         </div>
       </div>
 
-      <SeasonalHeaderTrim />
     </>
   );
 };
@@ -305,11 +305,30 @@ function SeasonalHeaderTrim() {
   const decorations = activeEvent?.effects?.decorations || [];
   if (!isSeasonalActive || !activeEvent?.effects?.decorationsEnabled) return null;
   if (activeEvent.themeKey === 'christmas' && decorations.includes('garlands')) {
-    return <svg aria-hidden="true" viewBox="0 0 1440 44" preserveAspectRatio="none" className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-7 w-full overflow-visible text-emerald-800 dark:text-emerald-300">
-      <path d="M0 2 C180 42 340 42 520 2 S860 42 1040 2 S1260 22 1440 2" fill="none" stroke="currentColor" strokeWidth="3" />
-      {[70, 190, 310, 430, 550, 670, 790, 910, 1030, 1150, 1270, 1390].map((x, index) => <circle key={x} cx={x} cy={index % 2 === 0 ? 17 : 25} r="5" fill={index % 3 === 0 ? '#ef6551' : index % 3 === 1 ? '#f1c453' : '#4dba89'} stroke="white" strokeWidth="1" />)}
-    </svg>;
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 24"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 -bottom-2.5 z-[55] h-4 w-full overflow-visible text-emerald-900/75 dark:text-emerald-300/75"
+      >
+        <path d="M0 3 C180 18 340 18 520 3 S860 18 1040 3 S1260 14 1440 3" fill="none" stroke="currentColor" strokeWidth="2.2" />
+        {[70, 190, 310, 430, 550, 670, 790, 910, 1030, 1150, 1270, 1390].map((x, index) => (
+          <circle
+            key={x}
+            cx={x}
+            cy={index % 2 === 0 ? 11 : 14}
+            r="3.5"
+            fill={index % 3 === 0 ? '#ef6551' : index % 3 === 1 ? '#f1c453' : '#4dba89'}
+            stroke="white"
+            strokeWidth="0.9"
+          />
+        ))}
+      </svg>
+    );
   }
-  if (activeEvent.themeKey === 'halloween' && (decorations.includes('bats') || decorations.includes('cornerWebs'))) return <span aria-hidden="true" className="pointer-events-none fixed left-1/2 top-1 z-[60] -translate-x-1/2 text-lg opacity-80">🦇　🕸️　🦇</span>;
+  if (activeEvent.themeKey === 'halloween' && (decorations.includes('bats') || decorations.includes('cornerWebs'))) {
+    return <span aria-hidden="true" className="pointer-events-none absolute -bottom-3 left-1/2 z-[55] -translate-x-1/2 text-sm opacity-80">🦇　🕸️　🦇</span>;
+  }
   return null;
 }

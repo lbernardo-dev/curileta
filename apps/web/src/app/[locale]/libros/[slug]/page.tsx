@@ -7,20 +7,22 @@ import { notFound } from 'next/navigation';
 import { locales, isValidLocale } from '@curileta/i18n';
 import { cmsProvider } from '@/lib/cms';
 import { serializeJsonForScript } from '@/lib/json-ld';
-import { generateBookSchema } from '@curileta/seo';
+import { generateBookSchema, generateBreadcrumbSchema } from '@curileta/seo';
+import { SITE_URL } from '@/lib/site-identity';
 import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { AmazonMarketplaceLink } from '@/components/AmazonMarketplaceLink';
 import { ShareActions } from '@/components/ShareActions';
 import { TrackedAnalyticsLink } from '@/components/TrackedAnalyticsLink';
 import { CURILETA_BOOK_SLUG } from '@/lib/amazon-marketplace';
 
-import { CURILETA_BOOK_APLUS, CURILETA_BOOK_BACK_COVER, getBookCoverImage } from '@/lib/book-art';
+import { getBookAPlusPanels, getBookBackCoverImage, getBookCoverImage } from '@/lib/book-art';
 import { getImageFrameSettings } from '@/lib/image-frame-settings.server';
 import { getImageFrame } from '@/lib/image-frames';
 import { getBookCatalogSettings } from '@/lib/book-catalog.server';
 import { isBookPublished, mergeBookCatalog } from '@/lib/book-catalog';
 import { getAuthorPages } from '@/lib/author-pages.server';
 import { getBookAuthorPage } from '@/lib/author-pages';
+import { buildPageMetadata } from '@/lib/seo-metadata';
 
 export async function generateStaticParams() {
   const [baseBooks, settings] = await Promise.all([cmsProvider.getBooks('es'), getBookCatalogSettings()]);
@@ -50,19 +52,20 @@ export async function generateMetadata({
     return { title: locale === 'en' ? 'Book not found' : 'Libro no encontrado' };
   }
 
-  const title = book.title[locale] || book.title.es;
-  const desc = book.description[locale] || book.description.es;
   const coverImage = getBookCoverImage(book);
   const imageUrl = coverImage.url.startsWith('http')
     ? coverImage.url
     : new URL(coverImage.url, process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com').toString();
 
-  return {
-    title,
-    description: desc,
-    openGraph: { title, description: desc, images: [{ url: imageUrl }] },
-    twitter: { card: 'summary_large_image', title, description: desc, images: [imageUrl] },
-  };
+  return buildPageMetadata({
+    locale,
+    path: `/libros/${slug}`,
+    titleEs: book.title.es,
+    titleEn: book.title.en || book.title.es,
+    descriptionEs: book.description.es,
+    descriptionEn: book.description.en || book.description.es,
+    imageUrl,
+  });
 }
 
 export default async function BookDetailPage({
@@ -93,6 +96,9 @@ export default async function BookDetailPage({
   const isCuriletaBook = book.slug === CURILETA_BOOK_SLUG || book.id === CURILETA_BOOK_SLUG;
   const isPublished = isBookPublished(book);
   const authorPage = getBookAuthorPage(book, authorPages);
+  const bookOverride = settings.bookOverrides?.[book.slug];
+  const backCover = getBookBackCoverImage(bookOverride);
+  const aPlusPanels = getBookAPlusPanels(bookOverride);
   const coverImage = getBookCoverImage(book);
   const imageFrames = isCuriletaBook ? await getImageFrameSettings() : {};
   const detailCoverFrame = isCuriletaBook ? getImageFrame(imageFrames, 'book-detail-cover') : null;
@@ -102,18 +108,34 @@ export default async function BookDetailPage({
     : new URL(coverImage.url, process.env.NEXT_PUBLIC_SITE_URL || 'https://www.curileta.com').toString();
 
   // JSON-LD structured data
+  const isEn = locale === 'en';
+  const pageUrl = `${SITE_URL}/${locale}/libros/${book.slug}`;
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Books' : 'Libros', url: `${SITE_URL}/${locale}/libros` },
+    { name: title, url: pageUrl },
+  ]);
   const jsonLd = isPublished ? generateBookSchema({
     title,
     isbn: book.isbn?.[0],
+    author: book.author || undefined,
     datePublished: book.publicationDate,
     description: desc,
     image: imageUrl,
     inLanguage: locale,
+    url: pageUrl,
+    numberOfPages: book.pageCount,
+    bookFormat: format,
   }) : null;
 
   return (
-    <div className="min-h-screen bg-[#000000] pt-page pb-16 text-white sm:pb-24">
+    <div className="dark min-h-screen bg-[#000000] pt-page pb-16 text-white sm:pb-24">
       {/* Schema.org JSON-LD Script */}
+      <script
+        nonce={nonce}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }}
+      />
       {jsonLd && <script
         nonce={nonce}
         type="application/ld+json"
@@ -161,13 +183,13 @@ export default async function BookDetailPage({
               </figure>
               <figure className="w-5/12 max-w-52">
                 <a
-                  href={CURILETA_BOOK_BACK_COVER.src}
+                  href={backCover.src}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={locale === 'en' ? 'Open the full size back cover' : 'Abrir la contraportada a tamaño completo'}
                   className="block rounded-2xl bg-[#fff8e7] p-2 shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
-                  <Image src={CURILETA_BOOK_BACK_COVER.src} alt={CURILETA_BOOK_BACK_COVER.alt[locale] || CURILETA_BOOK_BACK_COVER.alt.es} width={CURILETA_BOOK_BACK_COVER.width} height={CURILETA_BOOK_BACK_COVER.height} sizes="(max-width: 768px) 40vw, 200px" className="h-auto w-full rounded-lg" />
+                  <Image src={backCover.src} alt={backCover.alt[locale] || backCover.alt.es} width={backCover.width} height={backCover.height} sizes="(max-width: 768px) 40vw, 200px" className="h-auto w-full rounded-lg" />
                 </a>
                 <figcaption className="mt-3 text-center text-xs font-semibold text-slate-300">
                   {locale === 'en' ? 'Back cover' : 'Contraportada'}
@@ -225,7 +247,7 @@ export default async function BookDetailPage({
                 </h2>
                 <AmazonMarketplaceLink locale={locale} initialCountry={amazonCountry} />
                 {book.isbn?.[0] && (
-                  <p className="text-xs text-slate-500">ISBN-13: {book.isbn[0]}</p>
+                  <p className="text-xs font-medium text-slate-300">ISBN-13: {book.isbn[0]}</p>
                 )}
               </div>
             )}
@@ -314,7 +336,7 @@ export default async function BookDetailPage({
             </header>
 
             <div className="space-y-8">
-              {CURILETA_BOOK_APLUS.map((panel, index) => (
+              {aPlusPanels.map((panel, index) => (
                 <figure key={panel.src} className="overflow-hidden rounded-3xl bg-[#fff8e7] p-3 shadow-xl ring-1 ring-[#e7d6ae] sm:p-4">
                   <a
                     href={panel.src}
