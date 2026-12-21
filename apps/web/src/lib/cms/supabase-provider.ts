@@ -75,7 +75,15 @@ export class SupabaseCMSProvider implements CMSProvider {
         .order('sort_order', { ascending: true })
         .order('content_id', { ascending: true });
       if (error) throw error;
-      return ((data || []) as ManagedContentRow[]).map((row) => normalizeEntry<T>(row));
+      const legacyHeroPng = '/images/hero/curileta-world-expedition-clean-v1.png';
+      const legacyHeroJpg = '/images/hero/curileta-world-expedition-clean-v1.jpg';
+      return ((data || []) as ManagedContentRow[]).map((row) => {
+        const entry = normalizeEntry<T>(row);
+        // Datos sembrados con una ruta .png que no existe en /public: se sirve el .jpg real.
+        const cover = (entry as { coverImage?: { url?: string } }).coverImage;
+        if (cover?.url === legacyHeroPng) cover.url = legacyHeroJpg;
+        return entry;
+      });
     } catch (error) {
       console.error('[SupabaseCMSProvider] No se pudo leer contenido editorial.', {
         contentType,
