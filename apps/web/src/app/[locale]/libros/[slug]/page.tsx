@@ -16,8 +16,6 @@ import { TrackedAnalyticsLink } from '@/components/TrackedAnalyticsLink';
 import { CURILETA_BOOK_SLUG } from '@/lib/amazon-marketplace';
 
 import { getBookAPlusPanels, getBookBackCoverImage, getBookCoverImage } from '@/lib/book-art';
-import { getImageFrameSettings } from '@/lib/image-frame-settings.server';
-import { getImageFrame } from '@/lib/image-frames';
 import { getBookCatalogSettings } from '@/lib/book-catalog.server';
 import { isBookPublished, mergeBookCatalog } from '@/lib/book-catalog';
 import { getAuthorPages } from '@/lib/author-pages.server';
@@ -100,8 +98,6 @@ export default async function BookDetailPage({
   const backCover = getBookBackCoverImage(bookOverride);
   const aPlusPanels = getBookAPlusPanels(bookOverride);
   const coverImage = getBookCoverImage(book);
-  const imageFrames = isCuriletaBook ? await getImageFrameSettings() : {};
-  const detailCoverFrame = isCuriletaBook ? getImageFrame(imageFrames, 'book-detail-cover') : null;
   const coverAlt = coverImage.alt[locale] || coverImage.alt.es;
   const imageUrl = coverImage.url.startsWith('http')
     ? coverImage.url
@@ -155,25 +151,21 @@ export default async function BookDetailPage({
         <div className="flex flex-col items-center gap-10 rounded-3xl border border-[#313131] bg-[#181818] p-6 shadow-2xl sm:p-10 md:flex-row md:p-12">
           {isCuriletaBook ? (
             <div className="flex w-full max-w-lg shrink-0 items-end justify-center gap-4 md:w-[44%] md:max-w-none">
-              <figure className="w-7/12 max-w-72">
+              <figure className="w-7/12 max-w-sm">
                 <a
                   href={coverImage.url}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={locale === 'en' ? 'Open the full size front cover' : 'Abrir la portada a tamaño completo'}
-                  className="relative block aspect-[4/5] overflow-hidden rounded-2xl shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                  className="block overflow-hidden rounded-2xl shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
                   <Image
                     src={coverImage.url}
                     alt={coverAlt}
-                    fill
-                    sizes="(max-width: 768px) 58vw, 280px"
-                    className="object-cover"
-                    style={detailCoverFrame ? {
-                      objectPosition: `${detailCoverFrame.positionX}% ${detailCoverFrame.positionY}%`,
-                      transform: `scale(${detailCoverFrame.zoom})`,
-                      transformOrigin: `${detailCoverFrame.positionX}% ${detailCoverFrame.positionY}%`,
-                    } : undefined}
+                    width={1200}
+                    height={1500}
+                    sizes="(max-width: 768px) 58vw, 384px"
+                    className="h-auto w-full"
                     priority
                   />
                 </a>
@@ -181,7 +173,7 @@ export default async function BookDetailPage({
                   {locale === 'en' ? 'Front cover' : 'Portada'}
                 </figcaption>
               </figure>
-              <figure className="w-5/12 max-w-52">
+              <figure className="w-5/12 max-w-60">
                 <a
                   href={backCover.src}
                   target="_blank"
