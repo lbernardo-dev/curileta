@@ -7,7 +7,7 @@ import {
   resolveActiveProvider,
   sendNewsletterEmail,
 } from '@/lib/newsletter/providers';
-import { buildCampaignEmail } from '@/lib/newsletter/templates';
+import { buildCampaignEmail, buildWelcomeEmail } from '@/lib/newsletter/templates';
 import {
   createUnsubscribeToken,
   dispatchNewsletterCampaign,
@@ -190,6 +190,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   }
 
+  if (action === 'send_welcome_test') {
+    const testEmail = normalizeNewsletterEmail(body.testEmail);
+    const lang: 'es' | 'en' = body.testLocale === 'en' ? 'en' : 'es';
+    if (!testEmail) {
+      return NextResponse.json({ error: 'Indica un correo de prueba válido.' }, { status: 400 });
+    }
+    const { settings } = await getNewsletterSettings();
+    const mail = buildWelcomeEmail({
+      locale: lang,
+      footerNote: lang === 'en' ? settings.footerNoteEn : settings.footerNoteEs,
+      unsubscribeUrl: `${SITE_URL}/${lang}/boletin?estado=baja`,
+    });
+    const result = await sendNewsletterEmail({
+      to: testEmail,
+      subject: `[PRUEBA] ${mail.subject}`,
+      html: mail.html,
+      text: mail.text,
+      senderName: settings.senderName,
+      replyTo: settings.replyToEmail || undefined,
+    }, settings.provider);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error || 'No se pudo enviar la bienvenida de prueba.' }, { status: 503 });
+    }
+    return NextResponse.json({
+      success: true,
+      provider: result.provider,
+      failoverFrom: result.failoverFrom || null,
+    });
+  }
+
   if (action === 'send_test') {
     const testEmail = normalizeNewsletterEmail(body.testEmail);
     const campaignId = typeof body.id === 'string' ? body.id : '';
@@ -227,7 +257,11 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return NextResponse.json({ error: result.error || 'No se pudo enviar la prueba.' }, { status: 503 });
     }
-    return NextResponse.json({ success: true, provider: result.provider });
+    return NextResponse.json({
+      success: true,
+      provider: result.provider,
+      failoverFrom: result.failoverFrom || null,
+    });
   }
 
   if (action === 'send_campaign' && typeof body.id === 'string') {

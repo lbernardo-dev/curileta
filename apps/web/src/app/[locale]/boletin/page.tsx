@@ -77,8 +77,8 @@ export default async function NewsletterPage({
           </h1>
           <p className="text-pretty text-base leading-7 text-slate-300">
             {isEn
-              ? 'Exclusively for adults, parents, legal guardians and educators (18+). Zero tracking pixels, double opt in and instant unsubscribe.'
-              : 'Exclusivamente para personas adultas, familias y docentes (18+). Sin píxeles de seguimiento, doble confirmación y baja en un clic.'}
+              ? 'Exclusively for adults, parents, legal guardians and educators (18+). No individual tracking, double opt in and instant unsubscribe.'
+              : 'Exclusivamente para personas adultas, familias y docentes (18+). Sin rastreo individual, doble confirmación y baja en un clic.'}
           </p>
         </header>
 

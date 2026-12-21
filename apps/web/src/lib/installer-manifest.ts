@@ -176,8 +176,16 @@ export const INSTALLER_ENV_FIELDS: InstallerEnvField[] = [
     label: 'Correo remitente en Brevo (opcional)',
     step: 'integrations',
     required: false,
-    placeholder: 'hola@curileta.com',
+    placeholder: 'boletin@curileta.com',
     description: 'Remitente verificado en Brevo; si se omite, reutiliza CONTACT_FROM_EMAIL.',
+  },
+  {
+    key: 'BREVO_SENDER_NAME',
+    label: 'Nombre remitente en Brevo (opcional)',
+    step: 'integrations',
+    required: false,
+    placeholder: 'Las Aventuras de Curileta',
+    description: 'Nombre visible del remitente en Brevo; si se omite, usa el nombre configurado en /admin/newsletter.',
   },
   {
     key: 'CONTACT_FROM_EMAIL',

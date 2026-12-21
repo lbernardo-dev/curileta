@@ -131,7 +131,14 @@ export function NewsletterManager() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'La operación falló.');
-      setMessage(okMessage);
+      const extra = result.failoverNote
+        ? ` ${result.failoverNote}`
+        : result.failoverFrom && result.provider
+          ? ` (conmutó de ${String(result.failoverFrom).toUpperCase()} a ${String(result.provider).toUpperCase()})`
+          : result.provider
+            ? ` (vía ${String(result.provider).toUpperCase()})`
+            : '';
+      setMessage(`${okMessage}${extra}`);
       await reload();
       return result;
     } catch (cause) {
@@ -258,9 +265,9 @@ export function NewsletterManager() {
                   value={settings.provider}
                   onChange={(event) => setSettings({ ...settings, provider: event.target.value as NewsletterProviderMode })}
                 >
-                  <option value="auto">Automático (usa NEWSLETTER_PROVIDER)</option>
-                  <option value="resend">Resend (hasta 1.000 contactos / 100 día)</option>
-                  <option value="brevo">Brevo (hasta 300 envíos / día)</option>
+                  <option value="auto">Automático con conmutación (Resend → Brevo al límite)</option>
+                  <option value="resend">Solo Resend (hasta 100 día / sin píxeles)</option>
+                  <option value="brevo">Solo Brevo (hasta 300 día / rastreo anónimo)</option>
                 </select>
               </label>
 
@@ -313,6 +320,41 @@ export function NewsletterManager() {
                   onChange={(event) => setSettings({ ...settings, footerNoteEn: event.target.value })}
                 />
               </label>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#313131] dark:bg-[#181818]">
+              <label className="min-w-56 flex-1 space-y-1">
+                <span className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
+                  Vista previa de bienvenida ilustrada
+                </span>
+                <input
+                  type="email"
+                  className={fieldClass}
+                  value={testEmail}
+                  placeholder="tu-correo@ejemplo.com"
+                  onChange={(event) => setTestEmail(event.target.value)}
+                />
+              </label>
+              <select
+                className={`${fieldClass} w-28`}
+                value={testLocale}
+                onChange={(event) => setTestLocale(event.target.value === 'en' ? 'en' : 'es')}
+                aria-label="Idioma de prueba"
+              >
+                <option value="es">ES</option>
+                <option value="en">EN</option>
+              </select>
+              <button
+                type="button"
+                disabled={busy || !testEmail.trim()}
+                onClick={() => runAction(
+                  { action: 'send_welcome_test', testEmail, testLocale },
+                  'Correo de bienvenida de prueba enviado.',
+                )}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-emerald-700 px-5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/60 dark:text-emerald-200 dark:hover:bg-[#272727]"
+              >
+                <Send className="h-4 w-4" /> Enviar prueba de bienvenida
+              </button>
             </div>
           </section>
 
