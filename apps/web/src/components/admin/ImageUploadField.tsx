@@ -42,6 +42,8 @@ interface ImageUploadFieldProps {
   value: string;
   onChange: (value: string) => void;
   onPathChange?: (path: string) => void;
+  /** Atomic update of url + path. Use when both go into the same state object. */
+  onValueChange?: (value: string, path: string) => void;
   onCensoredImageChange?: (value: string, path: string) => void;
   onUploadingChange: (uploading: boolean) => void;
   preserveOnUnmount?: boolean;
@@ -118,6 +120,7 @@ export function ImageUploadField({
   value,
   onChange,
   onPathChange,
+  onValueChange,
   onCensoredImageChange,
   onUploadingChange,
   preserveOnUnmount = false,
@@ -228,8 +231,11 @@ export function ImageUploadField({
       recentUploadPathsRef.current.forEach(discardRecentUpload);
       recentUploadPathsRef.current = pendingUploadPaths;
       pendingUploadPaths.length = 0;
-      onChange(uploaded[0].publicUrl);
-      onPathChange?.(uploaded[0].path);
+      if (onValueChange) onValueChange(uploaded[0].publicUrl, uploaded[0].path);
+      else {
+        onChange(uploaded[0].publicUrl);
+        onPathChange?.(uploaded[0].path);
+      }
       if (target === 'letter-photo') {
         onCensoredImageChange?.(uploaded[1].publicUrl, uploaded[1].path);
       }
@@ -292,8 +298,11 @@ export function ImageUploadField({
           <button
             type="button"
             onClick={() => {
-              onChange('');
-              onPathChange?.('');
+              if (onValueChange) onValueChange('', '');
+              else {
+                onChange('');
+                onPathChange?.('');
+              }
               onCensoredImageChange?.('', '');
               recentUploadPathsRef.current.forEach(discardRecentUpload);
               recentUploadPathsRef.current = [];
