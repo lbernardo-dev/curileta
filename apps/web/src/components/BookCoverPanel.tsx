@@ -7,11 +7,12 @@ interface BookCoverPanelProps {
   alt: string;
   locale: Locale;
   upcoming: boolean;
+  /** Deprecated: covers are now shown fully (object-contain) and the frame is ignored. */
   frame?: { positionX: number; positionY: number; zoom: number } | null;
   fillContainer?: boolean;
 }
 
-export function BookCoverPanel({ src, alt, locale, upcoming, frame, fillContainer = false }: BookCoverPanelProps) {
+export function BookCoverPanel({ src, alt, locale, upcoming, fillContainer = false }: BookCoverPanelProps) {
   const isEn = locale === 'en';
   return (
     <div className={`relative w-full overflow-hidden bg-[#173e35] ${fillContainer ? 'h-full min-h-0' : 'aspect-[4/5]'}`}>
@@ -21,12 +22,7 @@ export function BookCoverPanel({ src, alt, locale, upcoming, frame, fillContaine
         fill
         sizes="(max-width: 1024px) 100vw, 50vw"
         aria-hidden={upcoming ? true : undefined}
-        className={`object-cover ${upcoming ? 'scale-110 blur-sm opacity-50' : ''}`}
-        style={frame && !upcoming ? {
-          objectPosition: `${frame.positionX}% ${frame.positionY}%`,
-          transform: `scale(${frame.zoom})`,
-          transformOrigin: `${frame.positionX}% ${frame.positionY}%`,
-        } : undefined}
+        className={upcoming ? 'object-cover scale-110 blur-sm opacity-50' : 'object-contain'}
       />
       {upcoming && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#14382f]/70 p-6 text-center">
