@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
-import { hashNewsletterToken } from '@/lib/newsletter/newsletter.server';
+import {
+  createUnsubscribeToken,
+  getNewsletterSettings,
+  hashNewsletterToken,
+} from '@/lib/newsletter/newsletter.server';
+import { sendNewsletterEmail } from '@/lib/newsletter/providers';
+import { buildWelcomeEmail } from '@/lib/newsletter/templates';
 import { SITE_URL } from '@/lib/site-identity';
 
 export async function GET(request: NextRequest) {
@@ -16,7 +22,7 @@ export async function GET(request: NextRequest) {
     const tokenHash = hashNewsletterToken(token);
     const { data: subscriber } = await supabase
       .from('newsletter_subscribers')
-      .select('id, status, confirm_expires_at')
+      .select('id, email, locale, status, confirm_expires_at')
       .eq('confirm_token_hash', tokenHash)
       .maybeSingle();
 
@@ -28,16 +34,46 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${SITE_URL}/${locale}/boletin?estado=caducado`);
     }
 
-    await supabase
+    const now = new Date().toISOString();
+    const { data: confirmed } = await supabase
       .from('newsletter_subscribers')
       .update({
         status: 'confirmed',
-        confirmed_at: new Date().toISOString(),
+        confirmed_at: now,
         confirm_token_hash: null,
         confirm_expires_at: null,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       })
-      .eq('id', subscriber.id);
+      .eq('id', subscriber.id)
+      .eq('status', 'pending')
+      .select('id, email, locale')
+      .maybeSingle();
+
+    // Send the illustrated character welcome email once on the pending -> confirmed transition.
+    if (confirmed) {
+      try {
+        const { settings } = await getNewsletterSettings();
+        const lang: 'es' | 'en' = confirmed.locale === 'en' ? 'en' : 'es';
+        const unsubscribeToken = createUnsubscribeToken(confirmed.id);
+        const unsubscribeUrl = `${SITE_URL}/api/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&locale=${lang}`;
+        const welcome = buildWelcomeEmail({
+          locale: lang,
+          footerNote: lang === 'en' ? settings.footerNoteEn : settings.footerNoteEs,
+          unsubscribeUrl,
+        });
+        await sendNewsletterEmail({
+          to: confirmed.email,
+          subject: welcome.subject,
+          html: welcome.html,
+          text: welcome.text,
+          senderName: settings.senderName,
+          replyTo: settings.replyToEmail || undefined,
+          unsubscribeUrl,
+        }, settings.provider);
+      } catch {
+        // Non-blocking: subscription confirmation remains valid even if email delivery retries later.
+      }
+    }
 
     return NextResponse.redirect(`${SITE_URL}/${locale}/boletin?estado=confirmado`);
   } catch {

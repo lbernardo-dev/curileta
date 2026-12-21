@@ -29,8 +29,8 @@ export function HomeNewsletterSection({
           </h2>
           <p className="text-pretty text-sm leading-6 text-slate-300 sm:text-base">
             {isEn
-              ? 'Zero tracking pixels, mandatory confirmation and instant unsubscribe. Built exclusively for parents, guardians and teachers.'
-              : 'Sin píxeles de seguimiento, con doble confirmación y baja en un clic. Exclusivo para familias, madres, padres y docentes.'}
+              ? 'No individual tracking, mandatory confirmation and instant unsubscribe. Built exclusively for parents, guardians and teachers.'
+              : 'Sin rastreo individual, con doble confirmación y baja en un clic. Exclusivo para familias, madres, padres y docentes.'}
           </p>
         </div>
 

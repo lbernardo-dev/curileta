@@ -13,6 +13,7 @@ import {
   type NewsletterCampaignStatus,
   type NewsletterFrequency,
   type NewsletterProviderMode,
+  type NewsletterResolvedProvider,
   type NewsletterSettings,
 } from './types';
 
@@ -118,6 +119,7 @@ export async function dispatchNewsletterCampaign(campaignId: string): Promise<{
   sentCount: number;
   failedCount: number;
   error?: string;
+  failoverNote?: string;
 }> {
   const supabase = createSupabaseAdminClient();
   const [{ settings }, { data: campaignRow, error: campaignError }] = await Promise.all([
@@ -160,6 +162,8 @@ export async function dispatchNewsletterCampaign(campaignId: string): Promise<{
   let sentCount = 0;
   let failedCount = 0;
   let lastError: string | null = null;
+  let preferredOverride: NewsletterResolvedProvider | null = null;
+  let failoverNote: string | undefined;
 
   for (const subscriber of subscribers || []) {
     const lang: 'es' | 'en' = subscriber.locale === 'en' ? 'en' : 'es';
@@ -194,10 +198,15 @@ export async function dispatchNewsletterCampaign(campaignId: string): Promise<{
       senderName: settings.senderName,
       replyTo: settings.replyToEmail || undefined,
       unsubscribeUrl,
-    }, settings.provider);
+    }, settings.provider, { preferredOverride });
 
     if (result.ok) {
       sentCount += 1;
+      // Sticky in-batch failover: switch the rest of the batch straight to the healthy backup provider.
+      if (result.failoverFrom && result.provider) {
+        preferredOverride = result.provider;
+        failoverNote = `Se conmutó automáticamente de ${result.failoverFrom} a ${result.provider} durante el envío.`;
+      }
     } else {
       failedCount += 1;
       lastError = result.error || 'Error enviando correo.';
@@ -217,5 +226,11 @@ export async function dispatchNewsletterCampaign(campaignId: string): Promise<{
     updated_at: new Date().toISOString(),
   }).eq('id', campaign.id);
 
-  return { ok: finalStatus === 'sent', sentCount, failedCount, error: lastError || undefined };
+  return {
+    ok: finalStatus === 'sent',
+    sentCount,
+    failedCount,
+    error: lastError || undefined,
+    failoverNote,
+  };
 }
