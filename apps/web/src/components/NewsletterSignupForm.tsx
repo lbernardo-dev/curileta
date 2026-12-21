@@ -1,10 +1,27 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle, EnvelopeSimple, WarningCircle } from '@phosphor-icons/react';
 import type { NewsletterFrequency } from '@/lib/newsletter/types';
 import { FREQUENCY_LABELS } from '@/lib/newsletter/types';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: HTMLElement, options: {
+        sitekey: string;
+        callback: (token: string) => void;
+        'expired-callback': () => void;
+        'error-callback': () => void;
+      }) => string;
+      remove: (widgetId: string) => void;
+      reset: (widgetId: string) => void;
+    };
+  }
+}
+
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export function NewsletterSignupForm({
   locale,
@@ -20,9 +37,62 @@ export function NewsletterSignupForm({
   const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [honeypot, setHoneypot] = useState('');
+  const [turnstileRequested, setTurnstileRequested] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const captchaContainer = useRef<HTMLDivElement>(null);
+  const captchaWidget = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!turnstileRequested || !turnstileSiteKey || !captchaContainer.current) return;
+    let disposed = false;
+    let timeoutId: number | undefined;
+    let attempts = 0;
+
+    const renderWidget = () => {
+      if (disposed) return;
+      if (window.turnstile && captchaContainer.current) {
+        captchaWidget.current = window.turnstile.render(captchaContainer.current, {
+          sitekey: turnstileSiteKey,
+          callback: (token) => setTurnstileToken(token),
+          'expired-callback': () => setTurnstileToken(''),
+          'error-callback': () => {
+            setTurnstileToken('');
+            setErrorMessage(isEn ? 'Spam verification failed. Please try again.' : 'Falló la verificación antispam. Inténtalo de nuevo.');
+          },
+        });
+        return;
+      }
+      attempts += 1;
+      if (attempts > 80) {
+        setErrorMessage(isEn ? 'Spam verification could not load.' : 'No se pudo cargar la verificación antispam.');
+        return;
+      }
+      timeoutId = window.setTimeout(renderWidget, 100);
+    };
+
+    if (!document.getElementById('curileta-turnstile-script')) {
+      const script = document.createElement('script');
+      script.id = 'curileta-turnstile-script';
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+    renderWidget();
+
+    return () => {
+      disposed = true;
+      if (timeoutId) window.clearTimeout(timeoutId);
+      if (captchaWidget.current && window.turnstile) {
+        window.turnstile.remove(captchaWidget.current);
+        captchaWidget.current = null;
+      }
+      setTurnstileToken('');
+    };
+  }, [isEn, turnstileRequested]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,6 +112,15 @@ export function NewsletterSignupForm({
       );
       return;
     }
+    if (turnstileSiteKey && !turnstileToken) {
+      setTurnstileRequested(true);
+      setErrorMessage(
+        isEn
+          ? 'Please complete the anti spam check below and submit again.'
+          : 'Completa la comprobación antispam de abajo y vuelve a enviar.',
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -54,10 +133,15 @@ export function NewsletterSignupForm({
           adultConfirmed,
           privacyAccepted,
           honeypot,
+          turnstileToken,
         }),
       });
       const result = await response.json();
       if (!response.ok) {
+        if (captchaWidget.current && window.turnstile) {
+          window.turnstile.reset(captchaWidget.current);
+          setTurnstileToken('');
+        }
         setErrorMessage(result.error || (isEn ? 'Could not subscribe. Please try again.' : 'No se pudo completar la suscripción. Inténtalo de nuevo.'));
         return;
       }
@@ -69,6 +153,10 @@ export function NewsletterSignupForm({
       setEmail('');
       setAdultConfirmed(false);
       setPrivacyAccepted(false);
+      if (captchaWidget.current && window.turnstile) {
+        window.turnstile.reset(captchaWidget.current);
+        setTurnstileToken('');
+      }
     } catch {
       setErrorMessage(isEn ? 'Connection failed. Please try again.' : 'No hubo conexión. Inténtalo de nuevo.');
     } finally {
@@ -87,7 +175,14 @@ export function NewsletterSignupForm({
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-4">
+    <form
+      onSubmit={onSubmit}
+      onFocusCapture={() => {
+        if (turnstileSiteKey) setTurnstileRequested(true);
+      }}
+      noValidate
+      className="space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
         <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
           <EnvelopeSimple size={16} weight="fill" aria-hidden="true" />
@@ -160,6 +255,18 @@ export function NewsletterSignupForm({
           </span>
         </label>
       </div>
+
+      {turnstileSiteKey && (
+        <div className="pt-1">
+          {turnstileRequested ? (
+            <div ref={captchaContainer} className="min-h-[65px]" />
+          ) : (
+            <p className="text-xs text-slate-400">
+              {isEn ? 'Anti spam check loads when you start filling the form.' : 'La comprobación antispam se carga al empezar a rellenar el formulario.'}
+            </p>
+          )}
+        </div>
+      )}
 
       {statusMessage && (
         <p role="status" className="flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-[#181818] p-3 text-sm text-emerald-200">
