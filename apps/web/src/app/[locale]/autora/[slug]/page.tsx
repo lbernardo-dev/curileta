@@ -1,15 +1,19 @@
 import { ContentImage } from '@/components/ContentImage';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { isValidLocale, locales } from '@curileta/i18n';
+import { generateBreadcrumbSchema, generateProfilePageSchema } from '@curileta/seo';
 import { cmsProvider } from '@/lib/cms';
 import { getAuthorPageBySlug, getAuthorPages } from '@/lib/author-pages.server';
 import { getBookAuthorPage } from '@/lib/author-pages';
 import { getBookCoverImage } from '@/lib/book-art';
 import { getBookCatalogSettings } from '@/lib/book-catalog.server';
 import { mergeBookCatalog } from '@/lib/book-catalog';
+import { serializeJsonForScript } from '@/lib/json-ld';
+import { SITE_URL } from '@/lib/site-identity';
 
 
 export async function generateStaticParams() {
@@ -52,6 +56,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function AuthorPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
   if (!isValidLocale(locale)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
   const [author, baseBooks, catalogSettings] = await Promise.all([
     getAuthorPageBySlug(slug),
     cmsProvider.getBooks(locale),
@@ -69,8 +74,31 @@ export default async function AuthorPage({ params }: { params: Promise<{ locale:
     { label: 'Instagram', url: author.instagram_url },
     { label: 'YouTube', url: author.youtube_url },
   ].filter((link) => link.url);
+  const pageUrl = `${SITE_URL}/${locale}/autora/${author.slug}`;
+  const portraitUrl = author.portrait_url
+    ? (author.portrait_url.startsWith('http') ? author.portrait_url : `${SITE_URL}${author.portrait_url}`)
+    : undefined;
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Authors' : 'Autoras', url: `${SITE_URL}/${locale}/autora` },
+    { name: authorName, url: pageUrl },
+  ]);
+  const profileSchema = generateProfilePageSchema({
+    name: authorName,
+    description: author.biography[locale] || author.biography.es,
+    url: pageUrl,
+    image: portraitUrl,
+    jobTitle: isEn ? 'Author of Curileta books' : 'Autora de los libros de Curileta',
+    sameAs: links.map((link) => link.url).filter((url): url is string => Boolean(url)),
+    works: authoredBooks.map((book) => ({
+      name: book.title[locale] || book.title.es,
+      url: `${SITE_URL}/${locale}/libros/${book.slug}`,
+    })),
+  });
 
   return <article className="min-h-[70vh] bg-[#f8f6ef] pt-page pb-12 text-slate-900 dark:bg-[#181818] dark:text-white sm:pb-20">
+    <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+    <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(profileSchema) }} />
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
       <Link href={`/${locale}/autora`} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-emerald-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-200 dark:hover:bg-[#272727]"><ArrowLeft className="h-4 w-4" />{isEn ? 'All authors' : 'Todas las autoras'}</Link>
       <header className="mt-8 flex flex-col items-center gap-8 rounded-3xl border border-slate-200 bg-white p-6 dark:border-[#313131] dark:bg-[#1f1f1f] sm:p-10 md:flex-row md:items-start">

@@ -18,7 +18,8 @@ const requiredTables = [
   ['gallery_categories', 'Categorías de galería'],
   ['youtube_content_overrides', 'Vídeos y música de YouTube'],
   ['youtube_channel_settings', 'Configuración del canal de YouTube'],
-  ['book_catalog_settings', 'Catálogo de libros'],
+  ['site_social_links', 'Redes sociales oficiales'],
+  ['book_catalog_settings', 'Catálogo, fichas y capítulos de libros'],
   ['event_printables', 'PDF de eventos e imprimibles'],
   ['character_masks', 'Máscaras descargables'],
   ['home_upcoming_episode_characters', 'Personajes del próximo episodio'],
@@ -28,6 +29,9 @@ const requiredTables = [
   ['rate_limit_buckets', 'Límites de tasa distribuidos'],
   ['system_backups', 'Copias de seguridad'],
   ['admin_security_settings', 'Puerta secreta de administración'],
+  ['newsletter_settings', 'Configuración de newsletter'],
+  ['newsletter_subscribers', 'Suscriptores de newsletter'],
+  ['newsletter_campaigns', 'Campañas de newsletter'],
 ] as const;
 
 function StatusPill({ ok }: { ok: boolean }) {

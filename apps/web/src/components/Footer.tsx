@@ -6,17 +6,26 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@curileta/i18n';
 import { ThemeToggle } from './ThemeToggle';
-import { ArrowUpRight, InstagramLogo, ShieldCheck, YoutubeLogo } from '@phosphor-icons/react';
+import { ArrowUpRight, ShieldCheck } from '@phosphor-icons/react';
+import { SocialNetworkIcon } from './SocialNetworkIcon';
+import { getActiveSocialProfiles, getSocialIconMeta, type SocialProfileItem } from '@/lib/social-links';
 import { NauticalCompassMark } from './NauticalCompassMark';
 import { isGoogleAnalyticsConfigured } from '@curileta/analytics';
 import { openAnalyticsPreferences } from './AnalyticsConsentManager';
-import { OFFICIAL_LINKS, resolveOfficialYouTubeUrl } from '@/lib/site-identity';
+import { resolveOfficialYouTubeUrl } from '@/lib/site-identity';
 
-export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = ({ locale, youtubeChannelUrl }) => {
+export const Footer: React.FC<{
+  locale: Locale;
+  youtubeChannelUrl?: string;
+  socialProfiles?: SocialProfileItem[];
+}> = ({ locale, youtubeChannelUrl, socialProfiles }) => {
   const isEn = locale === 'en';
   const pathname = usePathname();
   const isHome = pathname === `/${locale}`;
-  const channelUrl = resolveOfficialYouTubeUrl(youtubeChannelUrl);
+  const fallbackChannelUrl = resolveOfficialYouTubeUrl(youtubeChannelUrl);
+  const footerProfiles = getActiveSocialProfiles(socialProfiles, 'footer').map((profile) =>
+    profile.iconKey === 'youtube' ? { ...profile, url: resolveOfficialYouTubeUrl(profile.url || fallbackChannelUrl) } : profile,
+  );
   const linkClass = isHome
     ? 'text-sm text-[var(--landing-ink-muted)] transition-colors duration-300 hover:text-[var(--landing-accent-strong)]'
     : 'text-sm text-slate-600 transition hover:text-emerald-800 dark:text-slate-300 dark:hover:text-emerald-300';
@@ -50,33 +59,27 @@ export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = 
                 ? 'Books, places and friendships to inspire a little more curiosity about the world.'
                 : 'Libros, lugares y amistades para despertar un poco más de curiosidad por el mundo.'}
             </p>
-            <div className="mt-5 flex items-center gap-3">
-              <a
-                href={channelUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={
-                  isHome
-                    ? 'flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[var(--landing-surface)] text-[var(--landing-ink)] transition-colors duration-300 hover:bg-red-600 hover:text-white'
-                    : 'flex h-10 w-10 items-center justify-center rounded-full bg-[#eff2ec] text-slate-700 transition hover:bg-red-600 hover:text-white dark:bg-slate-800 dark:text-slate-200'
-                }
-                aria-label={isEn ? 'Curileta on YouTube' : 'Curileta en YouTube'}
-              >
-                <YoutubeLogo size={20} weight="fill" aria-hidden="true" />
-              </a>
-              <a
-                href={OFFICIAL_LINKS.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={
-                  isHome
-                    ? 'flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[var(--landing-surface)] text-[var(--landing-ink)] transition-colors duration-300 hover:bg-pink-600 hover:text-white'
-                    : 'flex h-10 w-10 items-center justify-center rounded-full bg-[#eff2ec] text-slate-700 transition hover:bg-pink-600 hover:text-white dark:bg-slate-800 dark:text-slate-200'
-                }
-                aria-label={isEn ? 'Curileta on Instagram' : 'Curileta en Instagram'}
-              >
-                <InstagramLogo size={20} weight="fill" aria-hidden="true" />
-              </a>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              {footerProfiles.map((profile) => {
+                const meta = getSocialIconMeta(profile.iconKey);
+                return (
+                  <a
+                    key={profile.id}
+                    href={profile.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={profile.label}
+                    className={
+                      isHome
+                        ? `flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[var(--landing-surface)] text-[var(--landing-ink)] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] ${meta.hoverClass}`
+                        : `flex h-10 w-10 items-center justify-center rounded-full bg-[#eff2ec] text-slate-700 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] dark:bg-slate-800 dark:text-slate-200 ${meta.hoverClass}`
+                    }
+                    aria-label={isEn ? `Curileta on ${profile.label}` : `Curileta en ${profile.label}`}
+                  >
+                    <SocialNetworkIcon iconKey={profile.iconKey} size={20} />
+                  </a>
+                );
+              })}
               {!isHome && <ThemeToggle locale={locale} variant="segmented" />}
             </div>
           </div>
@@ -91,6 +94,7 @@ export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = 
               <li><Link href={`/${locale}/galeria`} className={linkClass}>{isEn ? 'Gallery' : 'Galería'}</Link></li>
               <li><Link href={`/${locale}/videos`} className={linkClass}>{isEn ? 'Videos' : 'Vídeos'}</Link></li>
               <li><Link href={`/${locale}/juegos`} className={linkClass}>{isEn ? 'Free games' : 'Juegos gratuitos'}</Link></li>
+              <li><Link href={`/${locale}/aprender`} className={linkClass}>{isEn ? 'Learning guides' : 'Guías educativas'}</Link></li>
               <li><Link href={`/${locale}/descargables`} className={linkClass}>{isEn ? 'Free printables' : 'Imprimibles gratuitos'}</Link></li>
               <li><Link href={`/${locale}/canciones`} className={linkClass}>{isEn ? 'Songs' : 'Canciones'}</Link></li>
               <li><Link href={`/${locale}/fondos`} className={linkClass}>{isEn ? 'Wallpapers' : 'Fondos de pantalla'}</Link></li>
@@ -102,6 +106,7 @@ export const Footer: React.FC<{ locale: Locale; youtubeChannelUrl?: string }> = 
             <h2 className={headingClass}>{isEn ? 'Families and partners' : 'Familias y profesionales'}</h2>
             <ul className="space-y-3">
               <li><Link href={`/${locale}/contacto`} className={linkClass}>{isEn ? 'Contact the team' : 'Contactar con el equipo'}</Link></li>
+              <li><Link href={`/${locale}/boletin`} className={linkClass}>{isEn ? 'Family newsletter (18+)' : 'Boletín familiar (18+)'}</Link></li>
               <li><Link href={`/${locale}/colaboraciones`} className={linkClass}>{isEn ? 'Partnerships' : 'Colaboraciones'}</Link></li>
               <li><Link href={`/${locale}/prensa`} className={linkClass}>{isEn ? 'Press and media' : 'Prensa y recursos'}</Link></li>
               <li><Link href={`/${locale}/eventos`} className={linkClass}>{isEn ? 'Events' : 'Eventos'}</Link></li>

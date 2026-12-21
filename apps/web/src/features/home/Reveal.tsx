@@ -48,8 +48,8 @@ export function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }:
           observer.disconnect();
         }
       },
-      // threshold: 0 ensures tall stacked mobile sections (>4000px) still trigger immediately
-      { rootMargin: '0px 0px -4% 0px', threshold: 0 },
+      // Trigger slightly before entering viewport so fast scrolling never shows blank sections
+      { rootMargin: '0px 0px 12% 0px', threshold: 0 },
     );
 
     observer.observe(element);

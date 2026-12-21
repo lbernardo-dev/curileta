@@ -2,28 +2,53 @@ import 'server-only';
 
 import type { Book, BookChapterAudio } from '@curileta/cms';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
-import { EMPTY_BOOK_CATALOG_SETTINGS, mergeBookCatalog, type BookCatalogSettings } from './book-catalog';
+import {
+  EMPTY_BOOK_CATALOG_SETTINGS,
+  mergeBookCatalog,
+  type BookCatalogSettings,
+  type CanonicalBookOverride,
+} from './book-catalog';
+
+interface BookCatalogRow {
+  featured_book_slugs?: unknown;
+  upcoming_books?: unknown;
+  book_chapters?: unknown;
+  book_overrides?: unknown;
+}
 
 export async function getBookCatalogSettings(): Promise<BookCatalogSettings> {
   try {
     const supabase = createSupabaseAdminClient();
-    const { data, error } = await supabase
+    let resolvedData: BookCatalogRow | null = null;
+
+    const fullResult = await supabase
       .from('book_catalog_settings')
-      .select('featured_book_slugs, upcoming_books, book_chapters')
+      .select('featured_book_slugs, upcoming_books, book_chapters, book_overrides')
       .eq('setting_key', 'homepage')
       .maybeSingle();
 
-    let resolvedData = data as { featured_book_slugs?: unknown; upcoming_books?: unknown; book_chapters?: unknown } | null;
-    if (error) {
-      // Fallback for databases where the book_chapters column migration has not been applied yet.
-      const fallback = await supabase
+    if (!fullResult.error) {
+      resolvedData = fullResult.data as BookCatalogRow | null;
+    } else {
+      // Fallback for databases where book_overrides or book_chapters migrations have not been applied yet.
+      const midResult = await supabase
         .from('book_catalog_settings')
-        .select('featured_book_slugs, upcoming_books')
+        .select('featured_book_slugs, upcoming_books, book_chapters')
         .eq('setting_key', 'homepage')
         .maybeSingle();
-      if (fallback.error || !fallback.data) return EMPTY_BOOK_CATALOG_SETTINGS;
-      resolvedData = fallback.data;
+      if (!midResult.error) {
+        resolvedData = midResult.data as BookCatalogRow | null;
+      } else {
+        const legacyResult = await supabase
+          .from('book_catalog_settings')
+          .select('featured_book_slugs, upcoming_books')
+          .eq('setting_key', 'homepage')
+          .maybeSingle();
+        if (legacyResult.error || !legacyResult.data) return EMPTY_BOOK_CATALOG_SETTINGS;
+        resolvedData = legacyResult.data as BookCatalogRow | null;
+      }
     }
+
     if (!resolvedData) return EMPTY_BOOK_CATALOG_SETTINGS;
 
     const upcomingBooks = Array.isArray(resolvedData.upcoming_books) ? resolvedData.upcoming_books : [];
@@ -36,6 +61,15 @@ export async function getBookCatalogSettings(): Promise<BookCatalogSettings> {
       bookChapters[slug] = list.filter(isBookChapterAudio);
     }
 
+    const rawOverrides = resolvedData.book_overrides && typeof resolvedData.book_overrides === 'object' && !Array.isArray(resolvedData.book_overrides)
+      ? (resolvedData.book_overrides as Record<string, unknown>)
+      : {};
+    const bookOverrides: Record<string, CanonicalBookOverride> = {};
+    for (const [slug, entry] of Object.entries(rawOverrides)) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      bookOverrides[slug] = entry as CanonicalBookOverride;
+    }
+
     return {
       featuredBookSlugs: Array.isArray(resolvedData.featured_book_slugs)
         ? resolvedData.featured_book_slugs.filter((slug: unknown): slug is string => typeof slug === 'string')
@@ -45,6 +79,7 @@ export async function getBookCatalogSettings(): Promise<BookCatalogSettings> {
         isPublished: book.isPublished !== false,
       })),
       bookChapters,
+      bookOverrides,
     };
   } catch {
     return EMPTY_BOOK_CATALOG_SETTINGS;

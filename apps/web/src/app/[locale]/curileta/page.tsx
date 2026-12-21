@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Locale, isValidLocale } from '@curileta/i18n';
+import { generateBreadcrumbSchema, generateProfilePageSchema } from '@curileta/seo';
 import { cmsProvider } from '@/lib/cms';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 import { CharacterAvatarImage } from '@/components/CharacterAvatarImage';
 import { CharacterFavoriteButton, CharacterFavoritesProvider } from '@/components/CharacterFavoritesProvider';
 import { getCharacterFavoriteRankings } from '@/lib/character-favorites.server';
@@ -26,6 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function CuriletaBioPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const [character, rankings] = await Promise.all([
     cmsProvider.getCharacterBySlug('curileta', locale as Locale),
@@ -41,9 +46,25 @@ export default async function CuriletaBioPage({ params }: { params: Promise<{ lo
   const qualities = isEn
     ? ['Curious', 'Brave', 'Loyal', 'Observant', 'Empathetic']
     : ['Curiosa', 'Valiente', 'Leal', 'Observadora', 'Empática'];
+  const charImage = character.mainImage?.url
+    ? (character.mainImage.url.startsWith('http') ? character.mainImage.url : `${SITE_URL}${character.mainImage.url}`)
+    : undefined;
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: 'Curileta', url: `${SITE_URL}/${locale}/curileta` },
+  ]);
+  const profileSchema = generateProfilePageSchema({
+    name: character.name,
+    description: character.shortDescription[locale] || character.shortDescription.es,
+    url: `${SITE_URL}/${locale}/curileta`,
+    image: charImage,
+    jobTitle: character.passportRole?.[locale] || character.passportRole?.es || (isEn ? 'Explorer and mapmaker' : 'Exploradora y cartógrafa'),
+  });
 
   return (
     <CharacterFavoritesProvider locale={locale as Locale} initialRankings={rankings}>
+    <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+    <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(profileSchema) }} />
     <div className="min-h-screen bg-[var(--background-canvas)] pt-page pb-12 text-[var(--text-primary)] sm:pb-20">
       <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
         <InteriorPageHero

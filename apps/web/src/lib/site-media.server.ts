@@ -6,11 +6,25 @@ import { removeUnreferencedYouTubeMedia } from './youtube-media.server';
 
 export const SITE_MEDIA_BUCKET = 'curileta-site-media';
 
-type SiteMediaPrefix = 'authors/portraits' | 'gallery' | 'letters/photos' | 'books/upcoming' | 'editorial/content';
+type SiteMediaPrefix =
+  | 'authors/portraits'
+  | 'gallery'
+  | 'letters/photos'
+  | 'books/upcoming'
+  | 'books/covers'
+  | 'books/back-covers'
+  | 'books/aplus'
+  | 'editorial/content';
 
 export function isSiteMediaAsset(urlValue: unknown, pathValue: unknown, prefix: SiteMediaPrefix) {
   if (typeof urlValue !== 'string' || typeof pathValue !== 'string') return false;
-  const pathPattern = prefix === 'letters/photos' || prefix === 'books/upcoming' || prefix === 'editorial/content'
+  const isUuidPrefix = prefix === 'letters/photos'
+    || prefix === 'books/upcoming'
+    || prefix === 'books/covers'
+    || prefix === 'books/back-covers'
+    || prefix === 'books/aplus'
+    || prefix === 'editorial/content';
+  const pathPattern = isUuidPrefix
     ? new RegExp(`^${prefix}/[0-9a-f-]{36}\\.(webp|jpg)$`, 'i')
     : new RegExp(`^${prefix}/[a-z0-9-]+\\.(webp|jpg)$`, 'i');
   if (!pathPattern.test(pathValue)) return false;
@@ -29,7 +43,13 @@ export function isSiteMediaAsset(urlValue: unknown, pathValue: unknown, prefix: 
 }
 
 export async function removeSiteMediaAsset(path: string, prefix: SiteMediaPrefix) {
-  const pathPattern = prefix === 'letters/photos' || prefix === 'books/upcoming' || prefix === 'editorial/content'
+  const isUuidPrefix = prefix === 'letters/photos'
+    || prefix === 'books/upcoming'
+    || prefix === 'books/covers'
+    || prefix === 'books/back-covers'
+    || prefix === 'books/aplus'
+    || prefix === 'editorial/content';
+  const pathPattern = isUuidPrefix
     ? new RegExp(`^${prefix}/[0-9a-f-]{36}\\.(webp|jpg)$`, 'i')
     : new RegExp(`^${prefix}/[a-z0-9-]+\\.(webp|jpg)$`, 'i');
   if (!pathPattern.test(path)) return false;
@@ -47,6 +67,16 @@ export async function removeSiteMediaAsset(path: string, prefix: SiteMediaPrefix
   if (prefix === 'editorial/content') {
     const { data, error } = await admin.from('managed_content_entries').select('payload');
     if (error || (data || []).some((row) => containsMediaReference(row.payload, path))) return false;
+    const { error: removeError } = await admin.storage.from(SITE_MEDIA_BUCKET).remove([path]);
+    return !removeError;
+  }
+  if (prefix === 'books/covers' || prefix === 'books/back-covers' || prefix === 'books/aplus') {
+    const { data, error } = await admin.from('book_catalog_settings')
+      .select('book_overrides')
+      .eq('setting_key', 'homepage')
+      .maybeSingle();
+    if (error) return false;
+    if (data && containsMediaReference(data.book_overrides, path)) return false;
     const { error: removeError } = await admin.storage.from(SITE_MEDIA_BUCKET).remove([path]);
     return !removeError;
   }
@@ -103,6 +133,9 @@ export async function cleanupUnreferencedSiteMedia(now = new Date()) {
     { prefix: 'gallery', pattern: /^gallery\/[0-9a-f-]{36}\.(webp|jpg)$/i },
     { prefix: 'letters/photos', pattern: /^letters\/photos\/[0-9a-f-]{36}\.(webp|jpg)$/i },
     { prefix: 'books/upcoming', pattern: /^books\/upcoming\/[0-9a-f-]{36}\.(webp|jpg)$/i },
+    { prefix: 'books/covers', pattern: /^books\/covers\/[0-9a-f-]{36}\.(webp|jpg)$/i },
+    { prefix: 'books/back-covers', pattern: /^books\/back-covers\/[0-9a-f-]{36}\.(webp|jpg)$/i },
+    { prefix: 'books/aplus', pattern: /^books\/aplus\/[0-9a-f-]{36}\.(webp|jpg)$/i },
     { prefix: 'editorial/content', pattern: /^editorial\/content\/[0-9a-f-]{36}\.(webp|jpg)$/i },
     { prefix: 'events', pattern: /^events\/[0-9a-f-]{36}\.(?:mp4|webm|mp3|m4a|ogg)$/i },
     { prefix: 'events/artwork', pattern: /^events\/artwork\/[0-9a-f-]{36}\.(webp|jpg)$/i },

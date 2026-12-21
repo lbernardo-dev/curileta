@@ -9,7 +9,7 @@ import { YouTubeScene } from '@/features/home/YouTubeScene';
 import { cmsProvider } from '@/lib/cms';
 import { getVideoVoteCounts } from '@/lib/video-votes';
 import { resolveYouTubeChannelSettings } from '@/lib/youtube-channel-settings.server';
-import { generateVideoSchema } from '@curileta/seo';
+import { generateBreadcrumbSchema, generateVideoSchema } from '@curileta/seo';
 import { Clapperboard } from 'lucide-react';
 import { InteriorPageHero } from '@/components/InteriorPageHero';
 
@@ -141,8 +141,18 @@ export default async function VideosPage({
         }
     : null;
 
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${siteUrl}/${locale}` },
+    { name: isEn ? 'Videos' : 'Vídeos', url: `${siteUrl}/${locale}/videos` },
+  ]);
+
   return (
     <div className="min-h-screen bg-[#f3f6f3] text-slate-900 transition-colors duration-300 dark:bg-[#131209] dark:text-white">
+      <script
+        nonce={nonce}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }}
+      />
       {jsonLd && (
         <script
           nonce={nonce}

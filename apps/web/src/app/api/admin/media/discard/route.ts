@@ -14,6 +14,9 @@ const targets = {
   'author-portrait': { prefix: 'authors/portraits', kind: 'author' },
   'gallery-image': { prefix: 'gallery', kind: 'gallery' },
   'upcoming-book-cover': { prefix: 'books/upcoming', kind: 'book' },
+  'book-cover': { prefix: 'books/covers', kind: 'bookCover' },
+  'book-back-cover': { prefix: 'books/back-covers', kind: 'bookBackCover' },
+  'book-aplus': { prefix: 'books/aplus', kind: 'bookAplus' },
   'letter-photo': { prefix: 'letters/photos', kind: 'letter' },
   'editorial-image': { prefix: 'editorial/content', kind: 'editorial' },
   'event-artwork': { prefix: 'events/artwork', kind: 'event' },
@@ -57,6 +60,9 @@ export async function DELETE(request: Request) {
     const prefix = target.kind === 'editorial' ? 'editorial/content'
       : target.kind === 'author' ? 'authors/portraits'
       : target.kind === 'letter' ? 'letters/photos'
+      : target.kind === 'bookCover' ? 'books/covers'
+      : target.kind === 'bookBackCover' ? 'books/back-covers'
+      : target.kind === 'bookAplus' ? 'books/aplus'
         : target.kind === 'book' ? 'books/upcoming' : 'gallery';
     await removeSiteMediaAsset(value.path, prefix);
   }

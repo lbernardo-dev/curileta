@@ -1,18 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, ExternalLink, ImagePlus, Layers, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpen, Check, ExternalLink, ImagePlus, Layers, Plus, Save, Search, Sparkles, Trash2 } from 'lucide-react';
 import { ContentImage } from '@/components/ContentImage';
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
 import { AudioUploadField } from '@/components/admin/AudioUploadField';
+import { CanonicalBookEditor, type CanonicalBookSummary } from '@/components/admin/CanonicalBookEditor';
 import type { BookChapterAudio } from '@curileta/cms';
-import { INITIAL_AUTHOR_COMPANION_BOOKS, type UpcomingBookRecord } from '@/lib/book-catalog';
-
-interface CatalogBook {
-  slug: string;
-  title: { es: string; en?: string };
-  publicationDate: string;
-}
+import { INITIAL_AUTHOR_COMPANION_BOOKS, type CanonicalBookOverride, type UpcomingBookRecord } from '@/lib/book-catalog';
 
 interface UpcomingBook {
   id?: string;
@@ -33,11 +28,13 @@ interface UpcomingBook {
 }
 
 interface EditorData {
-  books: CatalogBook[];
+  books: CanonicalBookSummary[];
   featuredBookSlugs: string[];
   upcomingBooks: UpcomingBook[];
   bookChapters?: Record<string, BookChapterAudio[]>;
+  bookOverrides?: Record<string, CanonicalBookOverride>;
   storageAvailable: boolean;
+  overridesColumnAvailable?: boolean;
 }
 
 const fieldClass = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-[#414141] dark:bg-[#272727] dark:text-white';
@@ -65,6 +62,9 @@ export default function BookCatalogEditor() {
   const [featured, setFeatured] = useState<string[]>([]);
   const [upcoming, setUpcoming] = useState<UpcomingBook[]>([]);
   const [bookChapters, setBookChapters] = useState<Record<string, BookChapterAudio[]>>({});
+  const [bookOverrides, setBookOverrides] = useState<Record<string, CanonicalBookOverride>>({});
+  const [uploadingCanonical, setUploadingCanonical] = useState(false);
+  const [bookSearch, setBookSearch] = useState('');
   const [chapterBookSlug, setChapterBookSlug] = useState<string>('');
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [draft, setDraft] = useState<UpcomingBook>(emptyDraft);
@@ -84,6 +84,7 @@ export default function BookCatalogEditor() {
         setData(result as EditorData);
         setFeatured(result.featuredBookSlugs || []);
         setBookChapters(result.bookChapters || {});
+        setBookOverrides(result.bookOverrides || {});
         if (result.books?.[0]?.slug) setChapterBookSlug(result.books[0].slug);
         setUpcoming((result.upcomingBooks || []).map((book: UpcomingBook) => ({
           ...book,
@@ -96,10 +97,32 @@ export default function BookCatalogEditor() {
       .finally(() => setLoading(false));
   }, []);
 
+  const filteredUpcoming = useMemo(() => {
+    const q = bookSearch.trim().toLowerCase();
+    if (!q) return upcoming;
+    return upcoming.filter((book) =>
+      [book.title.es, book.title.en, book.slug, book.subtitle?.es || '', book.theme?.es || '']
+        .some((field) => field.toLowerCase().includes(q)),
+    );
+  }, [upcoming, bookSearch]);
+
+  useEffect(() => {
+    if (!hasChanges && !draftDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasChanges, draftDirty]);
+
   const choices = useMemo(() => [
-    ...(data?.books || []).map((book) => ({ slug: book.slug, title: book.title.es })),
+    ...(data?.books || []).map((book) => ({
+      slug: book.slug,
+      title: bookOverrides[book.slug]?.title?.es || book.title.es,
+    })),
     ...upcoming.filter((book) => book.isPublished).map((book) => ({ slug: book.slug, title: book.title.es })),
-  ], [data, upcoming]);
+  ], [data, upcoming, bookOverrides]);
 
   function toggleFeatured(slug: string) {
     setMessage('');
@@ -221,13 +244,18 @@ export default function BookCatalogEditor() {
       const response = await fetch('/api/admin/book-catalog', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ featuredBookSlugs: featured, upcomingBooks: upcoming, bookChapters }),
+        body: JSON.stringify({
+          featuredBookSlugs: featured,
+          upcomingBooks: upcoming,
+          bookChapters,
+          bookOverrides,
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No se pudo guardar el catálogo.');
       setHasChanges(false);
       setMessage('Catálogo, portada y libros de la autora guardados.');
-      setData((current) => current ? { ...current, featuredBookSlugs: featured, upcomingBooks: upcoming } : current);
+      setData((current) => current ? { ...current, featuredBookSlugs: featured, upcomingBooks: upcoming, bookOverrides } : current);
       resetDraft();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar el catálogo.');
@@ -236,7 +264,7 @@ export default function BookCatalogEditor() {
     }
   }
 
-  const canSave = Boolean(data?.storageAvailable) && !saving && !uploadingCover && !draftDirty;
+  const canSave = Boolean(data?.storageAvailable) && !saving && !uploadingCover && !uploadingCanonical && !draftDirty;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -284,6 +312,21 @@ export default function BookCatalogEditor() {
             <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-[#272727] dark:text-amber-200">
               La configuración está en modo de lectura. Aplica la migración de gestión del catálogo en Supabase para guardar cambios.
             </p>
+          )}
+
+          {/* Sección 0: Libro publicado / activo (datos completos, portada, contraportada y paneles A+) */}
+          {data?.books && data.books.length > 0 && (
+            <CanonicalBookEditor
+              books={data.books}
+              overrides={bookOverrides}
+              overridesColumnAvailable={Boolean(data.overridesColumnAvailable)}
+              onChange={(nextOverrides) => {
+                setBookOverrides(nextOverrides);
+                setHasChanges(true);
+                setMessage('');
+              }}
+              onUploadingChange={setUploadingCanonical}
+            />
           )}
 
           {/* Sección 1: Libros en la portada principal */}
@@ -379,8 +422,19 @@ export default function BookCatalogEditor() {
                 </div>
               </div>
             ) : (
-              <ul className="grid gap-3 lg:grid-cols-2">
-                {upcoming.map((book) => (
+              <div className="space-y-4">
+                <div className="relative max-w-sm">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={bookSearch}
+                    onChange={(event) => setBookSearch(event.target.value)}
+                    placeholder="Buscar obra por título o temática…"
+                    className={`${fieldClass} pl-9`}
+                  />
+                </div>
+                <ul className="grid gap-3 lg:grid-cols-2">
+                  {filteredUpcoming.map((book) => (
                   <li
                     key={book.slug}
                     className={`flex min-w-0 gap-4 rounded-xl border p-4 ${
@@ -473,7 +527,8 @@ export default function BookCatalogEditor() {
                     </div>
                   </li>
                 ))}
-              </ul>
+                </ul>
+              </div>
             )}
 
             {/* Formulario de creación y edición */}

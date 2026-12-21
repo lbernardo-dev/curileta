@@ -109,19 +109,26 @@ export function DestinationDirectory({ locale, locations }: { locale: Locale; lo
               <label htmlFor="destination-country-select" className="text-xs font-semibold uppercase tracking-[0.12em] text-[#3e5549] dark:text-slate-300">
                 {isEn ? 'Country or region' : 'País o región'}
               </label>
-              <div className="relative">
+              <div className="relative flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-[#c5d1c3] bg-[#f7faf6] px-3.5 text-sm font-medium text-[#162821] transition-all duration-300 focus-within:border-emerald-700 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-700/25 dark:border-[#313131] dark:bg-[#181818] dark:text-white dark:focus-within:border-[var(--seasonal-accent)] dark:focus-within:ring-[var(--seasonal-accent)]/30">
+                <span className="truncate leading-none">
+                  {country === 'all' ? (isEn ? 'All countries' : 'Todos los países') : country}
+                </span>
+                <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-[#4c6358] dark:text-slate-400" />
                 <select
                   id="destination-country-select"
                   value={country}
                   onChange={(event) => setCountry(event.target.value)}
-                  className="block h-12 w-full appearance-none rounded-xl border border-[#c5d1c3] bg-[#f7faf6] pl-3.5 pr-10 text-sm font-medium text-[#162821] outline-none transition-all duration-300 focus:border-emerald-700 focus:bg-white focus:ring-2 focus:ring-emerald-700/25 dark:border-[#313131] dark:bg-[#181818] dark:text-white dark:focus:border-[var(--seasonal-accent)] dark:focus:bg-[#181818] dark:focus:ring-[var(--seasonal-accent)]/30"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 >
-                  <option value="all">{isEn ? 'All countries' : 'Todos los países'}</option>
+                  <option value="all" className="bg-white text-[#162821] dark:bg-[#181818] dark:text-white">
+                    {isEn ? 'All countries' : 'Todos los países'}
+                  </option>
                   {countries.map((item) => (
-                    <option key={item} value={item}>{item}</option>
+                    <option key={item} value={item} className="bg-white text-[#162821] dark:bg-[#181818] dark:text-white">
+                      {item}
+                    </option>
                   ))}
                 </select>
-                <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4c6358] dark:text-slate-400" />
               </div>
             </div>
           </div>

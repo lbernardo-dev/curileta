@@ -92,7 +92,7 @@ export function ManagedSeasonalEventSection({
       className="relative isolate overflow-hidden bg-[var(--background-canvas)] px-5 py-16 text-[var(--text-primary)] sm:px-8 sm:py-24"
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[var(--seasonal-accent)]" aria-hidden="true" />
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[var(--background-secondary)] shadow-[0_24px_80px_rgba(0,0,0,0.22)] ring-1 ring-[var(--border-subtle)]">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[var(--background-secondary)] text-[var(--text-primary)] shadow-[0_24px_80px_rgba(0,0,0,0.28)] ring-1 ring-[var(--border-subtle)]">
         <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
           <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--seasonal-accent)]/35 bg-[var(--seasonal-accent)]/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[var(--seasonal-accent-strong)] dark:text-[var(--seasonal-accent)]">

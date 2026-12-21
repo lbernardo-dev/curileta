@@ -7,19 +7,30 @@ export function generateBookSchema(book: {
   description: string;
   image: string;
   inLanguage: string;
+  url?: string;
+  numberOfPages?: number;
+  bookFormat?: string;
 }) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Book',
     name: book.title,
-    isbn: book.isbn,
+    ...(book.isbn ? { isbn: book.isbn } : {}),
+    ...(book.url ? { url: book.url } : {}),
+    ...(book.numberOfPages ? { numberOfPages: book.numberOfPages } : {}),
+    ...(book.bookFormat ? { bookFormat: book.bookFormat } : {}),
     author: {
       '@type': 'Person',
-      name: book.author || 'Las Aventuras de Curileta',
+      name: book.author || 'Sweety Taless',
     },
     publisher: {
       '@type': 'Organization',
-      name: book.publisher || 'Curileta Publishing',
+      name: book.publisher || 'Las Aventuras de Curileta',
+    },
+    audience: {
+      '@type': 'PeopleAudience',
+      suggestedMinAge: 3,
+      suggestedMaxAge: 9,
     },
     datePublished: book.datePublished,
     description: book.description,
@@ -54,15 +65,125 @@ export function generateOrganizationSchema(siteUrl: string) {
     '@type': 'Organization',
     '@id': `${siteUrl}/#organization`,
     name: 'Las Aventuras de Curileta',
-    alternateName: ['Curileta', 'Curileta Oficial'],
+    alternateName: ['Curileta', 'Curileta Oficial', 'Curileta Adventures'],
+    description: 'Serie animada infantil original en español, libro ilustrado, doce juegos educativos sin registro e imprimibles gratuitos para familias.',
     url: siteUrl,
     logo: `${siteUrl}/icon-192.png`,
+    knowsLanguage: ['es', 'en'],
+    foundingLocation: {
+      '@type': 'Country',
+      name: 'España',
+    },
     sameAs: [
       'https://www.youtube.com/@AventurasdeCurileta',
       'https://www.instagram.com/aventurasdecurileta/',
       'https://www.facebook.com/p/Las-Aventuras-de-Curileta-61597580498024/',
       'https://www.pinterest.com/lasaventurasdecurileta/',
     ],
+  };
+}
+
+export function generateBreadcrumbSchema(
+  items: Array<{ name: string; url: string }>
+) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+export function generatePlaceSchema(place: {
+  name: string;
+  country: string;
+  description: string;
+  url: string;
+  image?: string;
+  latitude?: number;
+  longitude?: number;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'TouristDestination',
+    name: place.name,
+    description: place.description,
+    url: place.url,
+    ...(place.image ? { image: place.image } : {}),
+    containedInPlace: {
+      '@type': 'Country',
+      name: place.country,
+    },
+    ...(typeof place.latitude === 'number' && typeof place.longitude === 'number'
+      ? {
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: place.latitude,
+            longitude: place.longitude,
+          },
+        }
+      : {}),
+  };
+}
+
+export function generateCollectionPageSchema(input: {
+  name: string;
+  description: string;
+  url: string;
+  items: Array<{ name: string; url: string; description?: string; image?: string }>;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: input.name,
+    description: input.description,
+    url: input.url,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: input.items.length,
+      itemListElement: input.items.map((item, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: item.name,
+        url: item.url,
+        ...(item.description ? { description: item.description } : {}),
+        ...(item.image ? { image: item.image } : {}),
+      })),
+    },
+  };
+}
+
+export function generateProfilePageSchema(profile: {
+  name: string;
+  description: string;
+  url: string;
+  image?: string;
+  jobTitle?: string;
+  sameAs?: string[];
+  works?: Array<{ name: string; url: string }>;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: profile.url,
+    mainEntity: {
+      '@type': 'Person',
+      name: profile.name,
+      description: profile.description,
+      url: profile.url,
+      ...(profile.image ? { image: profile.image } : {}),
+      ...(profile.jobTitle ? { jobTitle: profile.jobTitle } : {}),
+      ...(profile.sameAs && profile.sameAs.length > 0 ? { sameAs: profile.sameAs } : {}),
+      ...(profile.works && profile.works.length > 0
+        ? {
+            knowsAbout: profile.works.map((work) => work.name),
+          }
+        : {}),
+    },
   };
 }
 
@@ -212,7 +333,7 @@ export function generateSeriesSchema(series: {
         name: isEn ? 'Cultural Diversity & Friendship' : 'Diversidad cultural y amistad',
       },
     ],
-    ...(series.trailerUrl
+    ...(series.trailerUrl && /youtube\.com\/(watch\?v=|embed\/)|youtu\.be\//i.test(series.trailerUrl)
       ? {
           trailer: {
             '@type': 'VideoObject',

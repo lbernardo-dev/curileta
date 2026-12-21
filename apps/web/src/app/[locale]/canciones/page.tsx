@@ -1,7 +1,9 @@
 import { ContentImage } from '@/components/ContentImage';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { generateBreadcrumbSchema, generateCollectionPageSchema } from '@curileta/seo';
 import { cmsProvider } from '@/lib/cms';
 import { isValidLocale, type Locale } from '@curileta/i18n';
 import { ArrowRight, Disc3, Music2 } from 'lucide-react';
@@ -9,7 +11,9 @@ import { YoutubeLogo } from '@phosphor-icons/react/dist/ssr';
 import { SitePageCard, SitePageLayout } from '@/components/SitePageLayout';
 import { ShareActions } from '@/components/ShareActions';
 import { TrackedAnalyticsLink } from '@/components/TrackedAnalyticsLink';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -26,9 +30,26 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function SongsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
+  const nonce = (await headers()).get('x-nonce') || undefined;
   const isEn = locale === 'en';
   const songs = await cmsProvider.getSongs(locale);
   const availableSongs = songs.filter((song) => song.audioUrl || song.youtubeId);
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Songs' : 'Canciones', url: `${SITE_URL}/${locale}/canciones` },
+  ]);
+  const collectionSchema = generateCollectionPageSchema({
+    name: isEn ? 'Curileta Songs & Soundtracks' : 'Canciones y banda sonora de Curileta',
+    description: isEn
+      ? 'Original songs and music releases from the Curileta universe for families.'
+      : 'Canciones originales y publicaciones musicales del universo Curileta para disfrutar en familia.',
+    url: `${SITE_URL}/${locale}/canciones`,
+    items: availableSongs.map((song) => ({
+      name: song.title[locale] || song.title.es,
+      url: song.youtubeId ? `https://www.youtube.com/watch?v=${song.youtubeId}` : (song.audioUrl || `${SITE_URL}/${locale}/canciones`),
+      description: song.description?.[locale] || song.description?.es,
+    })),
+  });
 
   return (
     <SitePageLayout
@@ -41,6 +62,8 @@ export default async function SongsPage({ params }: { params: Promise<{ locale: 
       icon={<Music2 className="h-4 w-4" />}
       width="wide"
     >
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(collectionSchema) }} />
       {availableSongs.length ? (
         <div className="grid gap-5 md:grid-cols-2">
           {availableSongs.map((song) => (

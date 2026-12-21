@@ -1,5 +1,39 @@
 import type { Book, BookChapterAudio, LocalizedString } from '@curileta/cms';
 
+export interface BookAPlusPanelOverride {
+  id: string;
+  src: string;
+  path?: string;
+  width?: number;
+  height?: number;
+  title: { es: string; en: string };
+  alt: { es: string; en: string };
+}
+
+export interface CanonicalBookOverride {
+  title?: { es: string; en: string };
+  subtitle?: { es: string; en: string };
+  description?: { es: string; en: string };
+  author?: string;
+  publisher?: string;
+  ageRange?: string;
+  pageCount?: number;
+  publicationDate?: string;
+  publicationStatus?: 'published' | 'coming-soon';
+  isbn?: string[];
+  languages?: string[];
+  format?: { es: string; en: string };
+  badge?: { es: string; en: string };
+  purchaseLinks?: Array<{ storeName: string; url: string }>;
+  coverImageUrl?: string;
+  coverImagePath?: string;
+  coverImageAlt?: { es: string; en: string };
+  backCoverImageUrl?: string;
+  backCoverImagePath?: string;
+  backCoverImageAlt?: { es: string; en: string };
+  aPlusPanels?: BookAPlusPanelOverride[];
+}
+
 export interface UpcomingBookRecord {
   id: string;
   slug: string;
@@ -116,18 +150,66 @@ export interface BookCatalogSettings {
   featuredBookSlugs: string[];
   upcomingBooks: UpcomingBookRecord[];
   bookChapters?: Record<string, BookChapterAudio[]>;
+  bookOverrides?: Record<string, CanonicalBookOverride>;
 }
 
 export const EMPTY_BOOK_CATALOG_SETTINGS: BookCatalogSettings = {
   featuredBookSlugs: [],
   upcomingBooks: [],
   bookChapters: {},
+  bookOverrides: {},
 };
 
 const coverAlt: LocalizedString = {
   es: 'Cubierta reservada de una próxima aventura de Curileta',
   en: 'Reserved cover for an upcoming Curileta adventure',
 };
+
+export function applyCanonicalBookOverride(book: Book, override?: CanonicalBookOverride): Book {
+  if (!override) return book;
+  return {
+    ...book,
+    title: override.title?.es ? { ...book.title, ...override.title } : book.title,
+    subtitle: override.subtitle?.es || override.subtitle?.en
+      ? { es: override.subtitle.es || book.subtitle?.es || '', en: override.subtitle.en || book.subtitle?.en || override.subtitle.es || '' }
+      : book.subtitle,
+    description: override.description?.es ? { ...book.description, ...override.description } : book.description,
+    author: override.author !== undefined && override.author.trim() ? override.author.trim() : book.author,
+    publisher: override.publisher !== undefined && override.publisher.trim() ? override.publisher.trim() : book.publisher,
+    ageRange: override.ageRange !== undefined && override.ageRange.trim() ? override.ageRange.trim() : book.ageRange,
+    pageCount: typeof override.pageCount === 'number' && override.pageCount > 0 ? override.pageCount : book.pageCount,
+    publicationDate: override.publicationDate !== undefined && override.publicationDate.trim() ? override.publicationDate.trim() : book.publicationDate,
+    publicationStatus: override.publicationStatus || book.publicationStatus,
+    isbn: Array.isArray(override.isbn) ? override.isbn : book.isbn,
+    languages: Array.isArray(override.languages) && override.languages.length > 0 ? override.languages : book.languages,
+    format: override.format?.es || override.format?.en
+      ? { es: override.format.es || book.format?.es || '', en: override.format.en || book.format?.en || override.format.es || '' }
+      : book.format,
+    badge: override.badge?.es || override.badge?.en
+      ? { es: override.badge.es || book.badge?.es || '', en: override.badge.en || book.badge?.en || override.badge.es || '' }
+      : book.badge,
+    purchaseLinks: Array.isArray(override.purchaseLinks) ? override.purchaseLinks : book.purchaseLinks,
+    coverImage: override.coverImageUrl
+      ? {
+          url: override.coverImageUrl,
+          alt: override.coverImageAlt?.es || override.coverImageAlt?.en
+            ? {
+                es: override.coverImageAlt.es || book.coverImage.alt.es,
+                en: override.coverImageAlt.en || book.coverImage.alt.en || override.coverImageAlt.es,
+              }
+            : book.coverImage.alt,
+        }
+      : override.coverImageAlt?.es || override.coverImageAlt?.en
+        ? {
+            ...book.coverImage,
+            alt: {
+              es: override.coverImageAlt.es || book.coverImage.alt.es,
+              en: override.coverImageAlt.en || book.coverImage.alt.en || override.coverImageAlt.es,
+            },
+          }
+        : book.coverImage,
+  };
+}
 
 export function upcomingBookToBook(record: UpcomingBookRecord): Book {
   return {
@@ -164,12 +246,14 @@ export function upcomingBookToBook(record: UpcomingBookRecord): Book {
 
 export function mergeBookCatalog(books: Book[], settings: BookCatalogSettings): Book[] {
   const existingSlugs = new Set(books.map((book) => book.slug));
+  const overrides = settings.bookOverrides || {};
+  const canonicalWithOverrides = books.map((book) => applyCanonicalBookOverride(book, overrides[book.slug]));
   const teasers = settings.upcomingBooks
     .filter((book) => book.isPublished !== false)
     .filter((book) => !existingSlugs.has(book.slug))
     .map(upcomingBookToBook);
   const chaptersBySlug = settings.bookChapters || {};
-  return [...books, ...teasers].map((book) => {
+  return [...canonicalWithOverrides, ...teasers].map((book) => {
     const managedChapters = chaptersBySlug[book.slug];
     return managedChapters?.length ? { ...book, chapters: managedChapters } : book;
   });

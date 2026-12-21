@@ -1,25 +1,29 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
+import { generateBreadcrumbSchema, generateCollectionPageSchema } from '@curileta/seo';
 import { cmsProvider } from '@/lib/cms';
 import { CharacterHubScene } from '@/features/home/CharacterHubScene';
 import { Sparkles, ArrowRight, Compass, Download, Users } from 'lucide-react';
 import { InteriorPageHero } from '@/components/InteriorPageHero';
 import { CharacterFavoritesProvider, FavoriteLeaderboard } from '@/components/CharacterFavoritesProvider';
 import { getCharacterFavoriteRankings } from '@/lib/character-favorites.server';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   return buildPageMetadata({
     locale,
     path: '/personajes',
-    titleEs: 'Personajes y amigos de Curileta',
-    titleEn: 'Curileta Characters & Friends',
-    descriptionEs: 'Conoce a Curileta, Pompón y sus 19 amigos exploradores en sus fichas individuales.',
-    descriptionEn: 'Meet Curileta, Pompon, and their 19 explorer friends in their individual profiles.',
+    titleEs: 'Personajes y animales de cuentos de viajes para niños',
+    titleEn: 'Animal friends and characters from kids travel stories',
+    descriptionEs: 'Conoce a los 19 personajes exploradores de Curileta: animales de distintos países con fichas, curiosidades, habilidades y valores de amistad.',
+    descriptionEn: 'Meet 19 explorer characters from Curileta: animal friends from around the world with profiles, facts, skills and friendship values.',
   });
 }
 
@@ -35,14 +39,36 @@ export default async function CharactersPage({
     notFound();
   }
 
+  const nonce = (await headers()).get('x-nonce') || undefined;
   const [characters, rankings] = await Promise.all([
     cmsProvider.getCharacters(locale),
     getCharacterFavoriteRankings(locale),
   ]);
   const isEn = locale === 'en';
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'Characters' : 'Personajes', url: `${SITE_URL}/${locale}/personajes` },
+  ]);
+  const collectionSchema = generateCollectionPageSchema({
+    name: isEn ? 'Curileta Characters & Friends' : 'Personajes y amigos de Curileta',
+    description: isEn
+      ? 'Meet Curileta, Pompon, and their explorer friends in their individual profiles.'
+      : 'Conoce a Curileta, Pompón y sus amigos exploradores en sus fichas individuales.',
+    url: `${SITE_URL}/${locale}/personajes`,
+    items: characters.map((char) => ({
+      name: char.name,
+      url: `${SITE_URL}/${locale}/personajes/${char.slug}`,
+      description: char.shortDescription[locale] || char.shortDescription.es,
+      image: char.mainImage?.url
+        ? (char.mainImage.url.startsWith('http') ? char.mainImage.url : `${SITE_URL}${char.mainImage.url}`)
+        : undefined,
+    })),
+  });
 
   return (
     <div className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white min-h-screen transition-colors duration-300">
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(collectionSchema) }} />
       {/* Cabecera de la sección */}
       <div className="pt-page pb-4 px-4">
         <InteriorPageHero

@@ -457,7 +457,7 @@ export function AdminDashboardClient({
               {youtubeSummary || 'Sincronización diaria automática activa (05:00 UTC).'}
             </p>
             {youtubeLastSyncedAt && (
-              <p className="mt-2 text-[11px] text-slate-400">
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                 Última sincronización: {new Date(youtubeLastSyncedAt).toLocaleString('es-ES')}
               </p>
             )}
@@ -493,7 +493,9 @@ export function AdminDashboardClient({
                   {recentSubmissions.slice(0, 4).map((item) => (
                     <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 dark:bg-[#181818]">
                       <span className="truncate font-semibold">{item.name}</span>
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">{item.status}</span>
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
+                        {item.status === 'new' ? 'Nueva' : item.status === 'in_progress' ? 'En curso' : item.status === 'resolved' ? 'Resuelta' : 'Archivada'}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -523,8 +525,9 @@ export function AdminDashboardClient({
             {[
               { href: '/admin/estadisticas', label: 'Analítica avanzada', icon: BarChart3 },
               { href: '/admin/youtube', label: 'Sincronizar YouTube', icon: YoutubeLogo },
-              { href: '/admin/libros', label: 'Libros y audio capítulos', icon: BookOpen },
-              { href: '/admin/cartas', label: 'Cartas y narración', icon: Share2 },
+              { href: '/admin/redes', label: 'Redes y difusión', icon: Share2 },
+              { href: '/admin/libros', label: 'Libro y capítulos audio', icon: BookOpen },
+              { href: '/admin/consultas', label: 'Bandeja de consultas', icon: Inbox },
               { href: '/admin/destinos', label: 'Destinos del atlas', icon: Compass },
               { href: '/admin/eventos', label: 'Eventos y Navidad', icon: Sparkles },
             ].map((item) => {

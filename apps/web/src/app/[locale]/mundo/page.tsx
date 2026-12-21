@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Locale, isValidLocale } from '@curileta/i18n';
 import { notFound } from 'next/navigation';
+import { generateBreadcrumbSchema, generateCollectionPageSchema } from '@curileta/seo';
 import { Globe3DScene } from '@/features/home/Globe3DScene';
 import { AdventureRadar } from '@/features/home/AdventureRadar';
 import { cmsProvider } from '@/lib/cms';
 import { ShareActions } from '@/components/ShareActions';
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import { getPublicDestinations } from '@/lib/destinations.server';
+import { serializeJsonForScript } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/seo-metadata';
+import { SITE_URL } from '@/lib/site-identity';
 
 export async function generateMetadata({
   params,
@@ -18,10 +22,10 @@ export async function generateMetadata({
   return buildPageMetadata({
     locale,
     path: '/mundo',
-    titleEs: 'El mundo de Curileta — Atlas interactivo',
-    titleEn: 'The World of Curileta — Interactive Atlas',
-    descriptionEs: 'Explora los lugares y momentos del viaje ilustrado de Curileta por el mundo.',
-    descriptionEn: 'Explore the places and story moments in Curileta’s illustrated journey around the world.',
+    titleEs: 'Atlas interactivo del mundo para niños: países y aventuras',
+    titleEn: 'Interactive world atlas for kids: countries and adventures',
+    descriptionEs: 'Descubre el mundo en un globo interactivo para niños de 3 a 9 años con destinos reales, culturas, mapas y cuentos de viajes.',
+    descriptionEn: 'Discover the world on an interactive globe for kids ages 3 to 9 with real destinations, cultures, maps and travel stories.',
   });
 }
 
@@ -35,6 +39,7 @@ export default async function WorldExplorerPage({
   if (!isValidLocale(locale)) {
     notFound();
   }
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const [locations, milestones, books] = await Promise.all([
     getPublicDestinations(locale as Locale),
@@ -48,14 +53,33 @@ export default async function WorldExplorerPage({
     return index < 0 ? storyRoute.length : index;
   };
   const orderedLocations = locations.slice().sort((a, b) => routeIndex(a) - routeIndex(b));
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: isEn ? 'Home' : 'Inicio', url: `${SITE_URL}/${locale}` },
+    { name: isEn ? 'World Atlas' : 'El mundo de Curileta', url: `${SITE_URL}/${locale}/mundo` },
+  ]);
+  const collectionSchema = generateCollectionPageSchema({
+    name: isEn ? 'The World of Curileta — Interactive Atlas' : 'El mundo de Curileta — Atlas interactivo',
+    description: isEn
+      ? 'Explore the places and story moments in Curileta’s illustrated journey around the world.'
+      : 'Explora los lugares y momentos del viaje ilustrado de Curileta por el mundo.',
+    url: `${SITE_URL}/${locale}/mundo`,
+    items: orderedLocations.map((loc) => ({
+      name: `${loc.name[locale as Locale] || loc.name.es} (${loc.country[locale as Locale] || loc.country.es})`,
+      url: `${SITE_URL}/${locale}/destinos/${loc.slug}`,
+      description: loc.description[locale as Locale] || loc.description.es,
+    })),
+  });
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="dark min-h-screen bg-[#07110e] pt-page text-white">
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(breadcrumbSchema) }} />
+      <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonForScript(collectionSchema) }} />
       {/* Interactive illustrated globe */}
       <Globe3DScene
         locale={locale as Locale}
         locations={orderedLocations}
         milestones={milestones}
+        headingAs="h1"
       />
 
       <AdventureRadar

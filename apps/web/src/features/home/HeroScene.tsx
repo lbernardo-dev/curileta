@@ -269,33 +269,33 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
           </video>
         )}
 
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,17,14,0.62)_0%,rgba(7,17,14,0.32)_38%,transparent_68%,rgba(7,17,14,0.1)_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,17,14,0.24)_0%,transparent_22%,transparent_74%,rgba(7,17,14,0.48)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,17,14,0.82)_0%,rgba(7,17,14,0.62)_40%,rgba(7,17,14,0.20)_70%,rgba(7,17,14,0.08)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,17,14,0.42)_0%,rgba(7,17,14,0.08)_26%,rgba(7,17,14,0.12)_68%,rgba(7,17,14,0.62)_100%)]" />
         <div className="landing-grain" />
       </div>
 
       <div
-        className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pb-24 pt-32 sm:px-8 sm:pb-28 sm:pt-40 lg:px-12"
+        className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-5 pb-24 pt-36 sm:px-8 sm:pb-28 sm:pt-44 lg:px-12"
         style={{
           transform: 'translate3d(0, calc(var(--hero-progress) * -28px), 0)',
           opacity: 'calc(1 - var(--hero-progress) * 0.55)',
         }}
       >
-        <div className="w-full max-w-[680px]">
-          <div className="hero-stagger-1 mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-md">
+        <div className="w-full max-w-[740px]">
+          <div className="hero-stagger-1 mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#07110e]/60 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-md">
             <Sparkle size={14} weight="fill" className="text-[var(--landing-accent)]" aria-hidden="true" />
             <span>{isEn ? 'Original Spanish animated series' : 'Serie animada original española'}</span>
           </div>
 
           <h1
             id="hero-title"
-            className="hero-stagger-2 hero-copy-shadow max-w-[680px] bg-gradient-to-r from-white to-[#9B9B9B] bg-clip-text font-display text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-transparent sm:text-6xl lg:text-7xl"
+            className="hero-stagger-2 hero-copy-shadow max-w-[680px] bg-gradient-to-r from-white via-white to-[#d7e0db] bg-clip-text font-display text-4xl font-semibold leading-[1.04] tracking-[-0.04em] text-transparent sm:text-6xl lg:text-7xl"
             style={{ textWrap: 'balance' }}
           >
             {isEn ? 'The world fits inside one adventure.' : 'El mundo cabe en una aventura.'}
           </h1>
 
-          <p className="hero-stagger-3 hero-copy-shadow mt-5 max-w-[680px] text-base leading-7 text-white/85 sm:mt-6 sm:text-lg sm:leading-8" style={{ textWrap: 'pretty' }}>
+          <p className="hero-stagger-3 hero-copy-shadow mt-5 max-w-[680px] text-base leading-7 text-white/95 sm:mt-6 sm:text-lg sm:leading-8" style={{ textWrap: 'pretty' }}>
             {tagline || (isEn
               ? 'Stories, songs, twelve no-registration games and free printables that turn geography, cultures and friendship into a family expedition for ages 3 to 9.'
               : 'Cuentos, canciones, doce juegos sin registro e imprimibles gratuitos que convierten la geografía, las culturas y la amistad en una expedición familiar para edades de 3 a 9 años.')}
@@ -314,25 +314,25 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ locale, settings, publishe
             <Link
               href={`/${locale}/juegos`}
               onClick={() => analytics.track({ name: 'hero_cta_click', properties: { target: 'games' } })}
-              className="inline-flex min-h-12 w-fit max-w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-white/40 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07110e] active:scale-[0.98]"
+              className="inline-flex min-h-12 w-fit max-w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-[#07110e]/65 px-6 py-3 text-base font-semibold text-white shadow-[0_12px_32px_rgba(0,0,0,0.3)] backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-white/60 hover:bg-[#07110e]/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07110e] active:scale-[0.98]"
             >
               <GameController size={18} weight="duotone" aria-hidden="true" />
               <span>{isEn ? 'Play free games' : 'Jugar gratis'}</span>
             </Link>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium text-white/75">
-            <span className="inline-flex items-center gap-2">
+          <div className="mt-8 inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-white/15 bg-[#07110e]/60 px-4 py-2.5 text-sm font-medium text-white/90 backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <MapPin size={16} weight="fill" className="text-[var(--landing-accent)]" aria-hidden="true" />
-              {isEn ? 'Route starts in' : 'La ruta empieza en'}
+              {isEn ? 'Route starts in' : 'Inicio:'}
               <strong className="font-semibold text-white">{landmarkTitle}</strong>
             </span>
-            <span aria-hidden="true" className="hidden h-4 w-px bg-white/25 sm:block" />
-            <span>{isEn ? 'Ages 3 to 9' : 'Edades de 3 a 9 años'}</span>
-            <span aria-hidden="true" className="hidden h-4 w-px bg-white/25 sm:block" />
-            <span>{isEn ? '12 games · no registration' : '12 juegos · sin registro'}</span>
-            <span aria-hidden="true" className="hidden h-4 w-px bg-white/25 sm:block" />
-            <span>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-white/30 sm:block" />
+            <span className="whitespace-nowrap">{isEn ? 'Ages 3 to 9' : '3 a 9 años'}</span>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-white/30 sm:block" />
+            <span className="whitespace-nowrap">{isEn ? '12 games · no signup' : '12 juegos · sin registro'}</span>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-white/30 sm:block" />
+            <span className="whitespace-nowrap">
               {isEn
                 ? `${publishedBooksCount} published book${publishedBooksCount === 1 ? '' : 's'}`
                 : `${publishedBooksCount} ${publishedBooksCount === 1 ? 'libro publicado' : 'libros publicados'}`}
