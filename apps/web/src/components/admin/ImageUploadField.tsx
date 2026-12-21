@@ -1,6 +1,5 @@
 'use client';
 
-import { ContentImage } from '@/components/ContentImage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
@@ -131,6 +130,7 @@ export function ImageUploadField({
   const onUploadingChangeRef = useRef(onUploadingChange);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   useEffect(() => {
     onUploadingChangeRef.current = onUploadingChange;
@@ -252,7 +252,18 @@ export function ImageUploadField({
     <div className="space-y-2">
       <span className="block text-sm font-semibold">{label}</span>
       {value ? (
-        <ContentImage src={value} alt="Vista previa de la imagen seleccionada" className="h-32 w-full rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-[#414141] dark:bg-[#181818]" />
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={value}
+            src={value}
+            alt="Vista previa de la imagen seleccionada"
+            onLoad={() => setPreviewFailed(false)}
+            onError={() => setPreviewFailed(true)}
+            className="h-32 w-full rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-[#414141] dark:bg-[#181818]"
+          />
+          {previewFailed && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">No se pudo cargar la vista previa. La URL no es accesible públicamente: {value}</p>}
+        </>
       ) : (
         <div className="flex min-h-32 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 dark:border-[#414141] dark:bg-[#181818] dark:text-slate-400">
           <span className="flex items-center gap-2 text-sm"><ImagePlus className="h-5 w-5" />Sin imagen seleccionada</span>
