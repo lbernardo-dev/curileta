@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "sanity": "^6.18.0",
+    "sanity": "^7.1.0",
     "styled-components": "^6.7.0"
   },
   "devDependencies": {
